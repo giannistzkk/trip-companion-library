@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trip Companion · Βιβλιοθήκη ταξιδιών</title>
+<style>
+:root{--bg:#fff;--ink:#111;--mut:#666;--line:#d9d9d9;--red:#e4002b}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0d0d;--ink:#f0f0f0;--mut:#9a9a9a;--line:#2c2c2c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{border-top:4px solid var(--red);padding:28px 16px 16px;max-width:760px;margin:0 auto}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}header p{margin:0;color:var(--mut)}
+main{max-width:760px;margin:0 auto;padding:0 16px 40px}ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+li{border-bottom:1px solid var(--line);padding:16px 0}li b{font-size:20px;font-weight:800}li small{display:block;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:2px 0 6px}
+li p{margin:0 0 10px}a.btn{display:inline-block;border:1px solid var(--ink);padding:8px 14px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:32px 0 8px}
+</style></head><body>
+<header><h1>Βιβλιοθήκη ταξιδιών</h1><p>Έτοιμα ταξίδια για την εφαρμογή Trip Companion. Άνοιξέ τα από την εφαρμογή: Τα ταξίδια μου → Βιβλιοθήκη ταξιδιών.</p></header>
+<main><ul id="l"><li>…</li></ul>
+<h2>Δώρισε το ταξίδι σου</h2><p>Από την εφαρμογή: Βιβλιοθήκη ταξιδιών → Δώρισε το ταξίδι σου. Ανοίγει ένα <a href="https://github.com/giannistzkk/trip-companion-library/issues/new">issue</a>· επισύναψε το αρχείο.</p>
+<p style="color:var(--mut);font-size:14px">Ώρες και τιμές ενδεικτικές. Άδεια CC BY 4.0.</p></main>
+<script>
+fetch('index.json').then(r => r.json()).then(j => {
+  const e = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  document.getElementById('l').innerHTML = j.trips.map(t => `<li><small>${t.days} μέρες · ${e(t.countries.join(', '))}</small><b>${e(t.title)}</b><p>${e(t.desc)}</p><a class="btn" href="${e(t.file)}" download>Κατέβασε (.json)</a></li>`).join('');
+});
+</script></body></html>

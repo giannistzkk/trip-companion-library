@@ -1,0 +1,581 @@
+{
+ "schema": "tripapp/1",
+ "title": "American Dream με τρένο",
+ "sub": "Νέα Υόρκη → Λος Άντζελες με Amtrak",
+ "currency": "USD",
+ "people": [],
+ "pass": {
+  "name": "Amtrak USA Rail Pass",
+  "ref": "",
+  "valid": "30 μέρες",
+  "days": 10,
+  "note": "10 τμήματα ταξιδιού μέσα σε 30 μέρες. Κάθε τμήμα θέλει κράτηση θέσης (δωρεάν) στην εφαρμογή Amtrak.",
+  "reminder": "Έχεις κρατήσει θέση για αυτό το τμήμα;"
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Νέα Υόρκη",
+   "route": "Νέα Υόρκη",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 0,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "15:00",
+     "what": "Άφιξη, Central Park",
+     "how": "Από το JFK: AirTrain + subway (~11 $)."
+    },
+    {
+     "t": "20:00",
+     "what": "Times Square τη νύχτα",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Νέα Υόρκη",
+   "route": "Νέα Υόρκη",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 0,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Brooklyn Bridge με τα πόδια",
+     "how": ""
+    },
+    {
+     "t": "13:00",
+     "what": "Staten Island Ferry (δωρεάν, θέα στο Άγαλμα)",
+     "how": "",
+     "mode": "ferry",
+     "move": true
+    },
+    {
+     "t": "18:00",
+     "what": "High Line και Chelsea Market",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Νέα Υόρκη",
+   "route": "Νέα Υόρκη",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 0,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Met ή MoMA",
+     "how": "Στο Met οι κάτοικοι ΝΥ πληρώνουν όσο θέλουν· οι επισκέπτες ~30 $."
+    },
+    {
+     "t": "17:00",
+     "what": "Ηλιοβασίλεμα από το Top of the Rock ή δωρεάν από το Brooklyn",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Νέα Υόρκη → Ουάσιγκτον",
+   "route": "Νέα Υόρκη → Ουάσιγκτον",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 1,
+   "pass": true,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "08:00",
+     "what": "Amtrak Northeast Regional NY → Washington",
+     "how": "~3,5 ώρες. Τμήμα 1 του USA Rail Pass (κλείνεις θέση στην εφαρμογή Amtrak).",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "New York Penn Station",
+      "lat": 40.7506,
+      "lon": -73.9935
+     },
+     "to": {
+      "name": "Washington Union Station",
+      "lat": 38.8973,
+      "lon": -77.0063
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "National Mall, Lincoln Memorial",
+     "how": "Τα μουσεία Smithsonian είναι δωρεάν."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Ουάσιγκτον",
+   "route": "Ουάσιγκτον",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 1,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Air and Space Museum",
+     "how": "Δωρεάν, θέλει χρονοθυρίδα."
+    },
+    {
+     "t": "16:00",
+     "what": "Capitol και Library of Congress",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Ουάσιγκτον → Σικάγο (νυχτερινό)",
+   "route": "Ουάσιγκτον → Σικάγο (νυχτερινό)",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": null,
+   "pass": true,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "16:05",
+     "what": "Amtrak Capitol Limited Washington → Chicago",
+     "how": "Νυχτερινό ~18 ώρες, κάθισμα coach. Τμήμα 2 του πάσου. Πάρε φαγητό μαζί.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Washington Union Station",
+      "lat": 38.8973,
+      "lon": -77.0063
+     },
+     "to": {
+      "name": "Chicago Union Station",
+      "lat": 41.8787,
+      "lon": -87.6403
+     }
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Σικάγο",
+   "route": "Σικάγο",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 2,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Άφιξη, Millennium Park (το «Bean»)",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Architecture River Cruise",
+     "how": "~50 $· αξίζει."
+    },
+    {
+     "t": "19:00",
+     "what": "Deep dish πίτσα",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Σικάγο",
+   "route": "Σικάγο",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 2,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Art Institute",
+     "how": ""
+    },
+    {
+     "t": "16:00",
+     "what": "Navy Pier και η λίμνη",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Σικάγο → Ντένβερ (νυχτερινό)",
+   "route": "Σικάγο → Ντένβερ (νυχτερινό)",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": null,
+   "pass": true,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Amtrak California Zephyr Chicago → Denver",
+     "how": "~18 ώρες. Τμήμα 3. Το πιο όμορφο κομμάτι είναι μετά το Ντένβερ.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Chicago Union Station",
+      "lat": 41.8787,
+      "lon": -87.6403
+     },
+     "to": {
+      "name": "Denver Union Station",
+      "lat": 39.753,
+      "lon": -105.0003
+     }
+    }
+   ]
+  },
+  {
+   "date": "2027-07-10",
+   "title": "Ντένβερ",
+   "route": "Ντένβερ",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 3,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "08:00",
+     "what": "Άφιξη, Union Station",
+     "how": ""
+    },
+    {
+     "t": "11:00",
+     "what": "Red Rocks Amphitheatre",
+     "how": "Με Uber ή εκδρομή."
+    },
+    {
+     "t": "19:00",
+     "what": "LoDo",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-11",
+   "title": "Ντένβερ",
+   "route": "Ντένβερ",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 3,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Rocky Mountain National Park (εκδρομή)",
+     "how": "~2 ώρες με αυτοκίνητο· είσοδος ~35 $ το όχημα.",
+     "mode": "car",
+     "move": true
+    }
+   ]
+  },
+  {
+   "date": "2027-07-12",
+   "title": "Ντένβερ → Σαν Φρανσίσκο",
+   "route": "Ντένβερ → Σαν Φρανσίσκο",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": null,
+   "pass": true,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "08:05",
+     "what": "Amtrak California Zephyr Denver → Emeryville",
+     "how": "~33 ώρες μέσα από τα Βραχώδη και τη Σιέρα Νεβάδα. Τμήμα 4. Κάτσε στο Sightseer Lounge.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Denver Union Station",
+      "lat": 39.753,
+      "lon": -105.0003
+     },
+     "to": {
+      "name": "Emeryville (San Francisco)",
+      "lat": 37.8405,
+      "lon": -122.2917
+     }
+    }
+   ]
+  },
+  {
+   "date": "2027-07-13",
+   "title": "Σαν Φρανσίσκο",
+   "route": "Σαν Φρανσίσκο",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 4,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Άφιξη στο Emeryville, λεωφορείο Amtrak ως το SF",
+     "how": "",
+     "mode": "bus",
+     "move": true
+    },
+    {
+     "t": "15:00",
+     "what": "Golden Gate Bridge με ποδήλατο",
+     "how": "~35 $ την ημέρα."
+    },
+    {
+     "t": "19:00",
+     "what": "Mission District, burrito",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-14",
+   "title": "Σαν Φρανσίσκο",
+   "route": "Σαν Φρανσίσκο",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 4,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Alcatraz",
+     "how": "Κλείσε εισιτήριο εβδομάδες πριν (~45 $)."
+    },
+    {
+     "t": "15:00",
+     "what": "Cable car και Lombard Street",
+     "how": "",
+     "mode": "cable",
+     "move": true
+    }
+   ]
+  },
+  {
+   "date": "2027-07-15",
+   "title": "Σαν Φρανσίσκο → Λος Άντζελες",
+   "route": "Σαν Φρανσίσκο → Λος Άντζελες",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 5,
+   "pass": true,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "08:00",
+     "what": "Amtrak Coast Starlight (Oakland) → Los Angeles",
+     "how": "~11 ώρες δίπλα στον Ειρηνικό. Τμήμα 5. Κάτσε δεξιά.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Emeryville (San Francisco)",
+      "lat": 37.8405,
+      "lon": -122.2917
+     },
+     "to": {
+      "name": "Los Angeles Union Station",
+      "lat": 34.0562,
+      "lon": -118.2365
+     }
+    }
+   ]
+  },
+  {
+   "date": "2027-07-16",
+   "title": "Λος Άντζελες",
+   "route": "Λος Άντζελες",
+   "how": "",
+   "country": "ΗΠΑ",
+   "stay": 5,
+   "pass": false,
+   "passInfo": "",
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Santa Monica και Venice Beach",
+     "how": "Με το Metro E Line.",
+     "mode": "metro",
+     "move": true
+    },
+    {
+     "t": "18:00",
+     "what": "Griffith Observatory στο ηλιοβασίλεμα",
+     "how": "Δωρεάν."
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel στο Μανχάταν",
+   "city": "Νέα Υόρκη",
+   "nights": "3 νύχτες",
+   "cost": "~60 $/νύχτα",
+   "lat": 40.799,
+   "lon": -73.966
+  },
+  {
+   "name": "Hostel στο Dupont Circle",
+   "city": "Ουάσιγκτον",
+   "nights": "2 νύχτες",
+   "cost": "~50 $/νύχτα",
+   "lat": 38.9096,
+   "lon": -77.0434
+  },
+  {
+   "name": "Hostel στο Loop",
+   "city": "Σικάγο",
+   "nights": "2 νύχτες",
+   "cost": "~50 $/νύχτα",
+   "lat": 41.8768,
+   "lon": -87.6258
+  },
+  {
+   "name": "Hostel στο Downtown",
+   "city": "Ντένβερ",
+   "nights": "2 νύχτες",
+   "cost": "~45 $/νύχτα",
+   "lat": 39.748,
+   "lon": -104.995
+  },
+  {
+   "name": "Hostel στο Fisherman's Wharf",
+   "city": "Σαν Φρανσίσκο",
+   "nights": "2 νύχτες",
+   "cost": "~55 $/νύχτα",
+   "lat": 37.8061,
+   "lon": -122.431
+  },
+  {
+   "name": "Hostel στο Hollywood",
+   "city": "Λος Άντζελες",
+   "nights": "2 νύχτες",
+   "cost": "~50 $/νύχτα",
+   "lat": 34.1016,
+   "lon": -118.3267
+  }
+ ],
+ "budget": {
+  "reserve": 150,
+  "note": "Χωρίς τις πτήσεις και το πάσο. Στις ΗΠΑ οι τιμές είναι χωρίς φόρο και χρειάζεται φιλοδώρημα 15–20% στα εστιατόρια.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Διαμονή",
+    "plan": 600
+   },
+   {
+    "id": "food",
+    "name": "Φαγητό",
+    "plan": 450
+   },
+   {
+    "id": "move",
+    "name": "Τοπικές μεταφορές",
+    "plan": 150
+   },
+   {
+    "id": "fun",
+    "name": "Αξιοθέατα",
+    "plan": 250
+   }
+  ]
+ },
+ "lists": [
+  {
+   "name": "Πριν φύγεις",
+   "daily": false,
+   "note": "",
+   "groups": [
+    {
+     "h": "Χαρτιά",
+     "w": "",
+     "items": [
+      "Ταυτότητα ή διαβατήριο σε ισχύ",
+      "Ευρωπαϊκή κάρτα ασφάλισης υγείας",
+      "Κάρτα χωρίς προμήθεια εξωτερικού + λίγα μετρητά",
+      "Φωτογραφίες των χαρτιών στα Έγγραφα της εφαρμογής"
+     ]
+    },
+    {
+     "h": "Σακίδιο",
+     "w": "",
+     "items": [
+      "Powerbank και φορτιστής",
+      "Αντάπτορας πρίζας",
+      "Μπουκάλι νερού",
+      "Λουκέτο για ντουλάπι hostel",
+      "Πετσέτα microfiber",
+      "Ωτοασπίδες και μάσκα ύπνου"
+     ]
+    }
+   ],
+   "info": []
+  },
+  {
+   "name": "Κάθε βράδυ",
+   "daily": true,
+   "note": "",
+   "groups": [
+    {
+     "h": "",
+     "w": "",
+     "items": [
+      "Φόρτισε κινητό και powerbank",
+      "Δες την ώρα και την αποβάθρα του αυριανού δρομολογίου",
+      "Ξυπνητήρι",
+      "Γράψε δυο γραμμές στο Ημερολόγιο"
+     ]
+    }
+   ],
+   "info": []
+  }
+ ],
+ "transport": [
+  {
+   "h": "Amtrak",
+   "items": [
+    "Τα νυχτερινά coach καθίσματα γέρνουν πολύ· πάρε κουβερτάκι και φαγητό.",
+    "Τα τρένα αργούν συχνά: μην κλείνεις τίποτα σφιχτά μετά την άφιξη.",
+    "Οι ώρες είναι στην τοπική ώρα κάθε πολιτείας (4 ζώνες ώρας)."
+   ],
+   "note": ""
+  }
+ ],
+ "info": [],
+ "sos": {
+  "number": "911",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

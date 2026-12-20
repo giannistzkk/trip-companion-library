@@ -1,0 +1,61 @@
+{
+ "schema": "tripapp-library/1",
+ "updated": "2026-12-20",
+ "trips": [
+  {
+   "id": "balkans-10",
+   "title": "Βαλκάνια σε 10 μέρες",
+   "sub": "Θεσσαλονίκη → Βελιγράδι",
+   "desc": "Λεωφορεία και ένα τρένο σε 6 χώρες: Σκόπια, Οχρίδα, Τίρανα, Κότορ, Ντουμπρόβνικ, Μόσταρ, Σαράγεβο, Βελιγράδι.",
+   "days": 10,
+   "countries": [
+    "Ελλάδα",
+    "Βόρεια Μακεδονία",
+    "Αλβανία",
+    "Μαυροβούνιο",
+    "Κροατία",
+    "Βοσνία",
+    "Σερβία"
+   ],
+   "currency": "EUR",
+   "lang": "el",
+   "author": "Trip Companion",
+   "file": "trips/balkans-10.trip.json"
+  },
+  {
+   "id": "discovereu-21",
+   "title": "DiscoverEU 21 μέρες με 300 €",
+   "sub": "Μιλάνο → Βερολίνο",
+   "desc": "Το πάσο DiscoverEU (7 μέρες) σε 9 πόλεις και 7 χώρες, με budget 300 € για φαγητό και εισόδους.",
+   "days": 21,
+   "countries": [
+    "Ιταλία",
+    "Σλοβενία",
+    "Κροατία",
+    "Ουγγαρία",
+    "Σλοβακία",
+    "Αυστρία",
+    "Τσεχία",
+    "Γερμανία"
+   ],
+   "currency": "EUR",
+   "lang": "el",
+   "author": "Trip Companion",
+   "file": "trips/discovereu-21.trip.json"
+  },
+  {
+   "id": "american-dream",
+   "title": "American Dream με τρένο",
+   "sub": "Νέα Υόρκη → Λος Άντζελες με Amtrak",
+   "desc": "Ανατολή → Δύση με Amtrak: Νέα Υόρκη, Ουάσιγκτον, Σικάγο, Ντένβερ, Σαν Φρανσίσκο, Λος Άντζελες.",
+   "days": 16,
+   "countries": [
+    "ΗΠΑ"
+   ],
+   "currency": "USD",
+   "lang": "el",
+   "author": "Trip Companion",
+   "file": "trips/american-dream.trip.json"
+  }
+ ]
+}
