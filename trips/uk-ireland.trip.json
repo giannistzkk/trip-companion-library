@@ -1,0 +1,390 @@
+{
+ "schema": "tripapp/1",
+ "title": "UK and Ireland by train",
+ "sub": "London → Dublin, 10 days",
+ "currency": "GBP",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 4,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "London",
+   "route": "",
+   "country": "United Kingdom",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "British Museum (free)",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "South Bank walk to Tower Bridge",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "London",
+   "route": "",
+   "country": "United Kingdom",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "South Bank walk to Tower Bridge",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Camden Market",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "London",
+   "route": "",
+   "country": "United Kingdom",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "British Museum (free)",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "South Bank walk to Tower Bridge",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "London → Edinburgh",
+   "route": "",
+   "country": "United Kingdom",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "LNER London King's Cross → Edinburgh Waverley",
+     "how": "About 4 h 30; reservation recommended.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "London King's Cross",
+      "lat": 51.5308,
+      "lon": -0.1238
+     },
+     "to": {
+      "name": "Edinburgh Waverley",
+      "lat": 55.952,
+      "lon": -3.1895
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Arthur's Seat hike",
+     "how": "Free."
+    },
+    {
+     "t": "19:00",
+     "what": "Grassmarket pubs",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Edinburgh",
+   "route": "",
+   "country": "United Kingdom",
+   "stay": 1,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Arthur's Seat hike",
+     "how": "Free."
+    },
+    {
+     "t": "19:00",
+     "what": "Grassmarket pubs",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Edinburgh → Glasgow",
+   "route": "",
+   "country": "United Kingdom",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "ScotRail Edinburgh Waverley → Glasgow Central",
+     "how": "About 50′.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Edinburgh Waverley",
+      "lat": 55.952,
+      "lon": -3.1895
+     },
+     "to": {
+      "name": "Glasgow Central",
+      "lat": 55.859,
+      "lon": -4.258
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Mural trail",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Live music in the West End",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Glasgow → Belfast",
+   "route": "",
+   "country": "United Kingdom",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "08:00",
+     "what": "Train to Cairnryan + ferry Glasgow Central → Belfast Grand Central",
+     "how": "About 5 h; ferry discount for pass holders.",
+     "mode": "ferry",
+     "move": true,
+     "from": {
+      "name": "Glasgow Central",
+      "lat": 55.859,
+      "lon": -4.258
+     },
+     "to": {
+      "name": "Belfast Grand Central",
+      "lat": 54.5953,
+      "lon": -5.937
+     }
+    },
+    {
+     "t": "10:00",
+     "what": "Titanic Quarter",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Murals and Peace Walls",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Belfast",
+   "route": "",
+   "country": "United Kingdom",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Titanic Quarter",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Murals and Peace Walls",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Belfast → Dublin",
+   "route": "",
+   "country": "United Kingdom → Ireland",
+   "stay": 4,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Enterprise Belfast Grand Central → Dublin Connolly",
+     "how": "About 2 h 15.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Belfast Grand Central",
+      "lat": 54.5953,
+      "lon": -5.937
+     },
+     "to": {
+      "name": "Dublin Connolly",
+      "lat": 53.351,
+      "lon": -6.2499
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Phoenix Park",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Pubs with live music",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-10",
+   "title": "Dublin",
+   "route": "",
+   "country": "Ireland",
+   "stay": 4,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Phoenix Park",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Pubs with live music",
+     "how": ""
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in London",
+   "city": "London",
+   "nights": "",
+   "addr": "Camden / Shoreditch",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 51.5308,
+   "lon": -0.1238
+  },
+  {
+   "name": "Hostel in Edinburgh",
+   "city": "Edinburgh",
+   "nights": "",
+   "addr": "Old Town",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 55.952,
+   "lon": -3.1895
+  },
+  {
+   "name": "Hostel in Glasgow",
+   "city": "Glasgow",
+   "nights": "",
+   "addr": "West End",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 55.859,
+   "lon": -4.258
+  },
+  {
+   "name": "Hostel in Belfast",
+   "city": "Belfast",
+   "nights": "",
+   "addr": "Cathedral Quarter",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 54.5953,
+   "lon": -5.937
+  },
+  {
+   "name": "Hostel in Dublin",
+   "city": "Dublin",
+   "nights": "",
+   "addr": "Temple Bar / north side",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 53.351,
+   "lon": -6.2499
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 300
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 200
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 50
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 80
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

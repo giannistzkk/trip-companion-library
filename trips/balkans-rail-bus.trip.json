@@ -1,0 +1,460 @@
+{
+ "schema": "tripapp/1",
+ "title": "Balkans by rail and bus",
+ "sub": "Ljubljana → Athens, 12 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 3,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Ljubljana",
+   "route": "",
+   "country": "Slovenia",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Triple Bridge and the castle",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Day trip to Lake Bled",
+     "how": "Bus, about 1 hour."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Ljubljana",
+   "route": "",
+   "country": "Slovenia",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Day trip to Lake Bled",
+     "how": "Bus, about 1 hour."
+    },
+    {
+     "t": "19:00",
+     "what": "Riverside cafés",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Ljubljana → Zagreb",
+   "route": "",
+   "country": "Slovenia → Croatia",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "IC Ljubljana → Zagreb Glavni kolodvor",
+     "how": "About 2 h 20.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Ljubljana",
+      "lat": 46.0582,
+      "lon": 14.5104
+     },
+     "to": {
+      "name": "Zagreb Glavni kolodvor",
+      "lat": 45.8045,
+      "lon": 15.9787
+     }
+    },
+    {
+     "t": "13:00",
+     "what": "Dolac market",
+     "how": ""
+    },
+    {
+     "t": "16:00",
+     "what": "Museum of Broken Relationships",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Zagreb",
+   "route": "",
+   "country": "Croatia",
+   "stay": 1,
+   "pass": false,
+   "rows": [
+    {
+     "t": "13:00",
+     "what": "Dolac market",
+     "how": ""
+    },
+    {
+     "t": "16:00",
+     "what": "Museum of Broken Relationships",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Zagreb → Belgrade",
+   "route": "",
+   "country": "Croatia → Serbia",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Bus Zagreb Glavni kolodvor → Beograd Centar",
+     "how": "About 6 h; trains are rare.",
+     "mode": "bus",
+     "move": true,
+     "from": {
+      "name": "Zagreb Glavni kolodvor",
+      "lat": 45.8045,
+      "lon": 15.9787
+     },
+     "to": {
+      "name": "Beograd Centar",
+      "lat": 44.8077,
+      "lon": 20.4469
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Knez Mihailova and Skadarlija",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "A river splav on the Sava",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Belgrade",
+   "route": "",
+   "country": "Serbia",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Knez Mihailova and Skadarlija",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "A river splav on the Sava",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Belgrade → Sofia",
+   "route": "",
+   "country": "Serbia → Bulgaria",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "08:00",
+     "what": "Bus Beograd Centar → Sofia Central",
+     "how": "About 7 h.",
+     "mode": "bus",
+     "move": true,
+     "from": {
+      "name": "Beograd Centar",
+      "lat": 44.8077,
+      "lon": 20.4469
+     },
+     "to": {
+      "name": "Sofia Central",
+      "lat": 42.7127,
+      "lon": 23.3214
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Free walking tour",
+     "how": ""
+    },
+    {
+     "t": "17:00",
+     "what": "Vitosha boulevard",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Sofia",
+   "route": "",
+   "country": "Bulgaria",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Free walking tour",
+     "how": ""
+    },
+    {
+     "t": "17:00",
+     "what": "Vitosha boulevard",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Sofia → Thessaloniki",
+   "route": "",
+   "country": "Bulgaria → Greece",
+   "stay": 4,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Train or bus Sofia Central → Thessaloniki",
+     "how": "About 6 h.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Sofia Central",
+      "lat": 42.7127,
+      "lon": 23.3214
+     },
+     "to": {
+      "name": "Thessaloniki",
+      "lat": 40.6441,
+      "lon": 22.9298
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Upper Town (Ano Poli) and the walls",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Ladadika tavernas",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-10",
+   "title": "Thessaloniki",
+   "route": "",
+   "country": "Greece",
+   "stay": 4,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Upper Town (Ano Poli) and the walls",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Ladadika tavernas",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-11",
+   "title": "Thessaloniki → Athens",
+   "route": "",
+   "country": "Greece",
+   "stay": 5,
+   "pass": true,
+   "rows": [
+    {
+     "t": "08:00",
+     "what": "Intercity Thessaloniki → Athens Larissis",
+     "how": "About 4 h 30; reservation required.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Thessaloniki",
+      "lat": 40.6441,
+      "lon": 22.9298
+     },
+     "to": {
+      "name": "Athens Larissis",
+      "lat": 37.992,
+      "lon": 23.721
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Plaka and Monastiraki",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Sunset at Filopappou hill",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-12",
+   "title": "Athens",
+   "route": "",
+   "country": "Greece",
+   "stay": 5,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Plaka and Monastiraki",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Sunset at Filopappou hill",
+     "how": "Free."
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Ljubljana",
+   "city": "Ljubljana",
+   "nights": "",
+   "addr": "Metelkova",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 46.0582,
+   "lon": 14.5104
+  },
+  {
+   "name": "Hostel in Zagreb",
+   "city": "Zagreb",
+   "nights": "",
+   "addr": "Centre",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 45.8045,
+   "lon": 15.9787
+  },
+  {
+   "name": "Hostel in Belgrade",
+   "city": "Belgrade",
+   "nights": "",
+   "addr": "Savamala",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 44.8077,
+   "lon": 20.4469
+  },
+  {
+   "name": "Hostel in Sofia",
+   "city": "Sofia",
+   "nights": "",
+   "addr": "Centre",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 42.7127,
+   "lon": 23.3214
+  },
+  {
+   "name": "Hostel in Thessaloniki",
+   "city": "Thessaloniki",
+   "nights": "",
+   "addr": "Ladadika",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 40.6441,
+   "lon": 22.9298
+  },
+  {
+   "name": "Hostel in Athens",
+   "city": "Athens",
+   "nights": "",
+   "addr": "Koukaki / Psyrri",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 37.992,
+   "lon": 23.721
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 360
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 240
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 60
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 96
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

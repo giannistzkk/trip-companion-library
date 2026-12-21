@@ -1,0 +1,360 @@
+{
+ "schema": "tripapp/1",
+ "title": "Scandinavia by train",
+ "sub": "Copenhagen → Bergen, 10 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 4,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Copenhagen",
+   "route": "",
+   "country": "Denmark",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Nyhavn and the harbour",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Christiania and Christianshavn",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Copenhagen",
+   "route": "",
+   "country": "Denmark",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Christiania and Christianshavn",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Tivoli or Reffen street food",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Copenhagen → Stockholm",
+   "route": "",
+   "country": "Denmark → Sweden",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:30",
+     "what": "SJ X2000 København H → Stockholm C",
+     "how": "About 5 h 15; seat reservation required.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "København H",
+      "lat": 55.6726,
+      "lon": 12.5646
+     },
+     "to": {
+      "name": "Stockholm C",
+      "lat": 59.3303,
+      "lon": 18.0586
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Vasa Museum",
+     "how": "The 17th-century warship."
+    },
+    {
+     "t": "18:00",
+     "what": "Monteliusvägen viewpoint",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Stockholm",
+   "route": "",
+   "country": "Sweden",
+   "stay": 1,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Vasa Museum",
+     "how": "The 17th-century warship."
+    },
+    {
+     "t": "18:00",
+     "what": "Monteliusvägen viewpoint",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Stockholm",
+   "route": "",
+   "country": "Sweden",
+   "stay": 1,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Gamla Stan old town",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Vasa Museum",
+     "how": "The 17th-century warship."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Stockholm → Oslo",
+   "route": "",
+   "country": "Sweden → Norway",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "SJ Stockholm C → Oslo S",
+     "how": "About 5 h 30; reservation required.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Stockholm C",
+      "lat": 59.3303,
+      "lon": 18.0586
+     },
+     "to": {
+      "name": "Oslo S",
+      "lat": 59.911,
+      "lon": 10.7528
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Vigeland Park",
+     "how": "Free."
+    },
+    {
+     "t": "18:00",
+     "what": "Aker Brygge waterfront",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Oslo",
+   "route": "",
+   "country": "Norway",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Vigeland Park",
+     "how": "Free."
+    },
+    {
+     "t": "18:00",
+     "what": "Aker Brygge waterfront",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Oslo",
+   "route": "",
+   "country": "Norway",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Opera House roof",
+     "how": "Free; walk up the roof."
+    },
+    {
+     "t": "14:00",
+     "what": "Vigeland Park",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Oslo → Bergen",
+   "route": "",
+   "country": "Norway",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "08:25",
+     "what": "Vy Bergen Line Oslo S → Bergen stasjon",
+     "how": "About 7 h; one of the most beautiful lines in Europe. Reservation required.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Oslo S",
+      "lat": 59.911,
+      "lon": 10.7528
+     },
+     "to": {
+      "name": "Bergen stasjon",
+      "lat": 60.3904,
+      "lon": 5.333
+     }
+    },
+    {
+     "t": "13:00",
+     "what": "Fløyen by funicular or on foot",
+     "how": "The walk up is free."
+    },
+    {
+     "t": "18:00",
+     "what": "Fish market",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-10",
+   "title": "Bergen",
+   "route": "",
+   "country": "Norway",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "13:00",
+     "what": "Fløyen by funicular or on foot",
+     "how": "The walk up is free."
+    },
+    {
+     "t": "18:00",
+     "what": "Fish market",
+     "how": ""
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Copenhagen",
+   "city": "Copenhagen",
+   "nights": "",
+   "addr": "Vesterbro",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 55.6726,
+   "lon": 12.5646
+  },
+  {
+   "name": "Hostel in Stockholm",
+   "city": "Stockholm",
+   "nights": "",
+   "addr": "Södermalm",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 59.3303,
+   "lon": 18.0586
+  },
+  {
+   "name": "Hostel in Oslo",
+   "city": "Oslo",
+   "nights": "",
+   "addr": "Grünerløkka",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 59.911,
+   "lon": 10.7528
+  },
+  {
+   "name": "Hostel in Bergen",
+   "city": "Bergen",
+   "nights": "",
+   "addr": "Centre",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 60.3904,
+   "lon": 5.333
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 300
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 200
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 50
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 80
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

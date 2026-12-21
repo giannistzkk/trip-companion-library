@@ -1,0 +1,490 @@
+{
+ "schema": "tripapp/1",
+ "title": "Mediterranean coast",
+ "sub": "Barcelona → Florence, 12 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 6,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Barcelona",
+   "route": "",
+   "country": "Spain",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Sagrada Família (book ahead)",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Gothic Quarter and the Boqueria",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Barcelona",
+   "route": "",
+   "country": "Spain",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Gothic Quarter and the Boqueria",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Bunkers del Carmel at sunset",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Barcelona → Montpellier",
+   "route": "",
+   "country": "Spain → France",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Renfe-SNCF Barcelona Sants → Montpellier Saint-Roch",
+     "how": "About 3 h; reservation required.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Barcelona Sants",
+      "lat": 41.3793,
+      "lon": 2.1404
+     },
+     "to": {
+      "name": "Montpellier Saint-Roch",
+      "lat": 43.6047,
+      "lon": 3.8807
+     }
+    },
+    {
+     "t": "15:00",
+     "what": "Tram to the beach at Palavas",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Promenade du Peyrou",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Montpellier → Marseille",
+   "route": "",
+   "country": "France",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "TER Montpellier Saint-Roch → Marseille Saint-Charles",
+     "how": "About 1 h 45; no reservation.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Montpellier Saint-Roch",
+      "lat": 43.6047,
+      "lon": 3.8807
+     },
+     "to": {
+      "name": "Marseille Saint-Charles",
+      "lat": 43.3027,
+      "lon": 5.3806
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Notre-Dame de la Garde",
+     "how": ""
+    },
+    {
+     "t": "17:00",
+     "what": "Calanques by bus 21 to Luminy",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Marseille",
+   "route": "",
+   "country": "France",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Notre-Dame de la Garde",
+     "how": ""
+    },
+    {
+     "t": "17:00",
+     "what": "Calanques by bus 21 to Luminy",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Marseille → Nice",
+   "route": "",
+   "country": "France",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "TER Marseille Saint-Charles → Nice-Ville",
+     "how": "About 2 h 40; no reservation.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Marseille Saint-Charles",
+      "lat": 43.3027,
+      "lon": 5.3806
+     },
+     "to": {
+      "name": "Nice-Ville",
+      "lat": 43.7046,
+      "lon": 7.2619
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Castle Hill viewpoint",
+     "how": "Free."
+    },
+    {
+     "t": "16:00",
+     "what": "Train to Monaco or Èze",
+     "how": "Regional train, no reservation."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Nice",
+   "route": "",
+   "country": "France",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Castle Hill viewpoint",
+     "how": "Free."
+    },
+    {
+     "t": "16:00",
+     "what": "Train to Monaco or Èze",
+     "how": "Regional train, no reservation."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Nice → Genoa",
+   "route": "",
+   "country": "France → Italy",
+   "stay": 4,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "TER + Regionale via Ventimiglia Nice-Ville → Genova Piazza Principe",
+     "how": "About 3 h 30.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Nice-Ville",
+      "lat": 43.7046,
+      "lon": 7.2619
+     },
+     "to": {
+      "name": "Genova Piazza Principe",
+      "lat": 44.4176,
+      "lon": 8.9209
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Old Port",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Focaccia and pesto",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Genoa → Cinque Terre",
+   "route": "",
+   "country": "Italy",
+   "stay": 5,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Regionale Genova Piazza Principe → La Spezia Centrale",
+     "how": "About 1 h 30.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Genova Piazza Principe",
+      "lat": 44.4176,
+      "lon": 8.9209
+     },
+     "to": {
+      "name": "La Spezia Centrale",
+      "lat": 44.111,
+      "lon": 9.827
+     }
+    },
+    {
+     "t": "13:00",
+     "what": "Path Monterosso – Vernazza",
+     "how": "Trail fee in summer."
+    },
+    {
+     "t": "18:00",
+     "what": "Sunset in Manarola",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-10",
+   "title": "Cinque Terre",
+   "route": "",
+   "country": "Italy",
+   "stay": 5,
+   "pass": false,
+   "rows": [
+    {
+     "t": "13:00",
+     "what": "Path Monterosso – Vernazza",
+     "how": "Trail fee in summer."
+    },
+    {
+     "t": "18:00",
+     "what": "Sunset in Manarola",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-11",
+   "title": "Cinque Terre → Florence",
+   "route": "",
+   "country": "Italy",
+   "stay": 6,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Regionale via Pisa La Spezia Centrale → Firenze S. M. Novella",
+     "how": "About 2 h 30.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "La Spezia Centrale",
+      "lat": 44.111,
+      "lon": 9.827
+     },
+     "to": {
+      "name": "Firenze S. M. Novella",
+      "lat": 43.7764,
+      "lon": 11.248
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Ponte Vecchio and Oltrarno",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Sunset at Piazzale Michelangelo",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-12",
+   "title": "Florence",
+   "route": "",
+   "country": "Italy",
+   "stay": 6,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Ponte Vecchio and Oltrarno",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Sunset at Piazzale Michelangelo",
+     "how": "Free."
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Barcelona",
+   "city": "Barcelona",
+   "nights": "",
+   "addr": "Gràcia / Raval",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 41.3793,
+   "lon": 2.1404
+  },
+  {
+   "name": "Hostel in Montpellier",
+   "city": "Montpellier",
+   "nights": "",
+   "addr": "Écusson",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 43.6047,
+   "lon": 3.8807
+  },
+  {
+   "name": "Hostel in Marseille",
+   "city": "Marseille",
+   "nights": "",
+   "addr": "Le Panier",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 43.3027,
+   "lon": 5.3806
+  },
+  {
+   "name": "Hostel in Nice",
+   "city": "Nice",
+   "nights": "",
+   "addr": "Old Town",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 43.7046,
+   "lon": 7.2619
+  },
+  {
+   "name": "Hostel in Genoa",
+   "city": "Genoa",
+   "nights": "",
+   "addr": "Centro Storico",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 44.4176,
+   "lon": 8.9209
+  },
+  {
+   "name": "Hostel in Cinque Terre",
+   "city": "Cinque Terre",
+   "nights": "",
+   "addr": "La Spezia (cheaper)",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 44.111,
+   "lon": 9.827
+  },
+  {
+   "name": "Hostel in Florence",
+   "city": "Florence",
+   "nights": "",
+   "addr": "Santa Croce / Oltrarno",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 43.7764,
+   "lon": 11.248
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 360
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 240
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 60
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 96
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

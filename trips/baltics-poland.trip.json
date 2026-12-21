@@ -1,0 +1,390 @@
+{
+ "schema": "tripapp/1",
+ "title": "Poland and the Baltics",
+ "sub": "Warsaw → Tallinn, 10 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 2,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Warsaw",
+   "route": "",
+   "country": "Poland",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Old Town and Royal Castle",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Warsaw Uprising Museum",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Warsaw",
+   "route": "",
+   "country": "Poland",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Warsaw Uprising Museum",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Vistula boulevards",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Warsaw → Kraków",
+   "route": "",
+   "country": "Poland",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "EIP Warszawa Centralna → Kraków Główny",
+     "how": "About 2 h 20; reservation required on EIP.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Warszawa Centralna",
+      "lat": 52.2289,
+      "lon": 21.0034
+     },
+     "to": {
+      "name": "Kraków Główny",
+      "lat": 50.0675,
+      "lon": 19.9474
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Kazimierz",
+     "how": ""
+    },
+    {
+     "t": "16:00",
+     "what": "Auschwitz-Birkenau memorial (half day)",
+     "how": "Book a free slot early."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Kraków",
+   "route": "",
+   "country": "Poland",
+   "stay": 1,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Kazimierz",
+     "how": ""
+    },
+    {
+     "t": "16:00",
+     "what": "Auschwitz-Birkenau memorial (half day)",
+     "how": "Book a free slot early."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Kraków → Vilnius",
+   "route": "",
+   "country": "Poland → Lithuania",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "08:00",
+     "what": "Bus via Warsaw Kraków Główny → Vilnius",
+     "how": "About 12 h; or a train with a change.",
+     "mode": "bus",
+     "move": true,
+     "from": {
+      "name": "Kraków Główny",
+      "lat": 50.0675,
+      "lon": 19.9474
+     },
+     "to": {
+      "name": "Vilnius",
+      "lat": 54.6703,
+      "lon": 25.285
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Užupis",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Cepelinai for dinner",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Vilnius",
+   "route": "",
+   "country": "Lithuania",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Užupis",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Cepelinai for dinner",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Vilnius → Riga",
+   "route": "",
+   "country": "Lithuania → Latvia",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Bus Vilnius → Rīga",
+     "how": "About 4 h.",
+     "mode": "bus",
+     "move": true,
+     "from": {
+      "name": "Vilnius",
+      "lat": 54.6703,
+      "lon": 25.285
+     },
+     "to": {
+      "name": "Rīga",
+      "lat": 56.9466,
+      "lon": 24.1205
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Central Market in the Zeppelin hangars",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Art Nouveau district",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Riga",
+   "route": "",
+   "country": "Latvia",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Central Market in the Zeppelin hangars",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Art Nouveau district",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Riga → Tallinn",
+   "route": "",
+   "country": "Latvia → Estonia",
+   "stay": 4,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Bus Rīga → Tallinn Balti jaam",
+     "how": "About 4 h 30.",
+     "mode": "bus",
+     "move": true,
+     "from": {
+      "name": "Rīga",
+      "lat": 56.9466,
+      "lon": 24.1205
+     },
+     "to": {
+      "name": "Tallinn Balti jaam",
+      "lat": 59.4401,
+      "lon": 24.7372
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Telliskivi creative city",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Seaplane Harbour area",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-10",
+   "title": "Tallinn",
+   "route": "",
+   "country": "Estonia",
+   "stay": 4,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Telliskivi creative city",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Seaplane Harbour area",
+     "how": ""
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Warsaw",
+   "city": "Warsaw",
+   "nights": "",
+   "addr": "Śródmieście",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 52.2289,
+   "lon": 21.0034
+  },
+  {
+   "name": "Hostel in Kraków",
+   "city": "Kraków",
+   "nights": "",
+   "addr": "Kazimierz",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 50.0675,
+   "lon": 19.9474
+  },
+  {
+   "name": "Hostel in Vilnius",
+   "city": "Vilnius",
+   "nights": "",
+   "addr": "Old Town",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 54.6703,
+   "lon": 25.285
+  },
+  {
+   "name": "Hostel in Riga",
+   "city": "Riga",
+   "nights": "",
+   "addr": "Old Town",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 56.9466,
+   "lon": 24.1205
+  },
+  {
+   "name": "Hostel in Tallinn",
+   "city": "Tallinn",
+   "nights": "",
+   "addr": "Kalamaja",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 59.4401,
+   "lon": 24.7372
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 300
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 200
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 50
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 80
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

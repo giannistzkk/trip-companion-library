@@ -1,0 +1,370 @@
+{
+ "schema": "tripapp/1",
+ "title": "Paris and the Low Countries",
+ "sub": "Paris → Cologne, 9 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 4,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Paris",
+   "route": "",
+   "country": "France",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Louvre (free under 26 for EU residents)",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Seine banks to Notre-Dame",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Paris",
+   "route": "",
+   "country": "France",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Seine banks to Notre-Dame",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Montmartre at sunset",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Paris",
+   "route": "",
+   "country": "France",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Louvre (free under 26 for EU residents)",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Seine banks to Notre-Dame",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Paris → Brussels",
+   "route": "",
+   "country": "France → Belgium",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:25",
+     "what": "Eurostar Paris Gare de l'Est → Bruxelles-Midi",
+     "how": "About 1 h 25; reservation required (~30 €).",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Paris Gare de l'Est",
+      "lat": 48.8768,
+      "lon": 2.3592
+     },
+     "to": {
+      "name": "Bruxelles-Midi",
+      "lat": 50.8357,
+      "lon": 4.336
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Comic-strip walls walk",
+     "how": "Free."
+    },
+    {
+     "t": "18:00",
+     "what": "Fries and a Belgian beer",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Brussels → Bruges",
+   "route": "",
+   "country": "Belgium",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "IC Bruxelles-Midi → Brugge",
+     "how": "About 1 h; no reservation.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Bruxelles-Midi",
+      "lat": 50.8357,
+      "lon": 4.336
+     },
+     "to": {
+      "name": "Brugge",
+      "lat": 51.1973,
+      "lon": 3.2172
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Belfry climb",
+     "how": ""
+    },
+    {
+     "t": "17:00",
+     "what": "Minnewater park",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Bruges → Amsterdam",
+   "route": "",
+   "country": "Belgium → Netherlands",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "IC via Antwerp Brugge → Amsterdam Centraal",
+     "how": "About 3 h 30.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Brugge",
+      "lat": 51.1973,
+      "lon": 3.2172
+     },
+     "to": {
+      "name": "Amsterdam Centraal",
+      "lat": 52.3791,
+      "lon": 4.9003
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Rijksmuseum or Van Gogh Museum",
+     "how": "Book a time slot online; under-26 discounts."
+    },
+    {
+     "t": "19:00",
+     "what": "Vondelpark at sunset",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Amsterdam",
+   "route": "",
+   "country": "Netherlands",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Rijksmuseum or Van Gogh Museum",
+     "how": "Book a time slot online; under-26 discounts."
+    },
+    {
+     "t": "19:00",
+     "what": "Vondelpark at sunset",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Amsterdam → Cologne",
+   "route": "",
+   "country": "Netherlands → Germany",
+   "stay": 4,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "ICE Amsterdam Centraal → Köln Hbf",
+     "how": "About 2 h 40; reservation optional.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Amsterdam Centraal",
+      "lat": 52.3791,
+      "lon": 4.9003
+     },
+     "to": {
+      "name": "Köln Hbf",
+      "lat": 50.943,
+      "lon": 6.9589
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Rhine promenade and Hohenzollern bridge",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Kölsch in the old town",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Cologne",
+   "route": "",
+   "country": "Germany",
+   "stay": 4,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Rhine promenade and Hohenzollern bridge",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Kölsch in the old town",
+     "how": ""
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Paris",
+   "city": "Paris",
+   "nights": "",
+   "addr": "Montmartre / Belleville",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 48.8768,
+   "lon": 2.3592
+  },
+  {
+   "name": "Hostel in Brussels",
+   "city": "Brussels",
+   "nights": "",
+   "addr": "Centre",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 50.8357,
+   "lon": 4.336
+  },
+  {
+   "name": "Hostel in Bruges",
+   "city": "Bruges",
+   "nights": "",
+   "addr": "Centre",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 51.1973,
+   "lon": 3.2172
+  },
+  {
+   "name": "Hostel in Amsterdam",
+   "city": "Amsterdam",
+   "nights": "",
+   "addr": "Jordaan / centre",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 52.3791,
+   "lon": 4.9003
+  },
+  {
+   "name": "Hostel in Cologne",
+   "city": "Cologne",
+   "nights": "",
+   "addr": "Belgisches Viertel",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 50.943,
+   "lon": 6.9589
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 270
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 180
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 45
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 72
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

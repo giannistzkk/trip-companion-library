@@ -1,0 +1,360 @@
+{
+ "schema": "tripapp/1",
+ "title": "Iberia: Lisbon → Barcelona",
+ "sub": "10 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 3,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Lisbon",
+   "route": "",
+   "country": "Portugal",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Alfama and the castle viewpoints",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Tram 28 or walk to Bairro Alto",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Lisbon",
+   "route": "",
+   "country": "Portugal",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Tram 28 or walk to Bairro Alto",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Sunset at Miradouro da Senhora do Monte",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Lisbon",
+   "route": "",
+   "country": "Portugal",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Alfama and the castle viewpoints",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Tram 28 or walk to Bairro Alto",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Lisbon → Porto",
+   "route": "",
+   "country": "Portugal",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Alfa Pendular Lisboa Santa Apolónia → Porto São Bento",
+     "how": "About 3 h; reservation required.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Lisboa Santa Apolónia",
+      "lat": 38.7137,
+      "lon": -9.1225
+     },
+     "to": {
+      "name": "Porto São Bento",
+      "lat": 41.1456,
+      "lon": -8.6108
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Cross the Dom Luís I bridge",
+     "how": "Port cellars on the other side."
+    },
+    {
+     "t": "18:00",
+     "what": "Jardim do Morro at sunset",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Porto",
+   "route": "",
+   "country": "Portugal",
+   "stay": 1,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Cross the Dom Luís I bridge",
+     "how": "Port cellars on the other side."
+    },
+    {
+     "t": "18:00",
+     "what": "Jardim do Morro at sunset",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Porto → Madrid",
+   "route": "",
+   "country": "Portugal → Spain",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "08:00",
+     "what": "Bus Porto São Bento → Madrid Atocha",
+     "how": "No direct train; bus about 8 h (or a flight).",
+     "mode": "bus",
+     "move": true,
+     "from": {
+      "name": "Porto São Bento",
+      "lat": 41.1456,
+      "lon": -8.6108
+     },
+     "to": {
+      "name": "Madrid Atocha",
+      "lat": 40.4066,
+      "lon": -3.6892
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Puerta del Sol and Plaza Mayor",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Prado Museum (free in the last two hours)",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Madrid",
+   "route": "",
+   "country": "Spain",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Puerta del Sol and Plaza Mayor",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Prado Museum (free in the last two hours)",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Madrid → Barcelona",
+   "route": "",
+   "country": "Spain",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "AVE Madrid Atocha → Barcelona Sants",
+     "how": "About 2 h 30; seat reservation required. Ouigo and Iryo are not covered.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Madrid Atocha",
+      "lat": 40.4066,
+      "lon": -3.6892
+     },
+     "to": {
+      "name": "Barcelona Sants",
+      "lat": 41.3793,
+      "lon": 2.1404
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Gothic Quarter and the Boqueria",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Bunkers del Carmel at sunset",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Barcelona",
+   "route": "",
+   "country": "Spain",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Gothic Quarter and the Boqueria",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Bunkers del Carmel at sunset",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-10",
+   "title": "Barcelona",
+   "route": "",
+   "country": "Spain",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Sagrada Família (book ahead)",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Gothic Quarter and the Boqueria",
+     "how": ""
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Lisbon",
+   "city": "Lisbon",
+   "nights": "",
+   "addr": "Baixa / Alfama",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 38.7137,
+   "lon": -9.1225
+  },
+  {
+   "name": "Hostel in Porto",
+   "city": "Porto",
+   "nights": "",
+   "addr": "Ribeira / Baixa",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 41.1456,
+   "lon": -8.6108
+  },
+  {
+   "name": "Hostel in Madrid",
+   "city": "Madrid",
+   "nights": "",
+   "addr": "Lavapiés / Centro",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 40.4066,
+   "lon": -3.6892
+  },
+  {
+   "name": "Hostel in Barcelona",
+   "city": "Barcelona",
+   "nights": "",
+   "addr": "Gràcia / Raval",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 41.3793,
+   "lon": 2.1404
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 300
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 200
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 50
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 80
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

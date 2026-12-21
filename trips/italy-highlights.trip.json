@@ -1,0 +1,390 @@
+{
+ "schema": "tripapp/1",
+ "title": "Italy highlights",
+ "sub": "Milan → Naples, 10 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 4,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Milan",
+   "route": "",
+   "country": "Italy",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Duomo and the Galleria",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Day trip to Lake Como (Varenna)",
+     "how": "Regional train, no reservation."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Milan → Venice",
+   "route": "",
+   "country": "Italy",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:05",
+     "what": "Frecciarossa Milano Centrale → Venezia Santa Lucia",
+     "how": "About 2 h 25; reservation required (or a Regionale Veloce without).",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Milano Centrale",
+      "lat": 45.4864,
+      "lon": 9.2042
+     },
+     "to": {
+      "name": "Venezia Santa Lucia",
+      "lat": 45.441,
+      "lon": 12.321
+     }
+    },
+    {
+     "t": "13:00",
+     "what": "Rialto and St Mark's Square",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Cicchetti in a bacaro",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Venice",
+   "route": "",
+   "country": "Italy",
+   "stay": 1,
+   "pass": false,
+   "rows": [
+    {
+     "t": "13:00",
+     "what": "Rialto and St Mark's Square",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Cicchetti in a bacaro",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Venice → Florence",
+   "route": "",
+   "country": "Italy",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:30",
+     "what": "Frecciarossa Venezia Santa Lucia → Firenze S. M. Novella",
+     "how": "About 2 h; seat reservation required (~13 €).",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Venezia Santa Lucia",
+      "lat": 45.441,
+      "lon": 12.321
+     },
+     "to": {
+      "name": "Firenze S. M. Novella",
+      "lat": 43.7764,
+      "lon": 11.248
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Ponte Vecchio and Oltrarno",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Sunset at Piazzale Michelangelo",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Florence",
+   "route": "",
+   "country": "Italy",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Ponte Vecchio and Oltrarno",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Sunset at Piazzale Michelangelo",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Florence",
+   "route": "",
+   "country": "Italy",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Duomo and the Baptistery",
+     "how": "Climb the dome with a timed ticket."
+    },
+    {
+     "t": "14:00",
+     "what": "Ponte Vecchio and Oltrarno",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Florence → Rome",
+   "route": "",
+   "country": "Italy",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Frecciarossa Firenze S. M. Novella → Roma Termini",
+     "how": "About 1 h 35; seat reservation required (~13 €).",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Firenze S. M. Novella",
+      "lat": 43.7764,
+      "lon": 11.248
+     },
+     "to": {
+      "name": "Roma Termini",
+      "lat": 41.901,
+      "lon": 12.5018
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Pantheon, Trevi, Piazza Navona",
+     "how": "Free."
+    },
+    {
+     "t": "19:00",
+     "what": "Trastevere for dinner",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Rome",
+   "route": "",
+   "country": "Italy",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Pantheon, Trevi, Piazza Navona",
+     "how": "Free."
+    },
+    {
+     "t": "19:00",
+     "what": "Trastevere for dinner",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Rome",
+   "route": "",
+   "country": "Italy",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Colosseum and Forum",
+     "how": "Book ahead; the first Sunday of the month is free."
+    },
+    {
+     "t": "14:00",
+     "what": "Pantheon, Trevi, Piazza Navona",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-10",
+   "title": "Rome → Naples",
+   "route": "",
+   "country": "Italy",
+   "stay": 4,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Frecciarossa Roma Termini → Napoli Centrale",
+     "how": "About 1 h 10; reservation required.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Roma Termini",
+      "lat": 41.901,
+      "lon": 12.5018
+     },
+     "to": {
+      "name": "Napoli Centrale",
+      "lat": 40.853,
+      "lon": 14.2724
+     }
+    },
+    {
+     "t": "13:00",
+     "what": "Pizza at the source",
+     "how": ""
+    },
+    {
+     "t": "15:00",
+     "what": "Pompeii by Circumvesuviana",
+     "how": "Not covered by the pass; cheap ticket."
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Milan",
+   "city": "Milan",
+   "nights": "",
+   "addr": "Navigli / Centrale",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 45.4864,
+   "lon": 9.2042
+  },
+  {
+   "name": "Hostel in Venice",
+   "city": "Venice",
+   "nights": "",
+   "addr": "Mestre (cheaper, 10′ by train)",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 45.441,
+   "lon": 12.321
+  },
+  {
+   "name": "Hostel in Florence",
+   "city": "Florence",
+   "nights": "",
+   "addr": "Santa Croce / Oltrarno",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 43.7764,
+   "lon": 11.248
+  },
+  {
+   "name": "Hostel in Rome",
+   "city": "Rome",
+   "nights": "",
+   "addr": "Monti / Trastevere",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 41.901,
+   "lon": 12.5018
+  },
+  {
+   "name": "Hostel in Naples",
+   "city": "Naples",
+   "nights": "",
+   "addr": "Centro Storico",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 40.853,
+   "lon": 14.2724
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 300
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 200
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 50
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 80
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

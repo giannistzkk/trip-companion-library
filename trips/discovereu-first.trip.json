@@ -1,0 +1,300 @@
+{
+ "schema": "tripapp/1",
+ "title": "DiscoverEU first trip",
+ "sub": "Munich → Budapest, 7 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 3,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Munich",
+   "route": "",
+   "country": "Germany",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Marienplatz and the Viktualienmarkt",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "English Garden and the Eisbach surfers",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Munich",
+   "route": "",
+   "country": "Germany",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "English Garden and the Eisbach surfers",
+     "how": "Free."
+    },
+    {
+     "t": "19:00",
+     "what": "A beer garden",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Munich → Salzburg",
+   "route": "",
+   "country": "Germany → Austria",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Railjet München Hbf → Salzburg Hbf",
+     "how": "About 1 h 45.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "München Hbf",
+      "lat": 48.1402,
+      "lon": 11.56
+     },
+     "to": {
+      "name": "Salzburg Hbf",
+      "lat": 47.8128,
+      "lon": 13.0456
+     }
+    },
+    {
+     "t": "13:00",
+     "what": "Hohensalzburg fortress",
+     "how": ""
+    },
+    {
+     "t": "17:00",
+     "what": "Mirabell gardens",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Salzburg → Vienna",
+   "route": "",
+   "country": "Austria",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Railjet Salzburg Hbf → Wien Hbf",
+     "how": "About 2 h 30.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Salzburg Hbf",
+      "lat": 47.8128,
+      "lon": 13.0456
+     },
+     "to": {
+      "name": "Wien Hbf",
+      "lat": 48.1852,
+      "lon": 16.378
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "MuseumsQuartier and the Ring",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Naschmarkt for dinner",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Vienna",
+   "route": "",
+   "country": "Austria",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "MuseumsQuartier and the Ring",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Naschmarkt for dinner",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Vienna → Budapest",
+   "route": "",
+   "country": "Austria → Hungary",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:42",
+     "what": "Railjet Wien Hbf → Budapest-Keleti",
+     "how": "About 2 h 40.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Wien Hbf",
+      "lat": 48.1852,
+      "lon": 16.378
+     },
+     "to": {
+      "name": "Budapest-Keleti",
+      "lat": 47.5003,
+      "lon": 19.0837
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Castle Hill",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Ruin bars",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Budapest",
+   "route": "",
+   "country": "Hungary",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Castle Hill",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Ruin bars",
+     "how": ""
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Munich",
+   "city": "Munich",
+   "nights": "",
+   "addr": "Ludwigsvorstadt",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 48.1402,
+   "lon": 11.56
+  },
+  {
+   "name": "Hostel in Salzburg",
+   "city": "Salzburg",
+   "nights": "",
+   "addr": "Old Town",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 47.8128,
+   "lon": 13.0456
+  },
+  {
+   "name": "Hostel in Vienna",
+   "city": "Vienna",
+   "nights": "",
+   "addr": "Neubau / Mariahilf",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 48.1852,
+   "lon": 16.378
+  },
+  {
+   "name": "Hostel in Budapest",
+   "city": "Budapest",
+   "nights": "",
+   "addr": "District VII",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 47.5003,
+   "lon": 19.0837
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 210
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 140
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 35
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 56
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

@@ -1,0 +1,320 @@
+{
+ "schema": "tripapp/1",
+ "title": "Alps and lakes",
+ "sub": "Zurich → Milan, 8 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 3,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Zurich",
+   "route": "",
+   "country": "Switzerland",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Old Town and Lindenhof",
+     "how": ""
+    },
+    {
+     "t": "14:00",
+     "what": "Lake promenade",
+     "how": "Swimming spots in summer."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Zurich",
+   "route": "",
+   "country": "Switzerland",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Lake promenade",
+     "how": "Swimming spots in summer."
+    },
+    {
+     "t": "18:00",
+     "what": "Uetliberg view",
+     "how": "Train S10, with the pass."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Zurich → Lucerne",
+   "route": "",
+   "country": "Switzerland",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "IR Zürich HB → Luzern",
+     "how": "About 45′; no reservation.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Zürich HB",
+      "lat": 47.3779,
+      "lon": 8.5403
+     },
+     "to": {
+      "name": "Luzern",
+      "lat": 47.0502,
+      "lon": 8.3102
+     }
+    },
+    {
+     "t": "13:00",
+     "what": "Lake boat (pass discount)",
+     "how": ""
+    },
+    {
+     "t": "17:00",
+     "what": "Musegg wall towers",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Lucerne",
+   "route": "",
+   "country": "Switzerland",
+   "stay": 1,
+   "pass": false,
+   "rows": [
+    {
+     "t": "13:00",
+     "what": "Lake boat (pass discount)",
+     "how": ""
+    },
+    {
+     "t": "17:00",
+     "what": "Musegg wall towers",
+     "how": "Free."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Lucerne → Interlaken",
+   "route": "",
+   "country": "Switzerland",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:06",
+     "what": "Luzern–Interlaken Express Luzern → Interlaken Ost",
+     "how": "About 2 h over the Brünig pass.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Luzern",
+      "lat": 47.0502,
+      "lon": 8.3102
+     },
+     "to": {
+      "name": "Interlaken Ost",
+      "lat": 46.6906,
+      "lon": 7.8689
+     }
+    },
+    {
+     "t": "13:00",
+     "what": "Lauterbrunnen valley waterfalls",
+     "how": "Train with the pass."
+    },
+    {
+     "t": "18:00",
+     "what": "Höhematte park",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Interlaken",
+   "route": "",
+   "country": "Switzerland",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "13:00",
+     "what": "Lauterbrunnen valley waterfalls",
+     "how": "Train with the pass."
+    },
+    {
+     "t": "18:00",
+     "what": "Höhematte park",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Interlaken → Milan",
+   "route": "",
+   "country": "Switzerland → Italy",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "EC via Spiez Interlaken Ost → Milano Centrale",
+     "how": "About 4 h; reservation for the EC.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Interlaken Ost",
+      "lat": 46.6906,
+      "lon": 7.8689
+     },
+     "to": {
+      "name": "Milano Centrale",
+      "lat": 45.4864,
+      "lon": 9.2042
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Day trip to Lake Como (Varenna)",
+     "how": "Regional train, no reservation."
+    },
+    {
+     "t": "19:00",
+     "what": "Aperitivo in the Navigli",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Milan",
+   "route": "",
+   "country": "Italy",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Day trip to Lake Como (Varenna)",
+     "how": "Regional train, no reservation."
+    },
+    {
+     "t": "19:00",
+     "what": "Aperitivo in the Navigli",
+     "how": ""
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Zurich",
+   "city": "Zurich",
+   "nights": "",
+   "addr": "Langstrasse area",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 47.3779,
+   "lon": 8.5403
+  },
+  {
+   "name": "Hostel in Lucerne",
+   "city": "Lucerne",
+   "nights": "",
+   "addr": "Centre",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 47.0502,
+   "lon": 8.3102
+  },
+  {
+   "name": "Hostel in Interlaken",
+   "city": "Interlaken",
+   "nights": "",
+   "addr": "Centre",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 46.6906,
+   "lon": 7.8689
+  },
+  {
+   "name": "Hostel in Milan",
+   "city": "Milan",
+   "nights": "",
+   "addr": "Navigli / Centrale",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 45.4864,
+   "lon": 9.2042
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 240
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 160
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 40
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 64
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

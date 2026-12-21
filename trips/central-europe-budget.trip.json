@@ -1,0 +1,390 @@
+{
+ "schema": "tripapp/1",
+ "title": "Central Europe on a budget",
+ "sub": "Berlin → Budapest, 10 days",
+ "currency": "EUR",
+ "people": [],
+ "pass": {
+  "name": "Interrail Global Pass",
+  "ref": "",
+  "valid": "1 month",
+  "days": 4,
+  "note": "Add every train to «My Trip» in the Rail Planner app before boarding.",
+  "reminder": "Add this train to My Trip."
+ },
+ "tickets": [],
+ "days": [
+  {
+   "date": "2027-07-01",
+   "title": "Berlin",
+   "route": "",
+   "country": "Germany",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "Brandenburg Gate and Reichstag dome",
+     "how": "The dome is free with an online booking."
+    },
+    {
+     "t": "14:00",
+     "what": "East Side Gallery",
+     "how": "Free open-air gallery on the Wall."
+    }
+   ]
+  },
+  {
+   "date": "2027-07-02",
+   "title": "Berlin",
+   "route": "",
+   "country": "Germany",
+   "stay": 0,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "East Side Gallery",
+     "how": "Free open-air gallery on the Wall."
+    },
+    {
+     "t": "18:00",
+     "what": "Museum Island and Tiergarten",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-03",
+   "title": "Berlin → Dresden",
+   "route": "",
+   "country": "Germany",
+   "stay": 1,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "EC Berlin Hbf → Dresden Hbf",
+     "how": "About 2 h.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Berlin Hbf",
+      "lat": 52.5251,
+      "lon": 13.3694
+     },
+     "to": {
+      "name": "Dresden Hbf",
+      "lat": 51.0403,
+      "lon": 13.732
+     }
+    },
+    {
+     "t": "15:00",
+     "what": "Elbe riverside walk",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Neustadt bars",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "title": "Dresden → Prague",
+   "route": "",
+   "country": "Germany → Czechia",
+   "stay": 2,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:00",
+     "what": "EC Dresden Hbf → Praha hl.n.",
+     "how": "About 2 h 15 along the Elbe.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Dresden Hbf",
+      "lat": 51.0403,
+      "lon": 13.732
+     },
+     "to": {
+      "name": "Praha hl.n.",
+      "lat": 50.0832,
+      "lon": 14.4353
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Old Town Square and the astronomical clock",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Letná park beer garden view",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-05",
+   "title": "Prague",
+   "route": "",
+   "country": "Czechia",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Old Town Square and the astronomical clock",
+     "how": ""
+    },
+    {
+     "t": "18:00",
+     "what": "Letná park beer garden view",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-06",
+   "title": "Prague",
+   "route": "",
+   "country": "Czechia",
+   "stay": 2,
+   "pass": false,
+   "rows": [
+    {
+     "t": "09:00",
+     "what": "Charles Bridge early, then Prague Castle",
+     "how": "The castle grounds are free."
+    },
+    {
+     "t": "14:00",
+     "what": "Old Town Square and the astronomical clock",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-07",
+   "title": "Prague → Vienna",
+   "route": "",
+   "country": "Czechia → Austria",
+   "stay": 3,
+   "pass": true,
+   "rows": [
+    {
+     "t": "09:10",
+     "what": "Railjet Praha hl.n. → Wien Hbf",
+     "how": "About 4 h; reservation optional.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Praha hl.n.",
+      "lat": 50.0832,
+      "lon": 14.4353
+     },
+     "to": {
+      "name": "Wien Hbf",
+      "lat": 48.1852,
+      "lon": 16.378
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "MuseumsQuartier and the Ring",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Naschmarkt for dinner",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-08",
+   "title": "Vienna",
+   "route": "",
+   "country": "Austria",
+   "stay": 3,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "MuseumsQuartier and the Ring",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Naschmarkt for dinner",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-09",
+   "title": "Vienna → Budapest",
+   "route": "",
+   "country": "Austria → Hungary",
+   "stay": 4,
+   "pass": true,
+   "rows": [
+    {
+     "t": "10:42",
+     "what": "Railjet Wien Hbf → Budapest-Keleti",
+     "how": "About 2 h 40.",
+     "mode": "train",
+     "move": true,
+     "from": {
+      "name": "Wien Hbf",
+      "lat": 48.1852,
+      "lon": 16.378
+     },
+     "to": {
+      "name": "Budapest-Keleti",
+      "lat": 47.5003,
+      "lon": 19.0837
+     }
+    },
+    {
+     "t": "14:00",
+     "what": "Castle Hill",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Ruin bars",
+     "how": ""
+    }
+   ]
+  },
+  {
+   "date": "2027-07-10",
+   "title": "Budapest",
+   "route": "",
+   "country": "Hungary",
+   "stay": 4,
+   "pass": false,
+   "rows": [
+    {
+     "t": "14:00",
+     "what": "Castle Hill",
+     "how": ""
+    },
+    {
+     "t": "19:00",
+     "what": "Ruin bars",
+     "how": ""
+    }
+   ]
+  }
+ ],
+ "stays": [
+  {
+   "name": "Hostel in Berlin",
+   "city": "Berlin",
+   "nights": "",
+   "addr": "Friedrichshain / Mitte",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 52.5251,
+   "lon": 13.3694
+  },
+  {
+   "name": "Hostel in Dresden",
+   "city": "Dresden",
+   "nights": "",
+   "addr": "Neustadt",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 51.0403,
+   "lon": 13.732
+  },
+  {
+   "name": "Hostel in Prague",
+   "city": "Prague",
+   "nights": "",
+   "addr": "Old Town / Vinohrady",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 50.0832,
+   "lon": 14.4353
+  },
+  {
+   "name": "Hostel in Vienna",
+   "city": "Vienna",
+   "nights": "",
+   "addr": "Neubau / Mariahilf",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 48.1852,
+   "lon": 16.378
+  },
+  {
+   "name": "Hostel in Budapest",
+   "city": "Budapest",
+   "nights": "",
+   "addr": "District VII",
+   "phone": "",
+   "code": "",
+   "checkin": "",
+   "kitchen": "",
+   "cost": "",
+   "lat": 47.5003,
+   "lon": 19.0837
+  }
+ ],
+ "budget": {
+  "reserve": 0,
+  "note": "Indicative, per person.",
+  "cats": [
+   {
+    "id": "stay",
+    "name": "Accommodation",
+    "plan": 300
+   },
+   {
+    "id": "food",
+    "name": "Food",
+    "plan": 200
+   },
+   {
+    "id": "move",
+    "name": "Transport",
+    "plan": 50
+   },
+   {
+    "id": "fun",
+    "name": "Sights",
+    "plan": 80
+   }
+  ]
+ },
+ "lists": [],
+ "transport": [],
+ "info": [],
+ "sos": {
+  "number": "112",
+  "text": "",
+  "home": "",
+  "calls": [],
+  "embassies": [],
+  "blocks": []
+ }
+}

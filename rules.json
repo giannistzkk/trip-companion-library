@@ -1,0 +1,79 @@
+{
+ "schema": "tc-rules/1",
+ "updated": "2026-12-21",
+ "sources": {
+  "interrail": "https://www.interrail.eu/en/support",
+  "eurail": "https://www.eurail.com/en/help",
+  "discovereu": "https://youth.europa.eu/discovereu_en",
+  "eu-rail-rights": "https://europa.eu/youreurope/citizens/travel/passenger-rights/rail/index_en.htm"
+ },
+ "brands": [
+  {
+   "re": "\\bouigo\\b",
+   "name": "Ouigo",
+   "cov": false
+  },
+  {
+   "re": "\\biryo\\b",
+   "name": "Iryo",
+   "cov": false
+  },
+  {
+   "re": "\\bavlo\\b",
+   "name": "Avlo",
+   "cov": false
+  },
+  {
+   "re": "\\bitalo\\b",
+   "name": "Italo",
+   "cov": false
+  },
+  {
+   "re": "flix\\s?train",
+   "name": "FlixTrain",
+   "cov": false
+  },
+  {
+   "re": "regio\\s?jet",
+   "name": "RegioJet",
+   "cov": false
+  },
+  {
+   "re": "leo\\s?express",
+   "name": "Leo Express",
+   "cov": false
+  },
+  {
+   "re": "eurostar|thalys",
+   "name": "Eurostar",
+   "res": "req",
+   "fee": "30–40 €"
+  },
+  {
+   "re": "\\bave\\b|alvia|euromed|avant",
+   "name": "AVE / Alvia",
+   "res": "req",
+   "fee": "10–23 €"
+  },
+  {
+   "re": "\\btgv\\b|inou?i|lyria",
+   "name": "TGV",
+   "res": "req",
+   "fee": "10–35 €",
+   "quota": true
+  },
+  {
+   "re": "frecciarossa|frecciargento|frecciabianca",
+   "name": "Frecce",
+   "res": "req",
+   "fee": "13 €"
+  }
+ ],
+ "compensation": {
+  "minMinutes": 60,
+  "pct60": 25,
+  "pct120": 50
+ },
+ "countries": {},
+ "note": "Rules for the Trip Companion app: pass coverage and seat reservations by train brand (regex, case-insensitive), EU delay compensation, per-country overrides (emergency numbers, plugs, tipping, currency). General guidance only; the official sources win."
+}
