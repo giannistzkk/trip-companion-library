@@ -1,6 +1,6 @@
 {
  "schema": "tc-config/1",
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "note": "Addresses of the free services the Trip Companion app uses. First = tried first. Edit here to fix the app without a new APK.",
  "services": {
   "transitous": [
@@ -41,6 +41,24 @@
   ],
   "releases": [
    "https://api.github.com/repos/giannistzkk/trip-companion-library/releases/latest"
+  ]
+ },
+ "ai": {
+  "gemini": [
+   "gemini-3.8-flash",
+   "gemini-3.5-flash-lite",
+   "gemini-3.6-flash",
+   "gemini-3.1-flash-lite",
+   "gemini-flash-latest"
+  ],
+  "openrouter": [
+   "z-ai/glm-5.3:free",
+   "google/gemma-4-31b-it:free",
+   "openrouter/free"
+  ],
+  "groq": [
+   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b"
   ]
  }
 }
