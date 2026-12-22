@@ -41,6 +41,11 @@
   ],
   "releases": [
    "https://api.github.com/repos/giannistzkk/trip-companion-library/releases/latest"
+  ],
+  "nostr": [
+   "wss://relay.primal.net",
+   "wss://relay.snort.social",
+   "wss://relay.nostr.net"
   ]
  },
  "ai": {
