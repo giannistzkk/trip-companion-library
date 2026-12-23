@@ -1,6 +1,6 @@
 {
  "schema": "tc-rules/1",
- "updated": "2026-12-21",
+ "updated": "2026-12-23",
  "sources": {
   "interrail": "https://www.interrail.eu/en/support",
   "eurail": "https://www.eurail.com/en/help",
@@ -16,7 +16,8 @@
   {
    "re": "\\biryo\\b",
    "name": "Iryo",
-   "cov": false
+   "res": "req",
+   "fee": "10 €"
   },
   {
    "re": "\\bavlo\\b",
@@ -36,12 +37,14 @@
   {
    "re": "regio\\s?jet",
    "name": "RegioJet",
-   "cov": false
+   "res": "req",
+   "fee": "1–3 €"
   },
   {
    "re": "leo\\s?express",
    "name": "Leo Express",
-   "cov": false
+   "res": "req",
+   "fee": "0 €"
   },
   {
    "re": "eurostar|thalys",
