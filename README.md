@@ -5,6 +5,7 @@ days, times, trains, stays, budget, lists.
 
 | Trip | Days | Language |
 |---|---|---|
+| [Μεσόγειος και Άλπεις](trips/med-alps-14.trip.json) | 14 | el |
 | [Βαλκάνια σε 10 μέρες](trips/balkans-10.trip.json) | 10 | el |
 | [DiscoverEU 21 μέρες με 300 €](trips/discovereu-21.trip.json) | 21 | el |
 | [American Dream με τρένο](trips/american-dream.trip.json) | 16 | el |
@@ -35,6 +36,9 @@ Every version of the app is published in [Releases](../../releases) (the `.apk` 
 - Automatic updates: install [Obtainium](https://github.com/ImranR98/Obtainium), tap **Add app** and paste
   `https://github.com/giannistzkk/trip-companion-library`. Obtainium checks the releases and installs new versions.
 - The app also says «New version available» by itself.
+
+## Privacy
+No account, no ads, no tracking. What leaves the phone, when and to whom: [privacy page](https://giannistzkk.github.io/trip-companion-library/privacy.html).
 
 ## For the app
 `config.json` holds the addresses of the free services the app uses (first = tried first) and `rules.json` the rules
