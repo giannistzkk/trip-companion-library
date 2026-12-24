@@ -1,6 +1,6 @@
 {
  "schema": "tc-config/1",
- "updated": "2026-12-22",
+ "updated": "2026-12-25",
  "note": "Addresses of the free services the Trip Companion app uses. First = tried first. Edit here to fix the app without a new APK.",
  "services": {
   "transitous": [
@@ -65,5 +65,9 @@
    "openai/gpt-oss-120b",
    "openai/gpt-oss-20b"
   ]
+ },
+ "report": {
+  "to": "csd6310@csd.uoc.gr",
+  "issues": "https://github.com/giannistzkk/trip-companion-library/issues/new"
  }
 }
