@@ -9,7 +9,8 @@
     const REPO = 'giannistzkk/trip-companion-library';
     const RAW_ = () => window.TCCfg?.first('library') || `https://raw.githubusercontent.com/${REPO}/main/`;
     let A,
-      busy = false,
+      busy = false, // the list is being refreshed
+      adding = false, // (apart: a slow refresh must not stop a trip that is already on the phone)
       err = '',
       open = null,
       full = null, // the opened trip itself, for its days
@@ -121,8 +122,8 @@
     async function add(id, start) {
       const it = lib()?.trips.find(t => t.id === id);
       if (!it) return;
-      if (busy) return;
-      busy = true;
+      if (adding) return;
+      adding = true;
       const off = await A.cover(tr('Ετοιμάζω το ταξίδι…'), [
         tr('Βάζω τις μέρες στη σειρά…'),
         tr('Υπολογίζω τις ημερομηνίες…'),
@@ -136,7 +137,7 @@
         location.hash = '#today';
       } catch (e) {
       } finally {
-        busy = false;
+        adding = false;
         render();
         // (the first screen of the trip is drawn right after the address changes)
         setTimeout(off, 60);
@@ -235,7 +236,7 @@
         <p class="muted">${t.days} ${tr('μέρες')}${T ? ` · ${rows} ${tr('στάσεις και οδηγίες')}` : ''}${sum ? ` · ~${A.esc(sum.toLocaleString(I18N.loc))} ${A.esc(T.currency)}` : ''}</p>
         <label class="fl"><span>${tr('Ξεκινάς στις')}</span><input type="date" id="libstart" value="${start}"></label>
         <p class="muted" id="libend"></p>
-        <div class="btns"><button class="btn pri wide" type="button" data-libadd="${A.esc(t.id)}" ${busy ? 'disabled' : ''}>${tr('Πρόσθεσε στα ταξίδια μου')}</button></div>
+        <div class="btns"><button class="btn pri wide" type="button" data-libadd="${A.esc(t.id)}" ${adding ? 'disabled' : ''}>${tr('Πρόσθεσε στα ταξίδια μου')}</button></div>
         <p class="muted">${tr('Δεν έχει κρατήσεις: τα καταλύματα είναι προτάσεις και τα τρένα εκτίμηση. Η εφαρμογή ψάχνει τις ώρες για τη δική σου ημερομηνία.')}</p></div>
         ${
           T

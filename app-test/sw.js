@@ -4,7 +4,7 @@
      is a note in the cache «tc-now|<folder>»; it changes only when the user taps «Ενημέρωση», even if the app was closed in between.
    · it deletes only its own caches of its own folder. The saved map (tc-map) and photos (tc-img) belong to the app and are not touched.
    · requests to other sites (map, times, weather, AI) do not pass through here. */
-const VERSION = '0.5.5-c59ee51a0d',
+const VERSION = '0.5.5-f501e7fdf6',
   LABEL = '0.5.5',
   FILES = {
  "app.js": "ed8f14ba0502c2554f61af928f74567e2229aa188db9b9a0d5fdc1457fd2ced9",
@@ -31,7 +31,7 @@ const VERSION = '0.5.5-c59ee51a0d',
  "f-hours.js": "a502f86c3a6f12ab939a47fb0f6637ca41b0f27bce411455a8a24115cf3ff280",
  "f-hub.js": "0e76f67740e25245aa1179022c75cfefe17de87b5b383c4ae3cb5aaf83932dad",
  "f-journal.js": "187338d205873285b1ee8066aa313e40b7a4e69b9bc7dffdc34c2af7c44728ea",
- "f-library.js": "85a3877e1952c6ad7686c110c9f42f6d6938bd807ef637f2ac0fa09c9f765037",
+ "f-library.js": "88d161bfe62a5e0a25b742506feefb9da9fbd459e0524a668ea7f70fa8b03478",
  "f-likes.js": "bf6d703a3d15d61662d81bb93644af87a085dca02d302205864946eb1e6bf6e2",
  "f-live.js": "21315f7a7eaa9c6a95eda642f894ea5aa777c81b8289a6256361c07a2ab3efdf",
  "f-memories.js": "729b591fa5ac761ec05b962364f17912fe6cf790b851d27a5fa8dd4f6be7e5cd",
