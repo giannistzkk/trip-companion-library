@@ -17,7 +17,7 @@
         'open.er-api.com',
         'raw.githubusercontent.com',
         'api.github.com',
-        'giannistzkk.github.io'
+        'tripcompanion-app.github.io'
       ],
       free: ['api.kilo.ai', 'oai.endpoints.kepler.ai.cloud.ovh.net'],
       key: ['generativelanguage.googleapis.com', 'openrouter.ai', 'api.groq.com'],

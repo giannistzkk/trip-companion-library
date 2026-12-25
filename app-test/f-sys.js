@@ -27,7 +27,7 @@ window.TCPlat = (() => {
   return P;
 })();
 (() => {
-  const LIB = 'https://raw.githubusercontent.com/giannistzkk/trip-companion-library/main/';
+  const LIB = 'https://raw.githubusercontent.com/tripcompanion-app/trip-library/main/';
   const DEF = {
     transitous: ['https://api.transitous.org/api/v1'],
     overpass: [
@@ -46,7 +46,7 @@ window.TCPlat = (() => {
     gemini: ['https://generativelanguage.googleapis.com/v1beta'],
     groq: ['https://api.groq.com/openai/v1'],
     library: [LIB],
-    releases: ['https://api.github.com/repos/giannistzkk/trip-companion-library/releases/latest']
+    releases: ['https://api.github.com/repos/tripcompanion-app/trip-library/releases/latest']
   };
   // a tiny probe per service for the status page (GET, small answer)
   const PROBE = {
@@ -79,10 +79,12 @@ window.TCPlat = (() => {
   };
   const cfg = () => get('tc.cfg', null),
     rules = () => get('tc.rules', null);
+  // the kept settings came from another address (the library moved): its own addresses are not followed any more
+  const moved = () => !!cfg() && cfg().from !== LIB;
   window.TCUpdate = () => upd; // a newer version, when there is one (settings)
   window.TCCfg = {
     list(name) {
-      const c = cfg()?.services?.[name];
+      const c = moved() && /^(library|releases)$/.test(name) ? null : cfg()?.services?.[name];
       return Array.isArray(c) && c.length ? [...new Set([...c, ...(DEF[name] || [])])] : DEF[name] || [];
     },
     first(name) {
@@ -93,7 +95,7 @@ window.TCPlat = (() => {
       const r = cfg()?.report || {};
       return {
         to: /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(r.to || '') ? r.to : '',
-        issues: /^https:\/\/github\.com\/[\w./-]+$/.test(r.issues || '') ? r.issues : ''
+        issues: !moved() && /^https:\/\/github\.com\/[\w./-]+$/.test(r.issues || '') ? r.issues : ''
       };
     },
     rules,
@@ -109,7 +111,7 @@ window.TCPlat = (() => {
   async function refresh(force) {
     if (!navigator.onLine) return;
     const last = get('tc.cfgts', 0);
-    if (!force && TCClock.real() - last < 12 * 3600e3) return;
+    if (!force && !moved() && TCClock.real() - last < 12 * 3600e3) return;
     set('tc.cfgts', TCClock.real());
     for (const [f, k] of [
       ['config.json', 'tc.cfg'],
@@ -119,7 +121,7 @@ window.TCPlat = (() => {
         const r = await fetch(LIB + f, {cache: 'no-cache'});
         if (r.ok) {
           const j = await r.json();
-          if (j && typeof j === 'object') set(k, {...j, fetched: TCClock.real()});
+          if (j && typeof j === 'object') set(k, {...j, from: LIB, fetched: TCClock.real()});
         }
       } catch (e) {}
     }
@@ -375,6 +377,7 @@ window.TCPlat = (() => {
     const lastC = get('tc.updts', 0);
     if (TCClock.real() - lastC < 12 * 3600e3) {
       upd = get('tc.upd', null);
+      if (upd && vnum(upd.v) <= vnum(window.TC_VERSION)) upd = null; // it has been installed since
       return;
     }
     set('tc.updts', TCClock.real());

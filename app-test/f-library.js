@@ -1,4 +1,4 @@
-/* Trip Companion — library of ready trips: a public GitHub repository (giannistzkk/trip-companion-library, free,
+/* Trip Companion — library of ready trips: a public GitHub repository (tripcompanion-app/trip-library, free,
    also on GitHub Pages) holds tripapp/1 files and an index. The list is kept on the phone (tc.lib) for offline viewing;
    each trip opens on a page of its own: the start date and «Add» first, then every day in short; it is added with the start
    date the user picks (all days shift, and f-times.js looks its trains up again for the new dates). «Δώρισε»: the open trip without booking codes,
@@ -6,7 +6,7 @@
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
-    const REPO = 'giannistzkk/trip-companion-library';
+    const REPO = 'tripcompanion-app/trip-library';
     const RAW_ = () => window.TCCfg?.first('library') || `https://raw.githubusercontent.com/${REPO}/main/`;
     let A,
       busy = false, // the list is being refreshed
@@ -192,7 +192,7 @@
         <div class="btns"><button class="btn" type="button" data-act="libgive">${tr('Φτιάξε το αρχείο')}</button>${gave ? `<a class="btn pri" href="https://github.com/${REPO}/issues/new?title=${encodeURIComponent(tr('Νέο ταξίδι') + ': ' + plain(A.T.title))}&body=${encodeURIComponent(`${plain(A.T.title)} · ${A.T.days.length} ${tr('μέρες')}\n\n${tr('Επισύναψε εδώ το αρχείο .json')}`)}" target="_blank" rel="noopener" data-net>${tr('Άνοιξε το issue στο GitHub')}</a>` : ''}</div></div>`
           : ''
       }
-      <p class="muted pad">${tr('Η βιβλιοθήκη είναι δημόσια')}: <a href="https://giannistzkk.github.io/trip-companion-library/" target="_blank" rel="noopener">giannistzkk.github.io/trip-companion-library</a></p>`;
+      <p class="muted pad">${tr('Η βιβλιοθήκη είναι δημόσια')}: <a href="https://tripcompanion-app.github.io/trip-library/" target="_blank" rel="noopener">tripcompanion-app.github.io/trip-library</a></p>`;
     }
     // one trip: when, add, and what every day has
     const strip = s => A.esc(plain(String(s || '')));

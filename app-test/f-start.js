@@ -41,7 +41,7 @@
       clearTimeout(wait);
       if (busy || A.S.get('tc.startq', false) || !A.S.get('tc.tour29', false) || !A.T || A.view !== 'today' || TCClock.on) return;
       // the opening screen or another question is there: after it
-      if (document.querySelector('.psheet, .tour, #boot')) return void (wait = setTimeout(ask, 900));
+      if (document.querySelector('.psheet, .tour, .iguide, #boot')) return void (wait = setTimeout(ask, 900));
       const L = LIST();
       busy = true;
       try {
