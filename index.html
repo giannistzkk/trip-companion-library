@@ -10,11 +10,12 @@ h1{font-size:34px;line-height:1.1;margin:0 0 6px;font-weight:800;letter-spacing:
 main{max-width:760px;margin:0 auto;padding:0 16px 40px}ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 li{border-bottom:1px solid var(--line);padding:16px 0}li b{font-size:20px;font-weight:800}li small{display:block;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:2px 0 6px}
 li p{margin:0 0 10px}a.btn{display:inline-block;border:1px solid var(--ink);padding:8px 14px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 28px}.get a{flex:1 1 240px;border:2px solid var(--ink);padding:14px 16px;color:var(--ink);text-decoration:none}.get a b{display:block;font-size:20px;font-weight:800}.get a span{color:var(--mut);font-size:14px}.get a:first-child{background:var(--ink);color:var(--bg)}.get a:first-child span{color:inherit}
 h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:32px 0 8px}
 </style></head><body>
 <header><h1>Βιβλιοθήκη ταξιδιών</h1><p>Έτοιμα ταξίδια για την εφαρμογή Trip Companion. Άνοιξέ τα από την εφαρμογή: Τα ταξίδια μου → Βιβλιοθήκη ταξιδιών.</p></header>
-<main><ul id="l"><li>…</li></ul>
-<h2>Δώρισε το ταξίδι σου</h2><p>Από την εφαρμογή: Βιβλιοθήκη ταξιδιών → Δώρισε το ταξίδι σου. Ανοίγει ένα <a href="https://github.com/giannistzkk/trip-companion-library/issues/new">issue</a>· επισύναψε το αρχείο.</p>
+<main><div class="get"><a href="https://tripcompanion-app.github.io/"><b>iPhone</b><span>Άνοιξέ τη στο Safari, χωρίς App Store · Open in Safari</span></a><a href="https://github.com/tripcompanion-app/trip-library/releases/latest/download/TripCompanion.apk"><b>Android</b><span>Κατέβασε την εφαρμογή (.apk) · Download</span></a></div><ul id="l"><li>…</li></ul>
+<h2>Δώρισε το ταξίδι σου</h2><p>Από την εφαρμογή: Βιβλιοθήκη ταξιδιών → Δώρισε το ταξίδι σου. Ανοίγει ένα <a href="https://github.com/tripcompanion-app/trip-library/issues/new">issue</a>· επισύναψε το αρχείο.</p>
 <p style="color:var(--mut);font-size:14px">Ώρες και τιμές ενδεικτικές. Άδεια CC BY 4.0. <a href="privacy.html" style="color:inherit">Απόρρητο · Privacy</a></p></main>
 <script>
 fetch('index.json').then(r => r.json()).then(j => {

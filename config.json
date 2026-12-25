@@ -37,10 +37,10 @@
    "https://photon.komoot.io/api/"
   ],
   "library": [
-   "https://raw.githubusercontent.com/giannistzkk/trip-companion-library/main/"
+   "https://raw.githubusercontent.com/tripcompanion-app/trip-library/main/"
   ],
   "releases": [
-   "https://api.github.com/repos/giannistzkk/trip-companion-library/releases/latest"
+   "https://api.github.com/repos/tripcompanion-app/trip-library/releases/latest"
   ],
   "nostr": [
    "wss://relay.primal.net",
@@ -68,6 +68,6 @@
  },
  "report": {
   "to": "csd6310@csd.uoc.gr",
-  "issues": "https://github.com/giannistzkk/trip-companion-library/issues/new"
+  "issues": "https://github.com/tripcompanion-app/trip-library/issues/new"
  }
 }

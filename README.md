@@ -1,5 +1,7 @@
 # Trip Companion — trip library
 
+> **This library has moved to [tripcompanion-app/trip-library](https://github.com/tripcompanion-app/trip-library).** iPhone: <https://tripcompanion-app.github.io/>. This copy stays for older versions of the app.
+
 Ready trips for the **Trip Companion** app (Android, free, works offline). Each trip is one `tripapp/1` file (JSON):
 days, times, trains, stays, budget, lists.
 
