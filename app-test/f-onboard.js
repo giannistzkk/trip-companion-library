@@ -58,7 +58,7 @@
       const m = mins(ms);
       if (m <= 0) return tr('τώρα');
       if (m < 60) return `${tr('σε')} ${m}′`;
-      if (m >= 2880) return `${tr('σε')} ${Math.floor(m / 1440)} ${tr('μέρες')}`;
+      if (m >= 2880) return tr('σε {n} μέρες').replace('{n}', Math.floor(m / 1440));
       return `${tr('σε')} ${Math.floor(m / 60)}${tr('ω')} ${String(m % 60).padStart(2, '0')}′`;
     };
     const ARR =

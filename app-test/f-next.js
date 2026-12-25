@@ -79,7 +79,7 @@
       const d = Math.floor(m / 1440),
         h = Math.floor((m % 1440) / 60),
         mi = m % 60;
-      if (d >= 2) return `${tr('σε')} ${d} ${tr('μέρες')}`;
+      if (d >= 2) return tr('σε {n} μέρες').replace('{n}', d);
       if (d === 1) return `${tr('σε')} 1 ${tr('μέρα')} ${h}${tr('ω')}`;
       return h ? `${tr('σε')} ${h}${tr('ω')} ${String(mi).padStart(2, '0')}′` : `${tr('σε')} ${mi}′`;
     };

@@ -7326,10 +7326,17 @@ header .tt {
   min-width: 0;
 }
 header #status {
-  display: block;
+  flex-wrap: nowrap;
   white-space: nowrap;
+}
+/* the line gives way, the word «Offline» is always whole */
+#stxt {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+#net {
+  flex: none;
 }
 html:is([lang='el'], [lang='es'], [lang='de'], [lang='it']) nav.tabs a {
   text-transform: none;
@@ -7921,9 +7928,6 @@ html.ios #aiwish,
 html.ios textarea.big,
 html.ios .vq textarea {
   font-size: 16px;
-}
-#net:not([hidden]) {
-  margin-left: 8px;
 }
 .svc b {
   overflow-wrap: anywhere;
