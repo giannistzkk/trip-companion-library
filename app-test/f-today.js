@@ -559,7 +559,7 @@
       if (!ok.length) return;
       A.exp = [...A.exp, ...ok];
       A.renderMoney?.();
-      A.toast(`${tr('Μπήκαν')} ${ok.length} ${tr('έξοδα από την ειδοποίηση')}`);
+      A.toast(`${trn(ok.length, tr('Μπήκε'), tr('Μπήκαν'))} ${ok.length} ${trn(ok.length, tr('έξοδο από την ειδοποίηση'), tr('έξοδα από την ειδοποίηση'))}`);
     }
     async function live() {
       const N = NAT();

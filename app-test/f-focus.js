@@ -87,7 +87,7 @@
           });
           prep.bytes = r.bytes;
           if (r.aborted) throw new Error(navigator.onLine ? tr('Σταμάτησε') : tr('Είσαι εκτός σύνδεσης.'));
-          if (r.fail) throw new Error(`${r.fail} ${tr('από')} ${r.total} ${tr('δεν κατέβηκαν')}`);
+          if (r.fail) throw new Error(trn(r.fail, tr('{n} από {x} δεν κατέβηκε'), tr('{n} από {x} δεν κατέβηκαν'), {x: r.total}));
         },
         near: () => window.TCNear?.saveAll((v, n) => part('near', v, n)),
         // the sights are looked for along the lines, and the map is kept along them: when they are still being worked out, these wait
@@ -210,9 +210,12 @@
         w = el.querySelector('#prepwait');
       if (w)
         w.textContent = wait
-          ? tr('Για {n} τρένα δεν έχουν βγει ακόμα τα δρομολόγια (υπάρχουν ως {d}). Οι στάσεις τους κατεβαίνουν λίγο πριν από κάθε τρένο, με Wi-Fi.')
-              .replace('{n}', wait)
-              .replace('{d}', A.dm(TCTimes.until()))
+          ? trn(
+              wait,
+              tr('Για {n} τρένο δεν έχει βγει ακόμα το δρομολόγιο (υπάρχουν ως {d}). Οι στάσεις του κατεβαίνουν λίγο πριν από το τρένο, με Wi-Fi.'),
+              tr('Για {n} τρένα δεν έχουν βγει ακόμα τα δρομολόγια (υπάρχουν ως {d}). Οι στάσεις τους κατεβαίνουν λίγο πριν από κάθε τρένο, με Wi-Fi.'),
+              {d: A.dm(TCTimes.until())}
+            )
           : '';
       const n = el.querySelector('#prepnote');
       if (n) n.textContent = [prep.note, prep.bytes ? TCFiles.size(prep.bytes) : ''].filter(Boolean).join(' · ');

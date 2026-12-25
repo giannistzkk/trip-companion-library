@@ -536,7 +536,7 @@
           .sort(
             (x, y) => (order[x.i.st] ?? 2) - (order[y.i.st] ?? 2) || x.s.di - y.s.di || (x.s.a ?? 0) - (y.s.a ?? 0)
           );
-      el.innerHTML = `<div class="ckt"><b class="${n.closed ? 'bad' : ''}">${n.closed} ${tr('κλειστά')}</b><b>${n.open + n.soon} ${tr('ανοιχτά')}</b><b>${n.unknown} ${tr('άγνωστα')}</b></div>
+      el.innerHTML = `<div class="ckt"><b class="${n.closed ? 'bad' : ''}">${n.closed} ${trn(n.closed, tr('κλειστό'), tr('κλειστά'))}</b><b>${n.open + n.soon} ${trn(n.open + n.soon, tr('ανοιχτό'), tr('ανοιχτά'))}</b><b>${n.unknown} ${trn(n.unknown, tr('άγνωστο'), tr('άγνωστα'))}</b></div>
         ${err ? `<p class="pad err">${A.esc(err)}</p>` : ''}
         <div class="pad"><button type="button" class="btn wide" data-act="ohgo" data-net ${busy ? 'disabled' : ''}>${busy ? tr('Ψάχνω ωράρια…') : tr('Βρες τα ωράρια ξανά')}</button></div>
         <ul class="fnd" id="ohl">${S.map(({s, date, i}) => {

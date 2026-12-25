@@ -89,7 +89,7 @@
     }
 
     // ---------- PDF pages on a canvas
-    function pages(T) {
+    async function pages(T, step) {
       const out = [];
       let c,
         g,
@@ -163,7 +163,7 @@
       page();
       // cover block
       lab(
-        `${A.dm(T.days[0].date)} – ${A.dm(T.days[T.days.length - 1].date)} ${T.days[T.days.length - 1].date.slice(0, 4)} · ${T.days.length} ${tr('μέρες')}`,
+        `${A.dm(T.days[0].date)} – ${A.dm(T.days[T.days.length - 1].date)} ${T.days[T.days.length - 1].date.slice(0, 4)} · ${T.days.length} ${trn(T.days.length, tr('μέρα'), tr('μέρες'))}`,
         M,
         y + 20
       );
@@ -201,7 +201,8 @@
       y += 30;
       // days
       const tcol = 130;
-      T.days.forEach((d, i) => {
+      for (const [i, d] of T.days.entries()) {
+        await step?.(i + 1, T.days.length);
         need(190);
         g.fillStyle = INK;
         g.fillRect(M, y, PW - 2 * M, 3);
@@ -225,9 +226,20 @@
           y += 8;
           g.fillStyle = INK;
           g.font = F(800, 26);
-          g.fillText(plain(r.t).slice(0, 7), M, y + 28);
+          // «14:30–18:00» does not fit in the column: the end goes under the start
+          const t = plain(r.t),
+            span = /^(~?\d{1,2}:\d{2})\s*[–-]\s*(~?\d{1,2}:\d{2})/.exec(t),
+            top = y,
+            on = c;
+          g.fillText(span ? span[1] : clip(g, t, tcol - 14), M, y + 28);
+          if (span) {
+            g.fillStyle = MUTE;
+            g.font = F(600, 22);
+            g.fillText('–' + span[2], M, y + 56);
+          }
           para(plain(r.what), M + tcol, PW - 2 * M - tcol, F(600, 24), INK, 34);
           if (r.how) para(plain(r.how), M + tcol, PW - 2 * M - tcol, F(400, 21), MUTE, 30);
+          if (span && c === on) y = Math.max(y, top + 62);
           y += 8;
         });
         const s = d.stay != null ? T.stays[d.stay] : null;
@@ -246,7 +258,7 @@
           );
         }
         y += 28;
-      });
+      }
       // stays + tickets
       if (T.stays?.length) {
         need(140);
@@ -290,13 +302,15 @@
       return out;
     }
     // ---------- minimal PDF: one full-page JPEG per page
-    async function pdf(T = cleanTrip(codes)) {
+    // step(share of the work, what, which one): called often; the screen is painted in between, so that the phone never looks stuck
+    async function pdf(T = cleanTrip(codes), step = () => {}) {
       await document.fonts?.load?.('800 40px Archivo');
       await document.fonts?.load?.('400 20px Archivo');
-      return pdfFrom(pages(T), plain(T.title));
+      const P = await pages(T, (i, n) => step((0.5 * i) / n, tr('Μέρα'), `${i}/${n}`));
+      return pdfFrom(P, plain(T.title), (i, n) => step(0.5 + (0.5 * i) / n, tr('Σελίδα'), `${i}/${n}`));
     }
     // any list of A4 canvases (PW×PH) → a PDF blob; shared with the photo album (window.TCPdf)
-    async function pdfFrom(cs, title) {
+    async function pdfFrom(cs, title, step) {
       const T = {title},
         enc = new TextEncoder(),
         parts = [],
@@ -336,6 +350,7 @@
           .join('');
       obj(3, () => push(`<< /Title <${hex(plain(T.title))}> /Producer (Trip Companion) >>`));
       for (let i = 0; i < n; i++) {
+        await step?.(i + 1, n);
         const jpg = new Uint8Array(await (await new Promise(r => cs[i].toBlob(r, 'image/jpeg', 0.72))).arrayBuffer());
         const p = 4 + i * 3,
           cmd = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
@@ -361,16 +376,56 @@
       return new Blob(parts, {type: 'application/pdf'});
     }
 
+    // ---------- while the PDF is being made: the board, with how far it is
+    let job = null; // {v, what, more, stop}
+    const paint = () => new Promise(r => setTimeout(r, 16));
+    function board() {
+      const el = A.$('#xwork');
+      if (!el || !job) return;
+      job.stop?.();
+      job.stop = A.aiWriting(el, tr('Φτιάχνω το PDF…'), [tr('Βάζω τις μέρες στη σειρά…')]);
+      if (job.what) job.stop.phase(job.v, job.what, job.more);
+    }
+    async function make() {
+      if (job) return;
+      job = {v: 0};
+      renderView();
+      A.$('#xwork')?.scrollIntoView?.({block: 'nearest'});
+      const name = fname('pdf');
+      let last = 0;
+      try {
+        await paint();
+        const bl = await pdf(undefined, (v, what, more) => {
+          Object.assign(job, {v, what, more});
+          job.stop?.phase(v, what, more);
+          // the board moves ten times a second; more often would only make the work slower
+          if (performance.now() - last < 90) return;
+          return paint().then(() => (last = performance.now()));
+        });
+        done();
+        TCFiles.share(bl, name).catch(e => A.toast(e.message || String(e)));
+      } catch (e) {
+        done();
+        window.TCLog?.log('pdf', e.message || String(e));
+        A.toast(`${tr('Το PDF δεν έγινε.')} ${e.message || e}`);
+      }
+    }
+    function done() {
+      job?.stop?.();
+      job = null;
+      renderView();
+    }
     window.TCPdf = {fromCanvases: (cs, title) => pdfFrom(cs, title), W: PW, H: PH};
     function renderView() {
       const el = A.$('#exportbody');
       if (!el || !A.T) return;
       el.innerHTML = `<ul class="xopts">
-      <li><button type="button" data-act="xpdf"><b>PDF</b><span>${tr('Για να το διαβάσουν φίλοι σε οποιοδήποτε κινητό ή υπολογιστή, χωρίς την εφαρμογή. Όλες οι μέρες, ώρες, καταλύματα.')}</span><i>›</i></button></li>
+      <li><button type="button" data-act="xpdf" ${job ? 'disabled' : ''}><b>${job ? tr('Φτιάχνω το PDF…') : 'PDF'}</b><span>${tr('Για να το διαβάσουν φίλοι σε οποιοδήποτε κινητό ή υπολογιστή, χωρίς την εφαρμογή. Όλες οι μέρες, ώρες, καταλύματα.')}</span><i>›</i></button><div id="xwork"></div></li>
       <li><button type="button" data-act="xjson"><b>${tr('Αρχείο ταξιδιού')} (.json)</b><span>${tr('Για φίλους που έχουν την εφαρμογή: το ανοίγουν από «Εισαγωγή» και έχουν το ίδιο ταξίδι, με χάρτη.')}</span><i>›</i></button></li>
       <li><button type="button" data-act="xtext"><b>${tr('Κείμενο')}</b><span>${tr('Το πρόγραμμα ως απλό κείμενο, για μήνυμα σε Viber, WhatsApp, Messenger.')}</span><i>›</i></button></li></ul>
       <div class="pad"><label class="opt"><input type="checkbox" id="xcodes" ${codes ? 'checked' : ''}> ${tr('Μαζί οι κωδικοί κρατήσεων και του πάσου')}</label>
       <p class="muted">${tr('Τα έξοδά σου δεν μπαίνουν ποτέ. Χωρίς το τικ, οι κωδικοί κρατήσεων και ο αριθμός του πάσου μένουν μόνο στο κινητό σου.')}</p></div>`;
+      board();
     }
     const fname = ext => A.fileName(plain(A.T.title), ext);
     return {
@@ -387,17 +442,7 @@
       },
       click(t, ds) {
         if (ds.act === 'xpdf') {
-          t.disabled = true;
-          const b = t.querySelector('b'),
-            was = b.textContent;
-          b.textContent = tr('Φτιάχνω το PDF…');
-          pdf()
-            .then(bl => TCFiles.share(bl, fname('pdf')))
-            .catch(e => A.toast(e.message || String(e)))
-            .finally(() => {
-              t.disabled = false;
-              b.textContent = was;
-            });
+          make();
           return true;
         }
         if (ds.act === 'xjson') {
@@ -415,7 +460,7 @@
         }
         return false;
       },
-      _test: {pdf, text, cleanTrip, pages}
+      _test: {pdf, text, cleanTrip, pages, make}
     };
   })()
 );

@@ -165,7 +165,7 @@ window.TCWeather =
       if (!w) return '';
       const wet = w.pp != null && w.pp >= 60;
       if (w.kind === 'clim')
-        return `<span class="wxd">${tr('Συνήθως')} ${deg(w.tmin)}–${deg(w.tmax)}</span><span class="wxp">${w.wet ? `${tr('έβρεξε')} ${w.wet}/${w.years} ${tr('χρόνια')}` : tr('ξηρή μέρα τα προηγούμενα χρόνια')}</span>`;
+        return `<span class="wxd">${tr('Συνήθως')} ${deg(w.tmin)}–${deg(w.tmax)}</span><span class="wxp">${w.wet ? `${tr('έβρεξε')} ${w.wet}/${w.years} ${trn(w.years, tr('χρόνο'), tr('χρόνια'))}` : tr('ξηρή μέρα τα προηγούμενα χρόνια')}</span>`;
       return `<span class="wxd">${WMO(w.code)} ${deg(w.tmin)}–${deg(w.tmax)}</span><span class="wxp ${wet ? 'wet' : ''}">${w.pp != null ? `${tr('βροχή')} ${w.pp}%` : ''}${long && w.mm >= 0.5 ? ` · ${String(Math.round(w.mm * 10) / 10).replace('.', ',')} mm` : ''}</span>`;
     }
     function renderView() {

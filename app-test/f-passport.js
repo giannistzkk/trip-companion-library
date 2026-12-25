@@ -157,7 +157,7 @@
       const C = countries(),
         Ci = cities(),
         Ac = achievements();
-      el.innerHTML = `<div class="ppbook"><div class="pphead"><small>${tr('Διαβατήριο ταξιδιού')}</small><b>${A.esc(A.T.title)}</b><span>${C.filter(c => c.reached).length}/${C.length} ${tr('χώρες')} · ${Ci.filter(c => c.reached).length}/${Ci.length} ${tr('πόλεις')}</span></div>
+      el.innerHTML = `<div class="ppbook"><div class="pphead"><small>${tr('Διαβατήριο ταξιδιού')}</small><b>${A.esc(A.T.title)}</b><span>${C.filter(c => c.reached).length}/${C.length} ${trn(C.length, tr('χώρα'), tr('χώρες'))} · ${Ci.filter(c => c.reached).length}/${Ci.length} ${trn(Ci.length, tr('πόλη'), tr('πόλεις'))}</span></div>
         <h3>${tr('Χώρες')}</h3><div class="ppgrid">${C.map(c => stamp(c, 'big')).join('')}</div>
         <h3>${tr('Πόλεις')}</h3><div class="ppgrid ${Ci.some(c => longest(c.name) > 10) ? '' : 'small'}">${Ci.map(c => stamp(c, '')).join('')}</div></div>
       <div class="pad"><div class="btns"><button class="btn pri" type="button" data-act="ppshare">${tr('Κοινοποίηση εικόνας')}</button><a class="btn" href="#bingo">${tr('Bingo της πόλης')}</a></div></div>
@@ -221,7 +221,7 @@
       g.font = '600 26px Archivo, sans-serif';
       g.textAlign = 'left';
       g.fillText(
-        `${C.length} ${tr('χώρες')} · ${Ci.length} ${tr('πόλεις')} · ${achievements().filter(a => a.ok).length} ${tr('επιτεύγματα')}`,
+        `${C.length} ${trn(C.length, tr('χώρα'), tr('χώρες'))} · ${Ci.length} ${trn(Ci.length, tr('πόλη'), tr('πόλεις'))} · ${achievements().filter(a => a.ok).length} ${trn(achievements().filter(a => a.ok).length, tr('επίτευγμα'), tr('επιτεύγματα'))}`,
         64,
         H - 60
       );

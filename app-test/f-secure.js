@@ -284,7 +284,7 @@
     docKey = key;
     until = TCClock.real() + 5 * 60e3;
     const n = await lockAll(key);
-    toast(`${tr('Κλειδώθηκαν')} ${n} ${tr('έγγραφα ταυτότητας')}`);
+    toast(`${trn(n, tr('Κλειδώθηκε'), tr('Κλειδώθηκαν'))} ${n} ${trn(n, tr('έγγραφο ταυτότητας'), tr('έγγραφα ταυτότητας'))}`);
   }
   async function bio(on) {
     const P = pin(),
@@ -431,7 +431,7 @@
       if (ds.act === 'pinlock') {
         unlock(tr('Κλείδωμα νέων εγγράφων'))
           .then(lockAll)
-          .then(n => toast(`${tr('Κλειδώθηκαν')} ${n} ${tr('έγγραφα ταυτότητας')}`))
+          .then(n => toast(`${trn(n, tr('Κλειδώθηκε'), tr('Κλειδώθηκαν'))} ${n} ${trn(n, tr('έγγραφο ταυτότητας'), tr('έγγραφα ταυτότητας'))}`))
           .catch(e => toast(e.message));
         return true;
       }

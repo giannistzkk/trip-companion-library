@@ -166,7 +166,7 @@
         putJ(jr);
         say('');
         A.toast(
-          `${tr('Μπήκαν')} ${n} ${tr('φωτογραφίες σε')} ${days.size} ${days.size === 1 ? tr('μέρα') : tr('μέρες')}${out ? ` · ${out} ${tr('εκτός ημερομηνιών του ταξιδιού')}` : ''}`
+          `${trn(n, tr('Μπήκε'), tr('Μπήκαν'))} ${n} ${trn(n, tr('φωτογραφία σε'), tr('φωτογραφίες σε'))} ${days.size} ${days.size === 1 ? tr('μέρα') : tr('μέρες')}${out ? ` · ${out} ${tr('εκτός ημερομηνιών του ταξιδιού')}` : ''}`
         );
         if (n) location.hash = '#timeline';
         else A.renderAll();
@@ -194,7 +194,7 @@
           .filter(x => x.e && (x.e.text || x.e.photos?.length || X[x.d.date]));
       const total = days.reduce((s, x) => s + (x.e.photos?.length || 0), 0),
         geo = days.reduce((s, x) => s + Object.values(x.e.pm || {}).filter(p => p.lat != null).length, 0);
-      el.innerHTML = `<div class="pad"><div class="btns" style="margin-top:0"><button class="btn pri" type="button" data-act="ajpick">${tr('Πρόσθεσε φωτογραφίες')}</button>${geo ? `<a class="btn" href="#map" data-act="ajmap">${tr('Στον χάρτη')} (${geo})</a>` : ''}</div><p class="muted" id="ajst">${total ? `${total} ${tr('φωτογραφίες')} · ${days.length} ${tr('μέρες')}` : tr('Διάλεξε φωτογραφίες από τη συλλογή: μπαίνουν μόνες τους στη σωστή μέρα, με τον τόπο από το GPS τους.')}</p></div>
+      el.innerHTML = `<div class="pad"><div class="btns" style="margin-top:0"><button class="btn pri" type="button" data-act="ajpick">${tr('Πρόσθεσε φωτογραφίες')}</button>${geo ? `<a class="btn" href="#map" data-act="ajmap">${tr('Στον χάρτη')} (${geo})</a>` : ''}</div><p class="muted" id="ajst">${total ? `${total} ${trn(total, tr('φωτογραφία'), tr('φωτογραφίες'))} · ${days.length} ${trn(days.length, tr('μέρα'), tr('μέρες'))}` : tr('Διάλεξε φωτογραφίες από τη συλλογή: μπαίνουν μόνες τους στη σωστή μέρα, με τον τόπο από το GPS τους.')}</p></div>
       <ol class="tline">${days
         .map(({d, i, e}) => {
           const pm = e.pm || {},

@@ -212,11 +212,11 @@
           }
           if (k < todo.length - 1) await new Promise(r => setTimeout(r, 1200));
         }
-        if (fail) throw new Error(`${fail} ${tr('από')} ${L.length} ${tr('δεν κατέβηκαν')}`);
+        if (fail) throw new Error(trn(fail, tr('{n} από {x} δεν κατέβηκε'), tr('{n} από {x} δεν κατέβηκαν'), {x: L.length}));
       };
       try {
         await (step ? work() : TCNet.run(tr('Μέρη γύρω από τα καταλύματα'), work, {retry: () => saveAll()}));
-        if (!step) A.toast(`${tr('Αποθηκεύτηκαν μέρη γύρω από')} ${ok} ${tr('καταλύματα')}`);
+        if (!step) A.toast(`${tr('Αποθηκεύτηκαν μέρη γύρω από')} ${ok} ${trn(ok, tr('κατάλυμα'), tr('καταλύματα'))}`);
       } catch (e) {
         if (step) throw e;
       } finally {

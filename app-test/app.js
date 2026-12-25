@@ -751,7 +751,7 @@
     const pds = T.days.map((d, i) => [d, i]).filter(([d]) => d.pass);
     const info = [
       P.ref ? P.name : '',
-      P.days ? P.days + tr(' μέρες ταξιδιού') : '',
+      P.days ? trn(P.days, tr('{n} μέρα ταξιδιού'), tr('{n} μέρες ταξιδιού')) : '',
       P.valid ? tr('ισχύει ') + P.valid : ''
     ]
       .filter(Boolean)
@@ -1161,11 +1161,11 @@
       n
         ? `${n} ${n === 1 ? tr('μέρα') : tr('μέρες')}${f.length ? ' (' + dm(f[0]) + (f.length > 1 ? '–' + dm(f[f.length - 1]) : '') + ')' : ''}`
         : '',
-      t.stays.length ? t.stays.length + tr(' καταλύματα') : '',
-      t.lists.length ? t.lists.length + tr(' λίστες') : '',
-      t.tickets.length ? t.tickets.length + tr(' εισιτήρια') : '',
+      t.stays.length ? `${t.stays.length} ${trn(t.stays.length, tr('κατάλυμα'), tr('καταλύματα'))}` : '',
+      t.lists.length ? `${t.lists.length} ${trn(t.lists.length, tr('λίστα'), tr('λίστες'))}` : '',
+      t.tickets.length ? `${t.tickets.length} ${trn(t.tickets.length, tr('εισιτήριο'), tr('εισιτήρια'))}` : '',
       t.pass ? tr('πάσο') : '',
-      t.sos.embassies.length ? t.sos.embassies.length + tr(' πρεσβείες') : ''
+      t.sos.embassies.length ? `${t.sos.embassies.length} ${trn(t.sos.embassies.length, tr('πρεσβεία'), tr('πρεσβείες'))}` : ''
     ].filter(Boolean);
     return parts.join(' · ');
   }
@@ -2387,8 +2387,8 @@ MY PLAN:
     const d = mapDay != null ? T.days[mapDay] : null;
     $('#mapk').textContent = d ? pad(mapDay + 1) : '∑';
     $('#mapv').innerHTML = d
-      ? `<small>${wd(d.date)} ${dm(d.date)} · ${per(mapDay)} ${tr('μετακινήσεις')}</small>${ar(esc(txt(d.title || d.route)))}`
-      : `<small>${T.days.length} ${tr('μέρες')} · ${L.length} ${tr('μετακινήσεις')}</small>${tr('Όλο το ταξίδι')}`;
+      ? `<small>${wd(d.date)} ${dm(d.date)} · ${per(mapDay)} ${trn(per(mapDay), tr('μετακίνηση'), tr('μετακινήσεις'))}</small>${ar(esc(txt(d.title || d.route)))}`
+      : `<small>${T.days.length} ${trn(T.days.length, tr('μέρα'), tr('μέρες'))} · ${L.length} ${trn(L.length, tr('μετακίνηση'), tr('μετακινήσεις'))}</small>${tr('Όλο το ταξίδι')}`;
     $('[data-mapstep="-1"]').disabled = mapDay == null;
     $('[data-mapstep="1"]').disabled = mapDay === T.days.length - 1;
     $('#maplist').innerHTML =
@@ -2418,8 +2418,8 @@ MY PLAN:
         auto || mapBusy
           ? tr('Υπολογίζω διαδρομές…')
           : net
-            ? `${missing} ${tr('μετακινήσεις δεν βρέθηκαν στον χάρτη. Δες αν είναι σωστά το «Από» και το «Προς».')}`
-            : `${missing} ${tr('μετακινήσεις δεν έχουν ακόμα γραμμή. Θα μπουν μόνες τους όταν έχεις internet.')}`
+            ? `${missing} ${trn(missing, tr('μετακίνηση δεν βρέθηκε στον χάρτη. Δες αν είναι σωστά το «Από» και το «Προς».'), tr('μετακινήσεις δεν βρέθηκαν στον χάρτη. Δες αν είναι σωστά το «Από» και το «Προς».'))}`
+            : `${missing} ${trn(missing, tr('μετακίνηση δεν έχει ακόμα γραμμή. Θα μπει μόνη της όταν έχεις internet.'), tr('μετακινήσεις δεν έχουν ακόμα γραμμή. Θα μπουν μόνες τους όταν έχεις internet.'))}`
       );
     else if (rough)
       mapMsg(
@@ -2551,7 +2551,7 @@ MY PLAN:
       if (!auto || res.fail)
         toast(
           res.fail
-            ? `${tr('Έτοιμο·')} ${res.fail} ${tr('μετακινήσεις μπήκαν κατά προσέγγιση (ευθεία)')}`
+            ? `${tr('Έτοιμο·')} ${res.fail} ${trn(res.fail, tr('μετακίνηση μπήκε κατά προσέγγιση (ευθεία)'), tr('μετακινήσεις μπήκαν κατά προσέγγιση (ευθεία)'))}`
             : tr('Οι διαδρομές αποθηκεύτηκαν στο ταξίδι')
         );
     } catch (e) {

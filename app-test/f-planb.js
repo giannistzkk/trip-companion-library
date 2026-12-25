@@ -385,7 +385,7 @@
     <div class="sec"><h3>${tr('Τι επηρεάζεται')}</h3>
       <div class="legbox">${A.leg({t: A.short(x.r.t), date: x.d.date, a: e.from, b: e.to, more: arr != null ? `<small>${tr('άφιξη')} ${hm(arr)}</small>` : ''})}</div>
       ${I.length ? `<ul class="pbi">${I.map(o => `<li class="${o.lost ? 'lost' : ''}"><span class="t">${A.esc(A.short(o.r.t))}</span><span>${A.esc(plain(o.r.what).slice(0, 80))}</span><b>${o.lost ? tr('χάνεται;') : o.newT !== o.r.t ? '→ ' + A.esc(o.newT) : ''}</b></li>`).join('')}</ul>` : `<p>${tr('Τίποτα άλλο σήμερα μετά από αυτό.')}</p>`}
-      ${lost.length ? `<p class="err">${lost.length} ${tr('ανταποκρίσεις κινδυνεύουν. Δες τα επόμενα δρομολόγια και για αυτές.')}</p>` : ''}
+      ${lost.length ? `<p class="err">${lost.length} ${trn(lost.length, tr('ανταπόκριση κινδυνεύει. Δες τα επόμενα δρομολόγια και για αυτή.'), tr('ανταποκρίσεις κινδυνεύουν. Δες τα επόμενα δρομολόγια και για αυτές.'))}</p>` : ''}
     </div>
     ${!missed ? `<div class="sec"><h3>${tr('Για την αποζημίωση')}</h3><p class="muted">${tr('Κατέγραψε την καθυστέρηση με φωτογραφία του πίνακα: η φόρμα του Interrail/Eurail και οι σιδηρόδρομοι ζητούν ημερομηνία, τρένο και λεπτά.')}</p><div class="btns"><button class="btn small" type="button" data-act="pblog">${tr('Κατέγραψε')} +${st.delay}′</button><button class="btn small" type="button" data-act="pblogcam">${tr('Κατέγραψε με φωτογραφία')}</button></div></div>` : ''}
     ${delayLog()}

@@ -39,12 +39,12 @@
     const ASKS =
       /[?;]\s*$|^(τι|ποιο|ποια|ποιοσ|πωσ|ποτε|που|γιατι|αξιζει|μπορω|μπορουμε|πρεπει|να βγαλ|what|which|how|when|where|why|should|can i|could i|would|is it|que|cual|como|deberia|puedo|was|welche|wie|soll|kann|cosa|quale|come|dovrei|posso)(?![\p{L}])/u;
     const JUDGE = /βρεχ|βρεξ|rain|lluev|regnet|piov|αντι |instead|κατι |something|algo |etwas|qualcos|καλυτερ|better|mejor|besser|meglio|χωρ[αε]|countr|pais|lander|paes|ευρωπ|europe/;
-    const NIGHT = /(\d+|μια|μιασ|ενα|δυο|τρεισ|τεσσερισ|πεντε|one|two|three|four|five|una|dos|tres|cuatro|cinco|eine|zwei|drei|vier|funf|due|tre|quattro|cinque|a)\s+(?:(ακομα|ακομη|επιπλεον|more|extra|mas|mehr|weitere|in piu|λιγοτερ\p{L}*|fewer|less|menos|weniger|meno)\s+)?(?:νυχτ\p{L}*|βραδι\p{L}*|nights?|noches?|nacht|nachte|nott[ei])(?:\s+(ακομα|ακομη|παραπανω|επιπλεον|λιγοτερ\p{L}*|more|extra|longer|fewer|less|mas|menos|mehr|weniger|in piu|in meno))?/u;
+    const NIGHT = /(?<![\p{L}\d])(\d+|μια|μιασ|ενα|δυο|τρεισ|τεσσερισ|πεντε|one|two|three|four|five|una|dos|tres|cuatro|cinco|eine|zwei|drei|vier|funf|due|tre|quattro|cinque|a)\s+(?:(ακομα|ακομη|επιπλεον|more|extra|mas|mehr|weitere|in piu|λιγοτερ\p{L}*|fewer|less|menos|weniger|meno)\s+)?(?:νυχτ\p{L}*|βραδ(?:υ|ια|ιου|ιων)(?![\p{L}])|nights?|noches?|nacht|nachte|nott[ei])(?:\s+(ακομα|ακομη|παραπανω|επιπλεον|λιγοτερ\p{L}*|more|extra|longer|fewer|less|mas|menos|mehr|weniger|in piu|in meno))?/u;
     const NUM = {μια: 1, μιασ: 1, ενα: 1, one: 1, una: 1, eine: 1, a: 1, δυο: 2, two: 2, dos: 2, zwei: 2, due: 2, τρεισ: 3, three: 3, tres: 3, drei: 3, tre: 3, τεσσερισ: 4, four: 4, cuatro: 4, vier: 4, quattro: 4, πεντε: 5, five: 5, cinco: 5, funf: 5, cinque: 5};
     const LANDS =
       /(?<![\p{L}\d])(\d+|μια|δυο|τρεισ|τεσσερισ|πεντε|one|two|three|four|five|una|dos|tres|cuatro|cinco|eine|zwei|drei|vier|funf|due|tre|quattro|cinque|un|ein)?\s*(?:(?:κι |και )?(?:αλλεσ|αλλη|αλλα|ακομα|ακομη|επιπλεον|νεεσ|more|extra|other|another|additional|new|mas|otr[oa]s?|nuevos|mehr|weitere[sn]?|andere|neue|altri|altro|in piu)\s+)*(\d+|μια|δυο|τρεισ|τεσσερισ|πεντε|two|three|four|five|dos|tres|cuatro|cinco|due|tre|quattro|cinque)?\s*(?:(?:αλλεσ|ακομα|ακομη|more|extra|mas|altri)\s+)?(?:χωρεσ|χωρα|countries|country|paises|pais|lander|land|paesi|paese)(?:\s+(?:ακομα|ακομη|more|mas|in piu|mehr))?(?![\p{L}])/u;
     const LESS = /λιγοτερ|fewer|less|menos|weniger|meno/;
-    const DAYN = /(?:(?:απο |στην? |στη |την? |τη |τησ |from |to |on |in |the |del? |el |al |vom |zum |am |an |den |dal |nel |il )*)(?:(?:μερα|ημερα|day|dia|tag|giorno)\s*(\d{1,2})|(\d{1,2})(?:η|ησ|st|nd|rd|th|º|ª|°|\.)?\s*(?:μερα\p{L}*|ημερα\p{L}*|day|dia|tag|giorno))(?![\p{L}])/gu;
+    const DAYN = /(?:(?<![\p{L}])(?:απο |στην? |στη |την? |τη |τησ |from |to |on |in |the |del? |el |al |vom |zum |am |an |den |dal |nel |il )*)(?:(?:μερα|ημερα|day|dia|tag|giorno)\s*(\d{1,2})|(\d{1,2})(?:η|ησ|st|nd|rd|th|º|ª|°|\.)?\s*(?:μερα\p{L}*|ημερα\p{L}*|day|dia|tag|giorno))(?![\p{L}])/gu;
     const TODAY = /(?:^|[^\p{L}])((?:απο |στο |για |from |to |fur |de |per )?(σημερα|today|hoy|heute|oggi))(?![\p{L}])/u,
       TOMORROW = /(?:^|[^\p{L}])((?:απο |στο |για |from |to |fur |de |per )?(αυριο|tomorrow|manana|morgen|domani))(?![\p{L}])/u;
     const HOUR =
@@ -110,13 +110,45 @@
       }
       return {L: out.sort((a, b) => a.at - b.at).map(x => x.i), rest};
     }
+    // the very name of a stop as it is on the screen, with nothing else but the verb and a day: whatever words the name holds
+    // («Preparation for tomorrow», «Memorial to the Murdered Jews of Europe», «Zürichhorn» in Zurich)
+    function named(q) {
+      const T = A.T,
+        f = fold(q),
+        start = T.days.findIndex(d => d.date >= A.today()),
+        L = new Set();
+      if (start < 0) return null;
+      T.days.slice(start).forEach(d => C().stops(d).forEach(x => [x.label, x.name].forEach(n => [n, n.replace(/\s*\([^)]*\)/g, '')].forEach(s => s.length > 2 && f.includes(fold(s)) && L.add(s)))));
+      for (const n of [...L].sort((a, b) => b.length - a.length)) {
+        const at = f.indexOf(fold(n)),
+          end = at + fold(n).length;
+        if (/[\p{L}\d]/u.test((f[at - 1] || ' ') + (f[end] || ' '))) continue;
+        const D = days(q.slice(0, at) + ' '.repeat(end - at) + q.slice(end)),
+          verb = ['remove', 'move'].find(k => VERB[k].test(D.rest));
+        if (!verb) continue;
+        const hm = verb === 'move' ? HOUR.exec(D.rest) : null,
+          t = time(hm),
+          left = (hm ? D.rest.replace(hm[0], ' ') : D.rest).replace(VERB[verb], ' ').replace(FILLER, ' ');
+        if (/[\p{L}\d]/u.test(left)) continue;
+        // a town of the trip: the town
+        if (!D.L.length && C().towns(T).some(b => C().latin(b.name) === C().latin(n))) return null;
+        const W = C().which(T, n, {day: verb === 'move' && D.L.length < 2 ? null : (D.L[0] ?? null), today: now(), from: start}),
+          op = W.one && make(verb, W.one.i, C().chosen(T.days[W.one.i], W.one), t, D.L);
+        if (op) return {ops: [op]};
+        if (W.list) return {pick: {verb: verb === 'remove' ? 'remove' : t && !D.L.length ? 'time' : 'move', day: W.list[0].i, t, to: verb === 'move' ? (D.L[0] ?? null) : null, said: n, list: slim(W.list), sure: !!W.sure}};
+      }
+      return null;
+    }
     // the operations a text clearly asks for, or null. {ops} · {verb, day…}: understood, but not which stop
     function rules(q) {
       q = String(q || '')
         .trim()
         .replace(/[.!…]+$/, '');
       const f = fold(q);
-      if (!A.T?.days.length || q.length > 160 || ASKS.test(f) || (JUDGE.test(f) && !LANDS.test(f))) return null;
+      if (!A.T?.days.length || q.length > 160) return null;
+      const whole = named(q);
+      if (whole) return whole;
+      if (ASKS.test(f) || (JUDGE.test(f) && !LANDS.test(f))) return null;
       const T = A.T,
         towns = C().towns(T).filter(b => !b.home);
       const bare = s => s.replace(FILLER, x => ' '.repeat(x.length)).replace(/[«»"'“”,.;:!()]/g, ' ');
@@ -182,47 +214,46 @@
       if (nth) {
         const i = day ?? now(),
           x = T.days[i] && C().stops(T.days[i])[+nth[1] - 1];
-        return x ? {ops: [make(verb, i, x.name, t, D.L)].filter(Boolean)} : null;
+        return x ? {ops: [make(verb, i, C().chosen(T.days[i], x), t, D.L)].filter(Boolean)} : null;
       }
       // which stop: on the day that was named, else on the open day, else anywhere
-      const find = (w, strict) => {
-        const all = [];
-        T.days.forEach((d, i) => d.date >= A.today() && C().stops(d).forEach(x => all.push({i, name: x.name, v: C().fits(w, x.name) + (i === now() ? 0.02 : 0)})));
-        // a move names the day it goes to, not always the one it is on
-        const on = verb === 'move' && D.L.length < 2 ? all : day != null ? all.filter(x => x.i === day) : all;
-        const L = on.sort((a, b) => b.v - a.v);
-        if (!L[0] || L[0].v < (strict ? 0.75 : 0.62)) return null;
-        const two = L.find(x => x.name !== L[0].name);
-        return two && L[0].v - two.v < 0.1 ? null : L[0];
-      };
+      // (a move names the day it goes to, not always the one it is on)
+      const start = T.days.findIndex(d => d.date >= A.today()),
+        find = w => (start < 0 ? {} : C().which(T, w, {day: verb === 'move' && D.L.length < 2 ? null : (day ?? null), today: now(), from: start}));
+      let W = {};
       if (s.trim()) {
-        const one = find(s);
-        if (one) {
-          const o = make(verb, one.i, one.name, t, D.L);
+        W = find(orig());
+        // «το Α και το Β»
+        const parts =
+          verb === 'remove' && !(W.one?.v >= 2)
+            ? D.rest
+                .replace(VERB.remove, ' ')
+                .split(/(?<![\p{L}])(?:και|κι|and|y|und|e)(?![\p{L}])|,/u)
+                .map(x => bare(x).trim())
+                .filter(Boolean)
+            : [];
+        const X = parts.length > 1 ? parts.map(p => find(p).one) : [];
+        if (X.length && X.every(Boolean)) return {ops: X.map(x => ({op: 'remove', day: x.i + 1, ...C().chosen(T.days[x.i], x)}))};
+        if (W.one) {
+          const o = make(verb, W.one.i, C().chosen(T.days[W.one.i], W.one), t, D.L);
           return o ? {ops: [o]} : null;
         }
         // a name that is nowhere in the trip, and a day for it: a new stop
-        if (verb === 'move' && D.L.length === 1 && /^["«“]?\p{Lu}/u.test(orig()) && orig().split(/\s+/).length < 6 && !T.days.some(d => C().stops(d).some(x => C().fits(s, x.name) > 0.4)))
+        if (verb === 'move' && D.L.length === 1 && /^["«“]?\p{Lu}/u.test(orig()) && orig().split(/\s+/).length < 6 && !W.list)
           return {ops: [{op: 'add', day: day + 1, stop: orig(), t}]};
-        // «το Α και το Β»
-        if (verb === 'remove') {
-          const parts = D.rest
-            .replace(VERB.remove, ' ')
-            .split(/(?<![\p{L}])(?:και|κι|and|y|und|e)(?![\p{L}])|,/u)
-            .map(x => bare(x).trim())
-            .filter(Boolean);
-          const X = parts.length > 1 ? parts.map(p => find(p, true)) : [];
-          if (X.length && X.every(Boolean)) return {ops: X.map(x => ({op: 'remove', day: x.i + 1, stop: x.name}))};
-        }
       }
-      return {pick: {verb: verb === 'remove' ? 'remove' : t && D.L.length < 1 ? 'time' : 'move', day: Math.min(day != null && verb !== 'move' ? day : now(), T.days.length - 1), t, to: verb === 'move' ? day : null, said: s.trim()}};
+      return {pick: {verb: verb === 'remove' ? 'remove' : t && D.L.length < 1 ? 'time' : 'move', day: Math.min(day != null && verb !== 'move' ? day : now(), T.days.length - 1), t, to: verb === 'move' ? day : null, said: orig(), ...(W.list ? {list: slim(W.list), sure: !!W.sure} : {})}};
     }
+    const begins = t => A.short(t).split(/[–-]/)[0].trim();
+    // what a list of stops keeps in the conversation
+    const slim = L => L.map(x => ({day: x.i, name: x.name, label: x.label, t: begins(x.r.t), ...C().chosen(A.T.days[x.i], x)}));
+    // a trip that has not started: «today» is the day that is open
     const now = () => A.curDay();
     function make(verb, i, name, t, L) {
-      if (verb === 'remove') return {op: 'remove', day: i + 1, stop: name};
+      if (verb === 'remove') return {op: 'remove', day: i + 1, ...name};
       const to = L.length > 1 ? L[1] : L.length && L[0] !== i ? L[0] : null;
-      if (to != null) return {op: 'move', day: i + 1, stop: name, to: to + 1, t};
-      return t ? {op: 'time', day: i + 1, stop: name, t} : null;
+      if (to != null) return {op: 'move', day: i + 1, ...name, to: to + 1, t};
+      return t ? {op: 'time', day: i + 1, ...name, t} : null;
     }
 
     // ---------- the AI: it names operations, nothing else
@@ -256,13 +287,13 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
       const line = (d, i, k) => {
         const S = C()
             .stops(d)
-            .map(x => x.r.t.slice(0, 5) + ' ' + hide(x.name).slice(0, 48))
+            .map(x => x.r.t.slice(0, 5) + ' ' + hide(x.label).slice(0, 60))
             .slice(0, k),
           M = d.rows.filter(r => r.move && r.from && r.to && /train|flight|ferry|bus|car/.test(r.mode)).map(r => `${r.mode} ${r.from.name} → ${r.to.name}`);
         return `${i + 1}. ${d.date} ${at(i)?.name || ''}${M.length ? ` [${M.join('; ')}]` : ''}: ${S.join(' | ') || '-'}`;
       };
       for (const k of [12, 7, 4, 0]) {
-        const s = `Open day in the app: ${now() + 1}. Countries already in the trip: ${[...new Set(L.map(b => b.land).filter(Boolean))].join(', ') || '?'}. Cities in order: ${L.filter(b => !b.home).map(b => `${b.name}${b.land ? ` (${b.land})` : ''} ${b.nights} nights`).join(', ')}.\n${T.days.map((d, i) => line(d, i, k)).join('\n')}`;
+        const s = `Today is ${T.days[now()].date}, day ${now() + 1}${T.days[now()].date === A.today() ? '' : ' (the day that is open in the app: the trip is not on now)'}. Countries already in the trip: ${[...new Set(L.map(b => b.land).filter(Boolean))].join(', ') || '?'}. Cities in order: ${L.filter(b => !b.home).map(b => `${b.name}${b.land ? ` (${b.land})` : ''} ${b.nights} nights`).join(', ')}.\n${T.days.map((d, i) => line(d, i, k)).join('\n')}`;
         if (s.length < max || !k) return s.slice(0, max);
       }
     }
@@ -324,7 +355,7 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
           why: e.why ? e.message : net ? tr('Χάθηκε η σύνδεση πριν τελειώσει. Δεν άλλαξε τίποτα.') : tr('Δεν ολοκληρώθηκε. Δεν άλλαξε τίποτα.'),
           fix: e.fix || '',
           again: !!e.again || !e.why,
-          ...(e.pick != null ? {pick: {verb: ops[0]?.op === 'remove' ? 'remove' : 'move', day: e.pick}} : {})
+          ...(e.pick != null ? {pick: {verb: ops[0]?.op === 'remove' ? 'remove' : 'move', day: e.pick, ...(e.list ? {list: slim(e.list)} : {})}} : {})
         };
       }
     }
@@ -334,19 +365,22 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
       pick: tr('Κατάλαβα ότι θέλεις αλλαγή, αλλά όχι σε ποια στάση. Διάλεξέ την.')
     });
     const said = c => (c.st === 'no' ? [c.why, c.fix].filter(Boolean).join(' ') : LEAD()[c.st]);
+    const ask = (pick, noai) => ({text: pick.list ? (pick.list.length > 1 ? tr('Περισσότερες από μία στάσεις ταιριάζουν. Ποια εννοείς;') : tr('Αυτή τη στάση εννοείς;')) : said({st: 'pick'}), chg: {st: 'pick', pick}, ...(noai ? {noai: true} : {})});
     // o: {extra, turns, on, free: may the free AI be asked}
     async function answer(q, o = {}) {
       const on = o.on || (() => {}),
         online = navigator.onLine !== false,
-        R = o.extra ? null : rules(q),
-        ai = online && (A.gkey() || (await TCAI.allow(true)));
+        R = o.extra ? null : rules(q);
+      // two or more that fit: only the traveller can tell, so no AI is asked
+      if (R?.pick?.sure) return ask(R.pick, true);
+      const ai = online && (A.gkey() || (await TCAI.allow(true)));
       if (R?.ops?.length && !(R.maybeCity && ai)) {
         const chg = await propose(R.ops, '', on);
         // a name the rules took for a stop may mean something else to the AI
         if (chg.st !== 'no' || !ai || chg.again) return {text: said(chg), chg};
       }
       if (!ai) {
-        if (R?.pick && C().stops(A.T.days[R.pick.day]).length) return {text: said({st: 'pick'}), chg: {st: 'pick', pick: R.pick}, noai: true};
+        if (R?.pick && C().stops(A.T.days[R.pick.day]).length) return ask(R.pick, true);
         const chg = {
           st: 'no',
           why: online ? tr('Χωρίς AI δεν κατάλαβα την αλλαγή. Δεν άλλαξε τίποτα.') : tr('Χωρίς internet δεν κατάλαβα την αλλαγή. Δεν άλλαξε τίποτα.'),
@@ -362,10 +396,22 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
         const w = fold([q, ...(o.turns || []).filter(m => m.role === 'user').map(m => m.content)].join(' '));
         if (!WHERE.test(w)) J.ops.forEach(p => /^addC/.test(p.op) && (p.where = ''));
         if (!DAYS.test(w)) J.len = '';
+        // «the Science Museum» is not the Museum of Art: a general word is not a name
+        if (R?.pick?.said)
+          J.ops = J.ops.filter(p => {
+            const keep = v => (v || (J.cut = true), v);
+            if (!/^(remove|move|time)$/.test(p.op)) return true;
+            try {
+              return keep(!C().other(A.T, R.pick.said, C().stopOf(A.T, p)));
+            } catch (e) {
+              return true;
+            }
+          });
         return J;
       };
       const J = own(await think(q, o));
       if (J.off) return {off: true};
+      if (!J.ops.length && R?.pick?.said && J.cut) return ask(R.pick);
       if (!J.ops.length && !J.change && honest(J.reply)) return {text: honest(J.reply)}; // it was a question
       const r = await from(J, on);
       if (r.chg.st !== 'no' || !J.ops.length || r.chg.again) return r;
@@ -458,10 +504,14 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
     function pickHtml(p) {
       const d = A.T.days[p.day];
       if (!d) return '';
-      const S = C().stops(d);
+      const S = C().stops(d),
+        L = p.list;
       const step = (n, l) => `<button type="button" class="btn small" data-chg="day${n}" aria-label="${l}" ${A.T.days[p.day + n] ? '' : 'disabled'}>${n < 0 ? '‹' : '›'}</button>`;
-      return `<div class="chday">${step(-1, tr('Προηγούμενη μέρα'))}<span><small>${tr('Μέρα')} ${p.day + 1} · ${A.wd(d.date)} ${A.dm(d.date)}</small>${A.ar(A.esc(plain(d.title)))}</span>${step(1, tr('Επόμενη μέρα'))}</div>
-        <div class="chs" role="group">${S.map(x => `<button type="button" data-chg="stop" data-v="${A.esc(x.name)}" aria-pressed="${p.stop === x.name}"><b>${A.esc(A.short(x.r.t))}</b><span>${A.esc(x.name)}</span></button>`).join('') || `<p class="muted">${tr('Αυτή η μέρα δεν έχει στάσεις που αλλάζουν από εδώ.')}</p>`}</div>
+      const which = L
+        ? `<div class="chs" role="group">${L.map(x => `<button type="button" data-chg="stop" data-v="${A.esc(x.name)}" data-d="${x.day}"${x.at ? ` data-at="${A.esc(x.at)}"` : ''} aria-pressed="${p.stop === x.name && p.day === x.day}"><b>${A.esc(x.t)}</b><span>${A.esc(x.label)}<small>${tr('Μέρα')} ${x.day + 1} · ${A.wd(A.T.days[x.day]?.date)} ${A.dm(A.T.days[x.day]?.date)}</small></span></button>`).join('')}</div><div class="btns">${btn('other', tr('Άλλη στάση'))}</div>`
+        : '';
+      return `${which || `<div class="chday">${step(-1, tr('Προηγούμενη μέρα'))}<span><small>${tr('Μέρα')} ${p.day + 1} · ${A.wd(d.date)} ${A.dm(d.date)}</small>${A.ar(A.esc(plain(d.title)))}</span>${step(1, tr('Επόμενη μέρα'))}</div>
+        <div class="chs" role="group">${S.map(x => `<button type="button" data-chg="stop" data-v="${A.esc(x.name)}" data-at="${A.esc(plain(x.r.t))}" aria-pressed="${p.stop === x.name && (p.at == null || p.at === plain(x.r.t))}"><b>${A.esc(begins(x.r.t))}</b><span>${A.esc(x.label)}</span></button>`).join('') || `<p class="muted">${tr('Αυτή η μέρα δεν έχει στάσεις που αλλάζουν από εδώ.')}</p>`}</div>`}
         ${
           p.verb === 'remove'
             ? ''
@@ -480,8 +530,8 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
           d = Math.abs(n.net);
         h = `<p><b>${
           n.net > 0
-            ? fill(tr('Χρειάζονται {n} νύχτες παραπάνω. Από πού;'), {n: d})
-            : fill(tr('Περισσεύουν {n} νύχτες. Τι να κάνω;'), {n: d})
+            ? trn(d, tr('Χρειάζεται {n} νύχτα παραπάνω. Από πού;'), tr('Χρειάζονται {n} νύχτες παραπάνω. Από πού;'))
+            : trn(d, tr('Περισσεύει {n} νύχτα. Τι να κάνω;'), tr('Περισσεύουν {n} νύχτες. Τι να κάνω;'))
         }</b></p>${n.names?.length ? `<p>${fill(tr('Μπαίνουν: {x}.'), {x: A.esc(n.names.join(', '))})} ${tr('Αν θέλεις άλλες πόλεις, γράψε τες με το όνομά τους.')}</p>` : ''}<div class="chq"><button type="button" data-chg="longer"><b>${n.net > 0 ? tr('Περισσότερες μέρες') : tr('Πιο μικρό ταξίδι')}</b><small>${fill(tr('Τελειώνει {a} αντί για {b}.'), {a: A.dm(n.end), b: A.dm(n.was)})}</small></button>${
           n.same
             ? `<button type="button" data-chg="same"><b>${n.net > 0 ? tr('Λιγότερες νύχτες αλλού') : tr('Περισσότερες νύχτες αλλού')}</b><small>${tr('Ίδιες ημερομηνίες.')} ${n.same.map(x => `${A.esc(x.name)} ${x.a} → ${x.b}`).join(', ')}.</small></button>`
@@ -533,11 +583,15 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
       else if (a === 'drop') put({st: 'old', view: null}, tr('Εντάξει, δεν άλλαξα τίποτα.'));
       else if (a === 'redo') redo(H, i, m, c.ops, c.len);
       else if (a === 'longer' || a === 'same') redo(H, i, m, c.ops, a);
-      else if (a === 'topick') put({st: 'pick'}, said({st: 'pick'}));
+      else if (a === 'topick') put({st: 'pick'}, ask(c.pick).text);
+      else if (a === 'other') put({pick: {...c.pick, list: null, stop: ''}}, said({st: 'pick'}));
       else if (a === 'day-1' || a === 'day1') put({pick: {...c.pick, day: c.pick.day + (a === 'day1' ? 1 : -1), stop: ''}});
       else if (a === 'stop') {
-        if (c.pick.verb === 'remove') return redo(H, i, m, [{op: 'remove', day: c.pick.day + 1, stop: t.dataset.v}], '');
-        put({pick: {...c.pick, stop: t.dataset.v}});
+        const day = +(t.dataset.d ?? c.pick.day),
+          d = A.T.days[day],
+          at = t.dataset.at && d && C().stops(d).filter(x => x.name === t.dataset.v).length > 1 ? {at: t.dataset.at} : {};
+        if (c.pick.verb === 'remove') return redo(H, i, m, [{op: 'remove', day: day + 1, stop: t.dataset.v, ...at}], '');
+        put({pick: {...c.pick, day, stop: t.dataset.v, at: at.at}});
       } else if (a === 'pickgo') {
         const p = c.pick,
           v = f => el.querySelector(`[data-chgf=${f}]`)?.value || '',
@@ -545,7 +599,8 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
           tm = v('t');
         if (!p.stop) return A.toast(tr('Διάλεξε πρώτα μια στάση.'));
         if (to === p.day && !tm) return A.toast(tr('Διάλεξε άλλη μέρα ή ώρα.'));
-        redo(H, i, m, [to === p.day ? {op: 'time', day: p.day + 1, stop: p.stop, t: tm} : {op: 'move', day: p.day + 1, stop: p.stop, to: to + 1, t: tm}], '');
+        const at = p.at ? {at: p.at} : {};
+        redo(H, i, m, [to === p.day ? {op: 'time', day: p.day + 1, stop: p.stop, ...at, t: tm} : {op: 'move', day: p.day + 1, stop: p.stop, ...at, to: to + 1, t: tm}], '');
       }
     }
     async function back(H, i, c) {

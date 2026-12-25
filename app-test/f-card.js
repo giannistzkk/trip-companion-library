@@ -498,7 +498,7 @@
       // footer
       g.fillStyle = '#8a8a8a';
       g.font = F(600, land ? 22 : 24);
-      g.fillText(`${D.stops.length} ${tr('στάσεις')} · ${D.trains} ${tr('τρένα')}`, p, H - (land ? 24 : 34));
+      g.fillText(`${D.stops.length} ${trn(D.stops.length, tr('στάση'), tr('στάσεις'))} · ${D.trains} ${trn(D.trains, tr('τρένο'), tr('τρένα'))}`, p, H - (land ? 24 : 34));
       g.textAlign = 'right';
       g.fillStyle = PAPER;
       g.font = F(700, land ? 22 : 24);
@@ -530,9 +530,9 @@
           : '#interrail'
         : '#travel';
       const line = [
-        `${D.days} ${tr('μέρες')}`,
-        D.S.countries.length ? `${D.S.countries.length} ${tr('χώρες')}` : '',
-        D.stops.length ? `${D.stops.length} ${tr('πόλεις')}` : '',
+        `${D.days} ${trn(D.days, tr('μέρα'), tr('μέρες'))}`,
+        D.S.countries.length ? `${D.S.countries.length} ${trn(D.S.countries.length, tr('χώρα'), tr('χώρες'))}` : '',
+        D.stops.length ? `${D.stops.length} ${trn(D.stops.length, tr('πόλη'), tr('πόλεις'))}` : '',
         D.S.total ? `${num(D.S.total)} km` : ''
       ]
         .filter(Boolean)

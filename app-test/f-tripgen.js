@@ -532,7 +532,7 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
       on(
         0.25 + 0.7 * ((n + (M.extra ? 1 : 0)) / (D.length + 1)),
         tr('Γράφω το πρόγραμμα κάθε μέρας…'),
-        `${n}/${D.length} ${tr('μέρες')}`
+        `${n}/${D.length} ${trn(D.length, tr('μέρα'), tr('μέρες'))}`
       );
     };
     tell();

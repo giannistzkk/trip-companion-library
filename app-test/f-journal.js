@@ -42,7 +42,7 @@
       <div class="sec"><h3>${tr('Όλο το ταξίδι')}</h3><ul class="jrlist">${A.T.days
         .map((x, i) => {
           const y = J[x.date];
-          return `<li class="${i === jday ? 'on' : ''}"><button type="button" data-jgo="${i}"><span class="t">${A.dm(x.date)}</span><span>${A.esc(y?.text ? y.text.slice(0, 70) : plain(x.title || x.route).slice(0, 40))}</span><i>${y ? (y.photos?.length ? y.photos.length + ' ' + tr('φωτ.') : '✓') : ''}</i></button></li>`;
+          return `<li class="${i === jday ? 'on' : ''}"><button type="button" data-jgo="${i}"><span class="t">${A.dm(x.date)}</span><span>${A.esc(y?.text ? y.text.slice(0, 70) : plain(x.title || x.route).slice(0, 40))}</span><i>${y ? (y.photos?.length ? `${y.photos.length} ${trn(y.photos.length, tr('φωτογρ.'), tr('φωτ.'))}` : '✓') : ''}</i></button></li>`;
         })
         .join('')}</ul></div>
       <div class="btns pad"><a class="btn pri" href="#card">${tr('Κάρτα ταξιδιού')}</a><a class="btn" href="#timeline">${tr('Από φωτογραφίες')}</a><button class="btn" type="button" data-act="jrtxt" ${count ? '' : 'disabled'}>${tr('Κοινοποίηση κειμένου')}</button></div>`;

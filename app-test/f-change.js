@@ -124,8 +124,152 @@
     const journey = r => FAR.includes(r.mode) && r.move !== false && !!(r.from || r.to) && !visitBy(r);
     const wall = r => (r.move && r.mode && r.mode !== 'walk' && !visitBy(r)) || FIXED.test(folded(plain(r.what)));
     const nameOf = r => plain(/<b>(.*?)<\/b>/.exec(r.what || '')?.[1] || (!wall(r) && r.to?.name) || r.what).slice(0, 80);
+    // the name of a stop on the screen of the day; `name` may be the one of the map («Südtiroler Archäologiemuseum»)
+    const seen = r => {
+      const w = plain(r.what),
+        B = (r.what || '').match(/<b>.*?<\/b>/g) || [];
+      return B.length === 1 ? nameOf(r) : w.length <= 80 ? w || nameOf(r) : w.slice(0, 80).replace(/\s+\S*$/, '') + '…';
+    };
     const stopsOf = d =>
-      d.rows.map((r, ri) => ({r, ri, name: nameOf(r)})).filter(x => !wall(x.r) && x.name && (x.r.t || x.r.mode !== 'walk'));
+      d.rows.map((r, ri) => ({r, ri, name: nameOf(r), label: seen(r)})).filter(x => !wall(x.r) && x.name && (x.r.t || x.r.mode !== 'walk'));
+
+    // ---------- which stop the words mean
+    // i18n-off
+    // general words, in the five languages (and a few of the places themselves): alone they name no stop
+    const KINDS = new Map();
+    Object.entries({
+      museum: 'μουσειο μουσειου μουσεια μουσειων museum museums museen museo museos musei musee musees muzeum muzej museu πινακοθηκη gallery galleries galeria galerie galleria pinacoteca pinakothek',
+      square: 'πλατεια πλατειας πλατειες square squares plaza plazas piazza piazzas piazze platz platze plein',
+      station: 'σταθμος σταθμο σταθμου station stations estacion bahnhof hauptbahnhof hbf stazione gare',
+      park: 'παρκο παρκου παρκα park parks parque parques parco parchi parc',
+      garden: 'κηπος κηπο κηποι κηπους garden gardens jardin jardines garten giardino giardini',
+      church: 'εκκλησια εκκλησιας εκκλησιες ναος ναο church churches iglesia iglesias kirche kirchen chiesa chiese eglise',
+      cathedral: 'καθεδρικος καθεδρικο μητροπολη cathedral catedral dom duomo cattedrale kathedrale cathedrale basilica βασιλικη basilika',
+      bridge: 'γεφυρα γεφυρας γεφυρες bridge puente brucke ponte pont most',
+      market: 'αγορα αγορας αγορες market markets mercado mercados markt mercato mercati marche',
+      castle: 'καστρο καστρου κυστρα castle castillo schloss burg castello chateau φρουριο fortress',
+      palace: 'παλατι παλατια ανακτορο ανακτορα palace palacio palast palazzo palais',
+      tower: 'πυργος πυργο πυργου tower torre turm',
+      lake: 'λιμνη λιμνης lake lago',
+      river: 'ποταμι ποταμο ποταμος river rio fluss fiume',
+      beach: 'παραλια παραλιας παραλιες beach playa strand spiaggia',
+      port: 'λιμανι port harbour harbor puerto hafen porto',
+      old: 'παλια παλιο old vieja viejo casco alt altstadt vecchia vecchio',
+      town: 'πολη πολης town city ciudad stadt citta',
+      centre: 'κεντρο κεντρου centre center centro zentrum',
+      walk: 'βολτα βολτες περιπατος περιπατο walk stroll paseo spaziergang passeggiata',
+      breakfast: 'πρωινο breakfast desayuno fruhstuck colazione',
+      lunch: 'μεσημεριανο lunch almuerzo mittagessen pranzo',
+      dinner: 'βραδινο δειπνο dinner cena abendessen',
+      food: 'φαγητο γευμα κολατσιο food meal snack comida essen cibo pasto',
+      coffee: 'καφες καφε coffee cafe kaffee caffe',
+      view: 'θεα view viewpoint mirador vista aussicht belvedere',
+      hill: 'λοφος λοφο hill colina hugel collina',
+      mountain: 'βουνο βουνου mountain mountains montana berg montagna',
+      street: 'οδος δρομος δρομο street calle strasse via rue avenue',
+      shopping: 'ψωνια shopping compras einkaufen spesa shops',
+      tour: 'ξεναγηση tour visita fuhrung',
+      rest: 'ξεκουραση διαλειμμα rest break descanso pausa pause riposo',
+      train: 'τρενο τρενα τρενου train trains tren zug treno λεωφορειο bus autobus πτηση flight vuelo flug volo',
+      hotel: 'καταλυμα ξενοδοχειο hotel hostel hostal alojamiento unterkunft alloggio'
+    }).forEach(([k, s]) => s.split(' ').forEach(w => KINDS.set(latin(w), k)));
+    // «Archäologiemuseum», «Stephansdom»: one word that ends in a general one
+    const TAILS = ['museum', 'platz', 'plein', 'bahnhof', 'park', 'garten', 'kirche', 'dom', 'brucke', 'markt', 'schloss', 'palast', 'turm', 'strasse'].map(latin).sort((a, b) => b.length - a.length);
+    // museums whose name does not say so
+    const MUSEUMS = /\b(prado|luvre|ufizi|orsai|rijksmuseum|thisen|reina sofia|gugenheim|tate|alvertina|secesion|sezesion|leopold|mumok|vatikan|acropolis|moma|met|smithsonian|orangerie|pompidu|vrera|akademia|academia|vargelo|zvinger|vasa|munch|fram|deutsches|nemo|stedelijk|mauritshuis)\b/;
+    // i18n-on
+    const soft = w => w.replace(/a[ei]/g, 'e').replace(/ao(?=log)/g, 'eo');
+    const token = w => {
+      const tail = KINDS.has(w) ? '' : TAILS.find(t => w.length > t.length + 2 && w.endsWith(t));
+      return {w, kind: KINDS.get(w), tail: tail && KINDS.get(tail), stem: tail && w.slice(0, -tail.length)};
+    };
+    const alike = (a, b) => like(a, b) || like(soft(a), soft(b));
+    // does the word q of the traveller stand for the word n of the name? (Q, N: the words around them)
+    const same = (q, n, Q, N) => {
+      if (q.w === n.w) return true;
+      if (q.kind) return q.kind === n.kind || q.kind === n.tail;
+      if (n.kind) return n.kind === q.tail;
+      return alike(q.w, n.w) || (!!n.stem && alike(q.w, n.stem) && Q.some(x => x.kind === n.tail)) || (!!q.stem && alike(q.stem, n.w) && N.some(x => x.kind === q.tail));
+    };
+    const flat = s => latin(s).replace(/[^\p{L}\d]+/gu, ' ').trim();
+    const townsOf = T => new Set(T.stays.flatMap(s => words(s.city || '')));
+    // all the names of a stop, and the parts of the ones that hold more places
+    const NAMES = new WeakMap();
+    const namesOf = x => {
+      if (NAMES.has(x.r)) return NAMES.get(x.r);
+      const what = plain(x.r.what),
+        whole = [x.label, x.name, what, plain(x.r.to?.name || '')].flatMap(s => [s, s.replace(/\s*\([^)]*\)/g, '')]),
+        // i18n-off
+        parts = [...(x.r.what || '').matchAll(/<b>(.*?)<\/b>/g)].map(m => plain(m[1])).concat(whole.flatMap(s => s.split(/\s*(?:→|\+|·|,|:|\/| και | and | y | und | e )\s*/)));
+      // i18n-on
+      const W = new Set(whole.filter(Boolean)),
+        out = [...new Set([...W, ...parts])].filter(Boolean).map((s, i) => ({s: flat(s), whole: i < W.size, N: [...new Set(words(s))].map(token)}));
+      NAMES.set(x.r, out);
+      return out;
+    };
+    // 5 the very name · 4 all of it · 2 all the words are in it · 1 its own word, and general ones it does not have ·
+    // 0.5 some of the words: perhaps · 0.2 only a general word · 0 no
+    const asked = (T, q) => ({Q: [...new Set(words(q))].map(token), said: flat(q), towns: townsOf(T)});
+    function level({Q, said, towns}, x) {
+      const general = t => !!t.kind || [...towns].some(n => alike(n, t.w));
+      let best = 0;
+      for (const {s, whole, N} of namesOf(x)) {
+        let v = 0;
+        if (s === said && (whole || !Q.every(general) || Q.length > 1)) v = 5;
+        else if (Q.length && N.length) {
+          const hit = Q.filter(a => N.some(b => same(a, b, Q, N))),
+            all = hit.length === Q.length,
+            full = all && N.every(b => Q.some(a => same(a, b, Q, N)));
+          if (Q.length === 1 && general(Q[0])) v = !all ? 0 : full && whole && N.every(general) ? 4 : 0.2;
+          else if (all) v = full ? 4 : 2;
+          else if (hit.some(a => !general(a))) v = Q.every(a => hit.includes(a) || general(a)) ? 1 : 0.5;
+          else if (hit.length) v = 0.2;
+        }
+        if (v > best) best = v;
+      }
+      if (!best && Q.some(t => t.kind === 'museum') && namesOf(x).some(n => MUSEUMS.test(n.s))) best = 0.2;
+      // «MuseumsQuartier»: a word that only begins with a general one
+      if (!best && Q.some(t => t.kind && namesOf(x).some(n => n.N.some(b => !b.kind && TAILS.some(k => k.length > 4 && KINDS.get(k) === t.kind && b.w.startsWith(k)))))) best = 0.2;
+      return best;
+    }
+    // {one}: the stop that is meant · {list, sure}: which of these? (sure: they really fit, only the traveller can tell) · {}: none.
+    // day: the day that was named; today: the open day, which comes first
+    function which(T, q, {day = null, today = -1, from = 0} = {}) {
+      const a = asked(T, q),
+        only = a.Q.length === 1;
+      const all = T.days.flatMap((d, i) => (i < from ? [] : stopsOf(d).map(x => ({i, ...x, v: level(a, x)})))).filter(x => x.v);
+      const uniq = L => L.filter((x, k) => L.findIndex(y => y.i === x.i && latin(y.name) === latin(x.name) && latin(y.label) === latin(x.label)) === k),
+        sort = L => uniq(L).sort((a, b) => (b.i === today) - (a.i === today) || a.i - b.i || a.ri - b.ri).slice(0, 12),
+        rank = v => (v >= 4 ? 4 : v);
+      // the best of a set: one, or the ones that are equal
+      const best = L => {
+        const m = Math.max(0, ...L.map(x => rank(x.v)));
+        if (m < 1) return null;
+        let X = L.filter(x => rank(x.v) === m);
+        if (day == null && X.some(x => x.i === today)) X = X.filter(x => x.i === today);
+        const top = Math.max(...X.map(x => x.v));
+        X = uniq(X.filter(x => x.v === top));
+        return X.length === 1 ? {one: X[0]} : {list: sort(X), sure: true};
+      };
+      const here = day == null ? all : all.filter(x => x.i === day),
+        b = best(here);
+      if (b) return b;
+      const few = here.filter(x => x.v === 0.2);
+      if (only && few.length) return day != null && uniq(few).length === 1 ? {one: few[0]} : {list: sort(few), sure: true};
+      if (day != null) {
+        const e = all.filter(x => x.v >= 1);
+        if (e.length) return {list: sort(e.filter(x => rank(x.v) === Math.max(...e.map(y => rank(y.v))))), sure: true};
+      }
+      const maybe = here.filter(x => x.v === 0.5);
+      return maybe.length ? {list: sort(maybe)} : {};
+    }
+    // the words share only a general one with this stop, while they name something else: it is not the one
+    const other = (T, q, x) => {
+      const a = asked(T, q);
+      return a.Q.length > 1 && level(a, x) === 0.2;
+    };
+    const chosen = (d, x) => ({stop: x.name, ...(stopsOf(d).filter(y => latin(y.name) === latin(x.name)).length > 1 ? {at: plain(x.r.t)} : {})});
+
     // the real long journey of a day: from one town to another
     const isLink = r => journey(r) && r.mode !== 'car' ? !has(r.from) || !has(r.to) || km(r.from, r.to) > 15 : journey(r) && km(r.from, r.to) > 25;
     function lasts(d, ri) {
@@ -386,34 +530,34 @@
           tail = S.at(-1)?.home ? 1 : 0,
           L = countries(S, p, past ? S.filter(b => !b.home && !open(b)).length || 1 : 0, S.length - tail);
         if (!L.length) throw no(tr('Δεν ξέρω ποιες χώρες είναι κοντά σε αυτό το ταξίδι.'), {fix: tr('Πες μου μια χώρα ή μια πόλη με το όνομά της.')});
-        if (L.length < +p.n) notes.push(fill(tr('Μόνο {n} νέες χώρες είναι κοντά στη διαδρομή σου.'), {n: L.length}));
+        if (L.length < +p.n) notes.push(trn(L.length, tr('Μόνο {n} νέα χώρα είναι κοντά στη διαδρομή σου.'), tr('Μόνο {n} νέες χώρες είναι κοντά στη διαδρομή σου.')));
         todo.push(...L);
       }
       for (const p of todo) {
         if (p.op === 'dropCity') {
           const b = await byMap(p.city);
-          if (!b) throw no(fill(tr('Δεν βρίσκω το «{x}» στο ταξίδι σου.'), {x: p.city}), {fix: fill(tr('Οι πόλεις του: {x}.'), {x: real().map(y => y.name).join(', ')})});
+          if (!b) throw no(fill(tr('Δεν βρίσκω το «{x}» στο ταξίδι σου.'), {x: p.city}), {fix: trn(real().length, tr('Η πόλη του: {x}.'), tr('Οι πόλεις του: {x}.'), {x: real().map(y => y.name).join(', ')})});
           if (!open(b)) throw no(fill(tr('Στο «{x}» έχεις ήδη πάει: οι μέρες που πέρασαν δεν αλλάζουν.'), {x: b.name}));
           if (real().length < 2) throw no(tr('Είναι η μόνη πόλη του ταξιδιού.'), {fix: tr('Για άλλο ταξίδι, φτιάξε ένα νέο από «Τα ταξίδια μου».')});
           seq = seq.filter(x => x !== b);
         } else if (p.op === 'nights') {
           const b = await byMap(p.city);
-          if (!b) throw no(fill(tr('Δεν βρίσκω το «{x}» στο ταξίδι σου.'), {x: p.city}), {fix: fill(tr('Οι πόλεις του: {x}.'), {x: real().map(y => y.name).join(', ')})});
+          if (!b) throw no(fill(tr('Δεν βρίσκω το «{x}» στο ταξίδι σου.'), {x: p.city}), {fix: trn(real().length, tr('Η πόλη του: {x}.'), tr('Οι πόλεις του: {x}.'), {x: real().map(y => y.name).join(', ')})});
           const n = Math.round(p.nights != null ? +p.nights : b.nights + (+p.more || 0));
           if (!(n >= 1 && n <= 30)) throw no(tr('Οι νύχτες πρέπει να είναι από 1 ως 30.'), {fix: tr('Για να βγει μια πόλη, γράψε «βγάλε» και το όνομά της.')});
-          if (n === b.nights) throw no(fill(tr('Στο «{x}» έχεις ήδη {n} νύχτες.'), {x: b.name, n}));
+          if (n === b.nights) throw no(trn(n, tr('Στο «{x}» έχεις ήδη {n} νύχτα.'), tr('Στο «{x}» έχεις ήδη {n} νύχτες.'), {x: b.name}));
           if (n < b.nights && !open({days: b.days.slice(n)})) throw no(tr('Οι μέρες που πέρασαν δεν αλλάζουν.'));
           b.nights = n;
         } else {
           on(0.05, tr('Βρίσκω τις πόλεις'), p.city);
           const old = find(p.city);
-          if (old) throw no(fill(tr('Το «{x}» είναι ήδη στο ταξίδι, με {n} νύχτες.'), {x: old.name, n: old.nights}), {fix: tr('Πες μου πόσες νύχτες θέλεις εκεί.')});
+          if (old) throw no(trn(old.nights, tr('Το «{x}» είναι ήδη στο ταξίδι, με {n} νύχτα.'), tr('Το «{x}» είναι ήδη στο ταξίδι, με {n} νύχτες.'), {x: old.name}), {fix: tr('Πες μου πόσες νύχτες θέλεις εκεί.')});
           const cc = /^[A-Z]{2}$/.test(p.country || '') ? p.country : '',
             x =
               (await TCWizard.search(p.city, cc).catch(e => (has(p) ? [] : Promise.reject(e))))[0] || (has(p) ? {name: p.city, lat: p.lat, lon: p.lon, land: ''} : cc ? (await TCWizard.search(p.city))[0] : null);
           if (!x) throw no(fill(tr('Δεν βρήκα την πόλη «{x}» στον χάρτη.'), {x: p.city}), {fix: tr('Γράψε το όνομά της αλλιώς, ή μια πόλη κοντά της.')});
           const same = real().find(y => has(y) && km(x, y) < 12);
-          if (same) throw no(fill(tr('Το «{x}» είναι ήδη στο ταξίδι, με {n} νύχτες.'), {x: same.name, n: same.nights}), {fix: tr('Πες μου πόσες νύχτες θέλεις εκεί.')});
+          if (same) throw no(trn(same.nights, tr('Το «{x}» είναι ήδη στο ταξίδι, με {n} νύχτα.'), tr('Το «{x}» είναι ήδη στο ταξίδι, με {n} νύχτες.'), {x: same.name}), {fix: tr('Πες μου πόσες νύχτες θέλεις εκεί.')});
           const c = {id: 'n' + seq.length + '.' + p.city, name: x.name, lat: x.lat, lon: x.lon, land: x.land, cc, days: [], nights: Math.max(1, Math.min(14, Math.round(+p.nights || 1))), old: 0, fresh: true};
           // where it costs the fewest kilometres; never before a day that has passed. A booked flight or ticket home keeps its town
           const first = seq.findIndex(b => b.home || b.fresh || open(b)),
@@ -736,7 +880,7 @@
         // the new ones wait; nothing that was a pass day stops being one
         const extra = N.days.filter((d, i) => d.pass && slots[i].re).reverse().slice(0, P.length - max);
         extra.forEach(d => (d.pass = false));
-        notes.push(fill(tr('Το πάσο έχει {n} μέρες ταξιδιού: για {x} θέλεις εισιτήριο.'), {n: max, x: extra.reverse().map(d => A.dm(d.date)).join(', ')}));
+        notes.push(trn(max, tr('Το πάσο έχει {n} μέρα ταξιδιού: για {x} θέλεις εισιτήριο.'), tr('Το πάσο έχει {n} μέρες ταξιδιού: για {x} θέλεις εισιτήριο.'), {x: extra.reverse().map(d => A.dm(d.date)).join(', ')}));
       }
     }
     // places to sleep: the nights again; what nobody uses goes, unless it is booked
@@ -753,7 +897,7 @@
           return;
         }
         if (T.stays[j] && b) s.nights = `${b} ${b === 1 ? tr('νύχτα') : tr('νύχτες')}`;
-        if (bookedStay(s)) notes.push(b ? fill(tr('Έχεις κλείσει το «{x}»: άλλαξε την κράτηση σε {n} νύχτες.'), {x: s.name, n: b}) : fill(tr('Έχεις κλείσει το «{x}», που δεν χρειάζεται πια: δες αν ακυρώνεται.'), {x: s.name}));
+        if (bookedStay(s)) notes.push(b ? trn(b, tr('Έχεις κλείσει το «{x}»: άλλαξε την κράτηση σε {n} νύχτα.'), tr('Έχεις κλείσει το «{x}»: άλλαξε την κράτηση σε {n} νύχτες.'), {x: s.name}) : fill(tr('Έχεις κλείσει το «{x}», που δεν χρειάζεται πια: δες αν ακυρώνεται.'), {x: s.name}));
       });
       const to = [];
       N.stays = N.stays.filter((s, j) => keep[j] && ((to[j] = to.filter(x => x != null).length), true));
@@ -808,21 +952,29 @@
     // ---------- operations on one day
     function dayOf(T, v) {
       const i = /^\d{4}-/.test(String(v)) ? T.days.findIndex(d => d.date === v) : Math.round(+v) - 1;
-      if (!T.days[i]) throw no(fill(tr('Το ταξίδι δεν έχει μέρα «{x}».'), {x: v ?? '?'}), {fix: fill(tr('Έχει {n} μέρες: πες μου από 1 ως {n}.'), {n: T.days.length})});
+      if (!T.days[i]) throw no(fill(tr('Το ταξίδι δεν έχει μέρα «{x}».'), {x: v ?? '?'}), {fix: trn(T.days.length, tr('Έχει μόνο {n} μέρα.'), tr('Έχει {n} μέρες: πες μου από 1 ως {n}.'))});
       if (T.days[i].date < A.today()) throw no(tr('Οι μέρες που πέρασαν δεν αλλάζουν.'));
       return i;
     }
+    // the journey or the check-in that the words fit best
+    const moving = (T, q, L) => L.flatMap(i => T.days[i].rows.filter(wall).map(r => ({i, r, v: Math.max(fits(q, nameOf(r)), fits(q, plain(r.what)))}))).sort((a, b) => b.v - a.v)[0];
     function stopOf(T, p) {
       const L = p.day != null && p.day !== '' ? [dayOf(T, p.day)] : T.days.map((_, i) => i).filter(i => T.days[i].date >= A.today());
-      const X = L.flatMap(i => stopsOf(T.days[i]).map(s => ({i, ...s, v: latin(s.name) === latin(p.stop) ? 2 : fits(p.stop, s.name)}))).sort((a, b) => b.v - a.v);
-      if (X[0]?.v > 0.45) return X[0];
+      const X = L.flatMap(i => stopsOf(T.days[i]).map(s => ({i, ...s}))).filter(s => latin(s.name) === latin(p.stop) || latin(s.label) === latin(p.stop));
+      if (X.length) return (p.at && X.find(s => plain(s.r.t) === p.at)) || X[0];
+      const from = Math.max(0, T.days.findIndex(d => d.date >= A.today())),
+        W = which(T, p.stop, {day: L.length === 1 ? L[0] : null, today: A.curDay(), from}),
+        w = moving(T, p.stop, L);
+      if (W.one && !(w?.v > 0.85 && W.one.v < 4)) return W.one;
+      if (W.list?.length > 1 && W.list.some(x => L.includes(x.i)))
+        throw no(fill(tr('Περισσότερες από μία στάσεις ταιριάζουν στο «{x}».'), {x: p.stop}), {fix: tr('Διάλεξε ποια εννοείς.'), pick: W.list[0].i, list: W.list});
       // it is there, but it is a train or a check-in
-      const w = L.flatMap(i => T.days[i].rows.filter(wall).map(r => [r, Math.max(fits(p.stop, nameOf(r)), fits(p.stop, plain(r.what)))])).sort((a, b) => b[1] - a[1])[0];
-      if (w?.[1] > 0.5)
-        throw no(fill(tr('Το «{x}» είναι μετακίνηση ή check-in: δεν το αλλάζω από εδώ, για να μη χαλάσει η υπόλοιπη μέρα.'), {x: nameOf(w[0])}), {fix: tr('Άλλαξέ το από την Επεξεργασία, ή δες τις «Ώρες τρένων».')});
-      const elsewhere = p.day != null && p.day !== '' ? T.days.flatMap((d, i) => stopsOf(d).map(s => [i, s.name, fits(p.stop, s.name)])).sort((a, b) => b[2] - a[2])[0] : null;
+      if (w?.v > 0.5)
+        throw no(fill(tr('Το «{x}» είναι μετακίνηση ή check-in: δεν το αλλάζω από εδώ, για να μη χαλάσει η υπόλοιπη μέρα.'), {x: nameOf(w.r)}), {fix: tr('Άλλαξέ το από την Επεξεργασία, ή δες τις «Ώρες τρένων».')});
+      const E = p.day != null && p.day !== '' ? which(T, p.stop, {today: A.curDay(), from}) : {},
+        far = E.one || (E.sure && E.list[0]) || null;
       throw no(fill(tr('Δεν βρίσκω το «{x}» στο πρόγραμμα.'), {x: p.stop || '?'}), {
-        fix: elsewhere?.[2] > 0.6 ? fill(tr('Το «{x}» είναι στη μέρα {n}.'), {x: elsewhere[1], n: elsewhere[0] + 1}) : fill(tr('Οι στάσεις της μέρας: {x}.'), {x: stopsOf(T.days[L[0]]).map(s => s.name).join(', ') || '—'}),
+        fix: far && !L.includes(far.i) ? fill(tr('Το «{x}» είναι στη μέρα {n}.'), {x: far.label, n: far.i + 1}) : fill(tr('Οι στάσεις της μέρας: {x}.'), {x: stopsOf(T.days[L[0]]).map(s => s.label).join(', ') || '—'}),
         pick: L[0]
       });
     }
@@ -915,7 +1067,7 @@
       if (!P.length || P.some(p => km(p, stop) < 40)) return;
       const L = towns(T).filter(b => has(b) && km(b, stop) < 40).flatMap(b => b.days);
       throw no(fill(tr('Τη μέρα {n} δεν είσαι στην πόλη του «{x}».'), {n: i + 1, x: name}), {
-        fix: L.length ? fill(tr('Εκεί είσαι τις μέρες: {x}.'), {x: L.map(x => x + 1).join(', ')}) : ''
+        fix: L.length ? trn(L.length, tr('Εκεί είσαι τη μέρα {x}.'), tr('Εκεί είσαι τις μέρες: {x}.'), {x: L.map(x => x + 1).join(', ')}) : ''
       });
     }
     function clash(T, i, m, min, notes, name) {
@@ -977,7 +1129,7 @@
       if (T.days.length !== N.days.length) V.more.push([tr('Μέρες'), span(T), span(N)]);
       N.days.forEach((d, i) => {
         const o = F[i] == null ? null : T.days[F[i]],
-          X = o ? rowsDiff(o.rows, d.rows) : d.rows.map(r => ['+', plain(r.t), nameOf(r), '']);
+          X = o ? rowsDiff(o.rows, d.rows) : d.rows.map(r => ['+', plain(r.t), seen(r), '']);
         const line = {date: d.date, n: i + 1, title: plain(d.title)};
         if (!o) V.items.push({...line, kind: 'new', rows: X});
         else {
@@ -988,7 +1140,7 @@
         }
       });
       T.days.forEach((d, i) => {
-        if (!F.includes(i)) V.items.push({date: d.date, n: i + 1, title: plain(d.title), kind: 'gone', rows: d.rows.map(r => ['−', plain(r.t), nameOf(r), ''])});
+        if (!F.includes(i)) V.items.push({date: d.date, n: i + 1, title: plain(d.title), kind: 'gone', rows: d.rows.map(r => ['−', plain(r.t), seen(r), ''])});
       });
       const sum = X => X.budget.cats.reduce((n, c) => n + (c.plan || 0), 0);
       if (sum(T) !== sum(N)) V.more.push([tr('Budget'), A.money(sum(T)), A.money(sum(N))]);
@@ -1010,11 +1162,11 @@
       a.forEach(r => {
         const k = latin(nameOf(r)),
           j = L.findIndex(x => x && latin(nameOf(x)) === k);
-        if (j < 0) return out.push(['−', plain(r.t), nameOf(r), '', range(r)[0]]);
-        if (plain(L[j].t) !== plain(r.t)) out.push(['~', plain(r.t), nameOf(r), plain(L[j].t) || '—', range(L[j])[0]]);
+        if (j < 0) return out.push(['−', plain(r.t), seen(r), '', range(r)[0]]);
+        if (plain(L[j].t) !== plain(r.t)) out.push(['~', plain(r.t), seen(r), plain(L[j].t) || '—', range(L[j])[0]]);
         L[j] = null;
       });
-      L.forEach(r => r && out.push(['+', plain(r.t), nameOf(r), '', range(r)[0]]));
+      L.forEach(r => r && out.push(['+', plain(r.t), seen(r), '', range(r)[0]]));
       return out.sort((x, y) => (x[4] ?? 1e4) - (y[4] ?? 1e4)).map(x => x.slice(0, 4));
     }
     const bare = T =>
@@ -1262,7 +1414,7 @@
       });
     }
 
-    window.TCChange = {plan, apply, undo, canUndo, rekey, stops: d => stopsOf(d), towns: T => towns(T || A.T), fits, latin, current: () => A.S.get('tc.chg.' + A.curId, null)};
+    window.TCChange = {plan, apply, undo, canUndo, rekey, stops: d => stopsOf(d), towns: T => towns(T || A.T), fits, latin, which, other, chosen, stopOf, current: () => A.S.get('tc.chg.' + A.curId, null)};
     return {
       init(api) {
         A = api;

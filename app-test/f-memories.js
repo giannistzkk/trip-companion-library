@@ -595,7 +595,7 @@
       if (!el || !A.T) return;
       const D = data(),
         n = D.days.reduce((s, x) => s + (x.e.photos?.length || 0), 0);
-      el.innerHTML = `<div class="sec"><h3>${tr('Βίντεο του ταξιδιού')}</h3><p class="muted">${tr('Τίτλος, η διαδρομή που ζωγραφίζεται πάνω στον χάρτη, οι φωτογραφίες του ημερολογίου και οι αριθμοί στο τέλος. Κάθετο, για stories.')} ${n} ${tr('φωτογραφίες')}.</p>
+      el.innerHTML = `<div class="sec"><h3>${tr('Βίντεο του ταξιδιού')}</h3><p class="muted">${tr('Τίτλος, η διαδρομή που ζωγραφίζεται πάνω στον χάρτη, οι φωτογραφίες του ημερολογίου και οι αριθμοί στο τέλος. Κάθετο, για stories.')} ${n} ${trn(n, tr('φωτογραφία'), tr('φωτογραφίες'))}.</p>
         ${vid.busy ? `<div class="mbar" id="vidp"><i></i></div><p class="muted">${tr('Γράφεται σε πραγματικό χρόνο· άφησε την οθόνη ανοιχτή.')}</p>` : ''}
         ${vid.url ? `<video class="mvid" src="${vid.url}" controls playsinline></video>` : ''}
         <div class="xl">${tr('Διάρκεια')}</div><div class="seg" role="group">${[15, 30, 60].map(d => `<button type="button" data-vopt="dur:${d}" aria-pressed="${vopt().dur === d}">${d}″</button>`).join('')}</div>
@@ -613,7 +613,7 @@
         <div class="btns"><button class="btn pri" type="button" data-act="mvid" ${vid.busy ? 'disabled' : ''}>${vid.url ? tr('Φτιάξε ξανά') : tr('Φτιάξε το βίντεο')}</button>${vid.blob ? `<button class="btn" type="button" data-act="mvidshare">${tr('Κοινοποίηση')}</button>` : ''}</div>
         ${vid.type && /webm/.test(vid.type) ? `<p class="muted">${tr('Το κινητό έγραψε WebM· το Instagram μπορεί να θέλει MP4 (το μετατρέπει η Συλλογή ή το CapCut).')}</p>` : ''}</div>
       ${yearHtml()}
-      <div class="sec"><h3>${tr('Άλμπουμ σε PDF')}</h3><p class="muted">${tr('Το ημερολόγιο σαν βιβλίο: εξώφυλλο, και κάθε μέρα με το κείμενο και τις φωτογραφίες της. Για εκτύπωση ή για να το στείλεις.')} ${D.days.length} ${tr('μέρες')}.</p>
+      <div class="sec"><h3>${tr('Άλμπουμ σε PDF')}</h3><p class="muted">${tr('Το ημερολόγιο σαν βιβλίο: εξώφυλλο, και κάθε μέρα με το κείμενο και τις φωτογραφίες της. Για εκτύπωση ή για να το στείλεις.')} ${D.days.length} ${trn(D.days.length, tr('μέρα'), tr('μέρες'))}.</p>
         ${alb.busy ? `<div class="mbar" id="albp"><i></i></div>` : ''}
         <div class="btns"><button class="btn" type="button" data-act="malbum" ${alb.busy || !D.days.length ? 'disabled' : ''}>${tr('Φτιάξε το άλμπουμ')}</button></div></div>
       ${!D.days.length ? `<div class="pad"><p class="muted">${tr('Γράψε στο Ημερολόγιο ή πρόσθεσε φωτογραφίες (Χρονολόγιο) για να βγουν βίντεο και άλμπουμ.')}</p><div class="btns"><a class="btn small" href="#journal">${tr('Ημερολόγιο')}</a><a class="btn small" href="#timeline">${tr('Χρονολόγιο')}</a></div></div>` : ''}`;

@@ -376,9 +376,10 @@
         df = asks().length;
       A.S.set('tc.timesnew.' + A.curId, {
         at: TCClock.now() + 90e3,
-        title: tr('Βγήκαν δρομολόγια για {a} από τα {b} τρένα σου')
-          .replace('{a}', all.filter(x => ['ok', 'diff', 'none'].includes(S[keyOf(x)]?.st)).length)
-          .replace('{b}', all.length),
+        title: trn(all.length, tr('Βγήκε το δρομολόγιο για το τρένο σου'), tr('Βγήκαν δρομολόγια για {a} από τα {b} τρένα σου'), {
+          a: all.filter(x => ['ok', 'diff', 'none'].includes(S[keyOf(x)]?.st)).length,
+          b: all.length
+        }),
         body: df
           ? df === 1
             ? tr('1 διαφέρει. Πάτα για να διαλέξεις.')
@@ -619,10 +620,10 @@
         else if (s?.st === 'none') n.none++;
       });
       const head = [
-        n.ok && `${n.ok} ${tr('συμφωνούν')}`,
-        n.diff && `<b class="bad">${n.diff} ${tr('διαφέρουν')}</b>`,
-        n.none && `${n.none} ${tr('δεν βρέθηκαν')}`,
-        n.unpub && `${n.unpub} ${tr('δεν βγήκαν ακόμα')}`,
+        n.ok && `${n.ok} ${trn(n.ok, tr('συμφωνεί'), tr('συμφωνούν'))}`,
+        n.diff && `<b class="bad">${n.diff} ${trn(n.diff, tr('διαφέρει'), tr('διαφέρουν'))}</b>`,
+        n.none && `${n.none} ${trn(n.none, tr('δεν βρέθηκε'), tr('δεν βρέθηκαν'))}`,
+        n.unpub && `${n.unpub} ${trn(n.unpub, tr('δεν βγήκε ακόμα'), tr('δεν βγήκαν ακόμα'))}`,
         n.err && `${n.err} ${tr('ο έλεγχος απέτυχε')}`
       ].filter(Boolean);
       const li = x => {

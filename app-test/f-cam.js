@@ -127,7 +127,7 @@
     if (st !== s) return;
     if (!more) return close(s.files);
     s.el.classList.remove('rev');
-    msg(`${s.files.length} ${tr('έτοιμες · συνέχισε με την επόμενη')}`);
+    msg(`${s.files.length} ${trn(s.files.length, tr('έτοιμη · συνέχισε με την επόμενη'), tr('έτοιμες · συνέχισε με την επόμενη'))}`);
   }
   // ---------- QR: a frame about 8 times a second
   async function read() {

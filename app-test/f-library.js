@@ -77,11 +77,11 @@
         ? `<h3 class="cap">${tr('Ξεκίνα από ένα έτοιμο ταξίδι')}</h3>${L.slice(0, 4)
             .map(
               t =>
-                `<a class="golink" href="#library" data-libopen="${A.esc(t.id)}"><b>${A.esc(t.title)}</b><span>${t.days} ${tr('μέρες')} · ${A.esc(short(t) || (t.countries || []).join(', '))}</span></a>`
+                `<a class="golink" href="#library" data-libopen="${A.esc(t.id)}"><b>${A.esc(t.title)}</b><span>${t.days} ${trn(t.days, tr('μέρα'), tr('μέρες'))} · ${A.esc(short(t) || (t.countries || []).join(', '))}</span></a>`
             )
             .join(
               ''
-            )}<div class="btns pad"><a class="btn wide" href="#library">${tr('Δες και τα')} ${L.length} ${tr('έτοιμα ταξίδια')}</a></div><h3 class="cap">${tr('Ή φτιάξε δικό σου')}</h3>`
+            )}<div class="btns pad"><a class="btn wide" href="#library">${tr('Δες και τα')} ${L.length} ${trn(L.length, tr('έτοιμο ταξίδι'), tr('έτοιμα ταξίδια'))}</a></div><h3 class="cap">${tr('Ή φτιάξε δικό σου')}</h3>`
         : '';
     }
     async function refresh() {
@@ -173,12 +173,12 @@
         return wait('#libwait', tr('Φορτώνω τα έτοιμα ταξίδια…'));
       }
       el.innerHTML = `<div class="pad"><div class="btns" style="margin-top:0"><button class="btn" type="button" data-act="libref" data-net ${busy ? 'disabled' : ''}>${busy ? tr('Φορτώνει…') : tr('Ανανέωση')}</button></div>
-        ${err ? `<p class="muted">${A.esc(err)}</p>` : ''}${L ? `<p class="muted">${tr('Ενημερώθηκε')}: ${A.esc(L.updated || '')} · ${L.trips.length} ${tr('ταξίδια')}</p>` : ''}</div>
+        ${err ? `<p class="muted">${A.esc(err)}</p>` : ''}${L ? `<p class="muted">${tr('Ενημερώθηκε')}: ${A.esc(L.updated || '')} · ${L.trips.length} ${trn(L.trips.length, tr('ταξίδι'), tr('ταξίδια'))}</p>` : ''}</div>
       ${
         L
           ? `<ul class="libl">${mineFirst(L.trips)
               .map(
-                t => `<li><button type="button" class="libh" data-lib="${A.esc(t.id)}"><small>${t.days} ${tr('μέρες')} · ${A.esc((t.countries || []).join(', '))}</small><b>${A.esc(t.title)}</b><span>${A.esc(t.desc || t.sub || '')}</span></button>
+                t => `<li><button type="button" class="libh" data-lib="${A.esc(t.id)}"><small>${t.days} ${trn(t.days, tr('μέρα'), tr('μέρες'))} · ${A.esc((t.countries || []).join(', '))}</small><b>${A.esc(t.title)}</b><span>${A.esc(t.desc || t.sub || '')}</span></button>
 </li>`
               )
               .join('')}</ul>`
@@ -189,7 +189,7 @@
       ${
         A.T
           ? `<div class="sec"><h3>${tr('Δώρισε το ταξίδι σου')}</h3><p class="muted">${tr('Το ταξίδι που έχεις ανοιχτό, χωρίς κωδικούς κρατήσεων, αριθμό πάσου, τηλέφωνα και ονόματα· τα έξοδα και το ημερολόγιο δεν μπαίνουν ποτέ. Μοιράσου το αρχείο και επισύναψέ το στο issue που ανοίγει (θέλει λογαριασμό GitHub, δωρεάν).')}</p>
-        <div class="btns"><button class="btn" type="button" data-act="libgive">${tr('Φτιάξε το αρχείο')}</button>${gave ? `<a class="btn pri" href="https://github.com/${REPO}/issues/new?title=${encodeURIComponent(tr('Νέο ταξίδι') + ': ' + plain(A.T.title))}&body=${encodeURIComponent(`${plain(A.T.title)} · ${A.T.days.length} ${tr('μέρες')}\n\n${tr('Επισύναψε εδώ το αρχείο .json')}`)}" target="_blank" rel="noopener" data-net>${tr('Άνοιξε το issue στο GitHub')}</a>` : ''}</div></div>`
+        <div class="btns"><button class="btn" type="button" data-act="libgive">${tr('Φτιάξε το αρχείο')}</button>${gave ? `<a class="btn pri" href="https://github.com/${REPO}/issues/new?title=${encodeURIComponent(tr('Νέο ταξίδι') + ': ' + plain(A.T.title))}&body=${encodeURIComponent(`${plain(A.T.title)} · ${A.T.days.length} ${trn(A.T.days.length, tr('μέρα'), tr('μέρες'))}\n\n${tr('Επισύναψε εδώ το αρχείο .json')}`)}" target="_blank" rel="noopener" data-net>${tr('Άνοιξε το issue στο GitHub')}</a>` : ''}</div></div>`
           : ''
       }
       <p class="muted pad">${tr('Η βιβλιοθήκη είναι δημόσια')}: <a href="https://tripcompanion-app.github.io/trip-library/" target="_blank" rel="noopener">tripcompanion-app.github.io/trip-library</a></p>`;
@@ -233,7 +233,7 @@
         sum = T ? T.budget.cats.reduce((n, c) => n + (c.plan || 0), 0) + (T.budget.reserve || 0) : 0,
         rows = T ? T.days.reduce((n, d) => n + d.rows.length, 0) : 0;
       el.innerHTML = `<div class="libone"><div class="pad"><h3 class="libt">${A.esc(t.title)}</h3><p>${A.esc(t.desc || t.sub || '')}</p>
-        <p class="muted">${t.days} ${tr('μέρες')}${T ? ` · ${rows} ${tr('στάσεις και οδηγίες')}` : ''}${sum ? ` · ~${A.esc(sum.toLocaleString(I18N.loc))} ${A.esc(T.currency)}` : ''}</p>
+        <p class="muted">${t.days} ${trn(t.days, tr('μέρα'), tr('μέρες'))}${T ? ` · ${rows} ${tr('στάσεις και οδηγίες')}` : ''}${sum ? ` · ~${A.esc(sum.toLocaleString(I18N.loc))} ${A.esc(T.currency)}` : ''}</p>
         <label class="fl"><span>${tr('Ξεκινάς στις')}</span><input type="date" id="libstart" value="${start}"></label>
         <p class="muted" id="libend"></p>
         <div class="btns"><button class="btn pri wide" type="button" data-libadd="${A.esc(t.id)}" ${adding ? 'disabled' : ''}>${tr('Πρόσθεσε στα ταξίδια μου')}</button></div>

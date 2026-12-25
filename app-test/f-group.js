@@ -185,7 +185,7 @@
       location.hash = '#group';
       render();
       A.toast(
-        `${tr('Συγχρονίστηκε')}: +${added} ${tr('έξοδα')}${removed ? `, −${removed}` : ''}${planned ? ' · ' + tr('νέο πρόγραμμα') : ''}`
+        `${tr('Συγχρονίστηκε')}: +${added} ${trn(added, tr('έξοδο'), tr('έξοδα'))}${removed ? `, −${removed}` : ''}${planned ? ' · ' + tr('νέο πρόγραμμα') : ''}`
       );
     }
     function undo() {
@@ -310,10 +310,10 @@
                 .join('')}</select></label>`
             : ''
         }
-        ${qr && qrInfo ? `<p class="muted">${qrInfo.since ? `${tr('Μόνο οι αλλαγές από')} ${new Date(qrInfo.since).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'})}: ${qrInfo.n} ${tr('έξοδα')}. <button class="lnk" type="button" data-act="gqrall">${tr('Στείλε όλα')}</button>` : `${tr('Όλα τα έξοδα')}: ${qrInfo.n}`} · ${qr.codes.length} ${qr.codes.length === 1 ? tr('κωδικός') : tr('κωδικοί')}</p>` : ''}
+        ${qr && qrInfo ? `<p class="muted">${qrInfo.since ? `${tr('Μόνο οι αλλαγές από')} ${new Date(qrInfo.since).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'})}: ${qrInfo.n} ${trn(qrInfo.n, tr('έξοδο'), tr('έξοδα'))}. <button class="lnk" type="button" data-act="gqrall">${tr('Στείλε όλα')}</button>` : `${tr('Όλα τα έξοδα')}: ${qrInfo.n}`} · ${qr.codes.length} ${qr.codes.length === 1 ? tr('κωδικός') : tr('κωδικοί')}</p>` : ''}
         <div class="btns"><button class="btn" type="button" data-act="gqr">${tr('Δείξε τον κωδικό μου')}</button><button class="btn" type="button" data-act="gscan">${tr('Σκάναρε τον κωδικό του φίλου')}</button></div>
         ${pending ? `<p class="muted">${tr('Πήρα')} ${Object.keys(pending.got).length}/${pending.n}…</p>` : ''}</div>
-      ${L ? `<div class="sec"><h3>${tr('Τελευταίος συγχρονισμός')}</h3><p>${A.esc(L.from)} · ${new Date(L.ts).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'})} · +${L.added} ${tr('έξοδα')}${L.removed ? ', −' + L.removed : ''}${L.planned ? ' · ' + tr('νέο πρόγραμμα') : ''}</p>${A.S.get('tc.gundo', null) ? `<div class="btns"><button class="btn small" type="button" data-act="gundo">${tr('Αναίρεση')}</button></div>` : ''}</div>` : ''}
+      ${L ? `<div class="sec"><h3>${tr('Τελευταίος συγχρονισμός')}</h3><p>${A.esc(L.from)} · ${new Date(L.ts).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'})} · +${L.added} ${trn(L.added, tr('έξοδο'), tr('έξοδα'))}${L.removed ? ', −' + L.removed : ''}${L.planned ? ' · ' + tr('νέο πρόγραμμα') : ''}</p>${A.S.get('tc.gundo', null) ? `<div class="btns"><button class="btn small" type="button" data-act="gundo">${tr('Αναίρεση')}</button></div>` : ''}</div>` : ''}
       ${P.length >= 2 ? budgetHtml() : ''}
       ${P.length >= 2 ? pollHtml() : ''}
       <div class="sec"><h3>${tr('Ποιος χρωστάει σε ποιον')}</h3>${!bal ? `<p class="muted">${tr('Χρειάζονται τουλάχιστον δύο άτομα στην παρέα.')}</p>` : bal.moves.length ? `<ul class="settle">${bal.moves.map(([a, b, x]) => `<li><span>${A.esc(a)} → ${A.esc(b)}</span><b>${A.money(x)}</b></li>`).join('')}</ul><div class="btns"><button class="btn small" type="button" data-act="gbill">${tr('Στείλε τον λογαριασμό')}</button></div>` : `<p>${tr('Είστε πάτσι.')}</p>`}</div>`;

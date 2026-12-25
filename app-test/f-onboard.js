@@ -487,11 +487,11 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
           }
           if (A.curId !== id) return;
         }
-        if (fail) throw new Error(`${fail} ${tr('από')} ${L.length} ${tr('δεν κατέβηκαν')}`);
+        if (fail) throw new Error(trn(fail, tr('{n} από {x} δεν κατέβηκε'), tr('{n} από {x} δεν κατέβηκαν'), {x: L.length}));
       };
       try {
         await (step ? work() : TCNet.run(tr('Στάσεις και αξιοθέατα'), work, {retry: () => prepAll()}));
-        if (!step) A.toast(`${tr('Έτοιμα')}: ${n} ${tr('τρένα')}`);
+        if (!step) A.toast(`${trn(n, tr('Έτοιμο'), tr('Έτοιμα'))}: ${n} ${trn(n, tr('τρένο'), tr('τρένα'))}`);
       } catch (e) {
         if (step) throw e;
       } finally {
@@ -692,7 +692,7 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
       }).catch(() => {});
       M[k] = 1;
       A.S.set('tc.winalarm', M);
-      A.toast(window.TCPlat.web ? ONLYOPEN() : `${N.length} ${tr('ειδοποιήσεις θέας')}`);
+      A.toast(window.TCPlat.web ? ONLYOPEN() : `${N.length} ${trn(N.length, tr('ειδοποίηση θέας'), tr('ειδοποιήσεις θέας'))}`);
       render();
     }
     // with Wi-Fi, quietly prepare the trains of the next 36 hours (once every 6 hours)
