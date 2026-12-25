@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0d0d0d">
+<script>(function () {
+  try {
+    new RegExp('(?<=a)b');
+    if (window.CompressionStream || !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
+  } catch (e) {}
+  var T = {
+      en: 'This phone needs iOS 16.4 or newer. Open Settings → General → Software Update, and come back here.',
+      el: 'Χρειάζεται iOS 16.4 ή νεότερο. Άνοιξε Ρυθμίσεις → Γενικά → Ενημέρωση λογισμικού, και έλα ξανά εδώ.',
+      es: 'Este móvil necesita iOS 16.4 o posterior. Abre Ajustes → General → Actualización de software y vuelve aquí.',
+      de: 'Dieses Handy braucht iOS 16.4 oder neuer. Öffne Einstellungen → Allgemein → Softwareupdate und komm dann zurück.',
+      it: 'Questo telefono ha bisogno di iOS 16.4 o successivo. Apri Impostazioni → Generali → Aggiornamento software e torna qui.'
+    },
+    l = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  window.stop();
+  document.documentElement.innerHTML =
+    '<head><meta name="viewport" content="width=device-width"></head><body id="old" style="margin:0;padding:40px 24px;background:#e4002b;color:#fff;font:700 20px/1.45 -apple-system,sans-serif"><h1 style="font-size:28px">Trip Companion</h1><p>' +
+    (T[l] || T.en) +
+    '</p></body>';
+})();
+</script>
+<script>(function () {
+  try {
+    var LS = window.localStorage,
+      P = Object.getPrototypeOf(LS),
+      get0 = P.getItem,
+      set0 = P.setItem,
+      del0 = P.removeItem,
+      MARK = 'tcwal',
+      start = +get0.call(LS, MARK) || 0,
+      seq = start,
+      wait = new Map(),
+      db = null,
+      off = false, // nothing more is written: the page is about to open again, or the browser has no IndexedDB
+      timer = 0;
+    var flush = function () {
+      timer = 0;
+      if (!db || off || !wait.size) return;
+      try {
+        var s = db.transaction('w', 'readwrite').objectStore('w');
+        wait.forEach(function (x) {
+          s.put(x);
+        });
+        wait.clear();
+      } catch (e) {}
+    };
+    var note = function (k, v) {
+      if (off || !/^(tc|reh~)/.test(k) || k === MARK) return;
+      // (another tab counts too)
+      seq = Math.max(seq, +get0.call(LS, MARK) || 0) + 1;
+      try {
+        set0.call(LS, MARK, String(seq));
+      } catch (e) {}
+      wait.set(k, {k: k, v: v, n: seq, t: Date.now()});
+      if (!timer) timer = setTimeout(flush, 0);
+    };
+    P.setItem = function (k, v) {
+      set0.call(this, k, v);
+      if (this === LS) note(String(k), String(v));
+    };
+    P.removeItem = function (k) {
+      del0.call(this, k);
+      if (this === LS) note(String(k), null);
+    };
+    addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flush);
+    var q = indexedDB.open('tc-keep', 1);
+    q.onupgradeneeded = function () {
+      q.result.createObjectStore('w', {keyPath: 'k'});
+    };
+    q.onerror = function () {
+      off = true;
+      wait.clear();
+    };
+    q.onsuccess = function () {
+      var all = q.result.transaction('w').objectStore('w').getAll();
+      all.onsuccess = function () {
+        var lost = all.result
+          .filter(function (x) {
+            return x.n > start;
+          })
+          .sort(function (a, b) {
+            return a.n - b.n;
+          });
+        if (lost.length) {
+          // what this opening wrote until now came from the old state: it does not count
+          off = true;
+          try {
+            lost.forEach(function (x) {
+              if (x.v === null) del0.call(LS, x.k);
+              else set0.call(LS, x.k, x.v);
+            });
+          } catch (e) {} // (no room: the rest stays as it is)
+          set0.call(LS, MARK, String(Math.max(lost[lost.length - 1].n, +get0.call(LS, MARK) || 0)));
+          return location.reload();
+        }
+        db = q.result;
+        // on the disk long ago: not needed twice
+        var s = db.transaction('w', 'readwrite').objectStore('w');
+        all.result.forEach(function (x) {
+          if (Date.now() - x.t > 6e5) s.delete(x.k);
+        });
+        flush();
+      };
+      all.onerror = q.onerror;
+    };
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trip (δοκιμή)">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta name="description" content="Your trip on your phone: every day, train, map, expense and list, also without internet.">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/open-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1242x2208.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/open-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1320x2868.png">
+<script>(function(){var t,f,h,d=document.documentElement;try{t=JSON.parse(localStorage.getItem('tc.theme'));f=JSON.parse(localStorage.getItem('tc.fs'));h=JSON.parse(localStorage.getItem('tc.hc'))}catch(e){}var hh=new Date().getHours();d.dataset.theme=t==='auto'?(hh>=7&&hh<19?'light':'dark'):t==='light'||t==='sun'?t:'dark';if(f)d.dataset.fs=f;if(h)d.dataset.hc='1';})();</script>
+<title>Trip Companion</title>
+<style id="bootcss">
+@font-face {
+  font-family: Boot;
+  font-weight: 800;
+  font-display: swap;
+  src: url(data:font/woff2;base64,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) format('woff2');
+}
+body {
+  margin: 0;
+}
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background: #e4002b;
+  color: #fff;
+  overflow: hidden;
+  font-family: Boot, sans-serif;
+}
+#boot,
+#boot .bl svg,
+#boot .bh,
+#boot .bt b {
+  will-change: transform;
+}
+#boot .bl {
+  position: relative;
+  width: min(44vw, 200px);
+  aspect-ratio: 1;
+}
+#boot .bl svg,
+#boot .bh {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+/* the suitcase and the airplane are where Android's own opening picture had them, so nothing jumps. It takes a run, then stays in the air for as long as the app needs. One movement for each element: two on the same one
+   would wait for the main thread and freeze while the app loads */
+#boot .bp {
+  animation: bootfly 0.62s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s both;
+}
+#boot .bh {
+  animation: boothold 1.5s ease-in-out 0.8s infinite alternate;
+}
+#boot .bt {
+  position: absolute;
+  top: calc(50% + min(22vw, 100px) + 28px);
+  display: flex;
+  gap: 3px;
+  --h: clamp(26px, 8.6vw, 40px);
+}
+#boot .bt span {
+  width: clamp(16px, 5.6vw, 26px);
+  height: var(--h);
+  overflow: hidden;
+  background: #111;
+  font-size: calc(clamp(14px, 4.8vw, 22px) / var(--t, 1));
+  font-weight: 800;
+}
+#boot .bt b {
+  display: block;
+  transform: translateY(-80%);
+  animation: bootflap 3s calc(0.15s + var(--i) * 0.03s) infinite backwards;
+}
+#boot .bt u {
+  display: grid;
+  place-items: center;
+  height: var(--h);
+  text-decoration: none;
+  background: linear-gradient(#111 0 49%, #000 49% 52%, #111 52%);
+}
+#boot .bt i {
+  width: 8px;
+}
+#boot.open {
+  pointer-events: none;
+  animation: bootopen 0.46s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+#boot.open .bp {
+  animation: bootgo 0.42s cubic-bezier(0.6, 0, 1, 0.7) both;
+}
+#boot.fade {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+@keyframes bootfly {
+  35% {
+    transform: translate(-16px, 16px);
+  }
+}
+@keyframes boothold {
+  to {
+    transform: translate(5px, -5px);
+  }
+}
+@keyframes bootflap {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: steps(4, end);
+  }
+  14%,
+  100% {
+    transform: translateY(-80%);
+  }
+}
+@keyframes bootgo {
+  to {
+    transform: translate(150px, -150px);
+  }
+}
+@keyframes bootopen {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #boot,
+  #boot * {
+    animation: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="boot" aria-hidden="true">
+ <div class="bl"><svg class="bc" viewBox="0 0 100 100" fill="#fff"><path d="M21 38v-7a4 4 0 014-4h8a4 4 0 014 4v7h-4v-7h-8v7z"/><path d="M10 43a5 5 0 015-5h4v44h-4a5 5 0 01-5-5zM22 38h14v44H22zM39 38h4a5 5 0 015 5v34a5 5 0 01-5 5h-4z"/><path d="M14 82h6v4h-6zM38 82h6v4h-6z"/></svg><div class="bh"><svg class="bp" viewBox="0 0 100 100"><path fill="#fff" transform="translate(73 38) rotate(45) scale(.54)" d="M0-50C4-50 6-45 6-40V-12L48 10V18L7 8 6 32 20 43V48L4 45 0 50-4 45-20 48V43L-6 32-7 8-48 18V10L-6-12V-40C-6-45-4-50 0-50z"/></svg></div></div>
+ <div class="bt"><span>T</span><span>R</span><span>I</span><span>P</span><i></i><span>C</span><span>O</span><span>M</span><span>P</span><span>A</span><span>N</span><span>I</span><span>O</span><span>N</span></div>
+</div>
+<script id="bootjs">
+/* The opening screen (#boot): red, the suitcase, the airplane takes off, the name turns like a departure board,
+   then the red slides away. Every movement is CSS on transform/opacity, so it runs smoothly while the app is still loading;
+   nothing here moves with a timer. The red leaves only when the first screen is drawn under it.
+   TCBoot.done(fn): the app is ready (app.js); fn runs when the red begins to leave.
+   TCBoot.after(fn): work that can wait until the red has left. If something goes wrong it opens by itself.
+   It is all inside the page (styles, letters, this script) and before style.css, so it is painted without waiting for any file. */
+(() => {
+  const el = document.getElementById('boot');
+  if (!el) return;
+  const calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+    SHOW = calm ? 250 : 1250,
+    ABC = 'ABCDEFGHIKLMNOPRSTUVXYZ',
+    later = [];
+  let t0 = performance.now(),
+    gone = false,
+    clear = false;
+  // big letters in the phone's own settings: the WebView makes every letter larger but not its cell, so it is taken back here
+  const big = document.createElement('i');
+  big.style.cssText = 'position:absolute;font-size:100px';
+  el.append(big);
+  const t = parseFloat(getComputedStyle(big).fontSize) / 100;
+  if (t > 0) el.style.setProperty('--t', t);
+  big.remove();
+  // four other letters over each letter of the name: the strip moves, the cell shows one at a time
+  [...el.querySelectorAll('.bt span')].forEach((c, i) => {
+    const last = c.textContent,
+      s = document.createElement('b');
+    s.style.setProperty('--i', i);
+    s.innerHTML = [1, 2, 3, 4].map(n => `<u>${ABC[(i * 7 + n * 5) % ABC.length]}</u>`).join('') + `<u>${last}</u>`;
+    c.replaceChildren(s);
+  });
+  // painted: Android takes its own opening picture away (MainActivity)
+  requestAnimationFrame(() => {
+    t0 = performance.now();
+    window.TCSplash?.painted(); // (not a frame later: that one waits for the code to load)
+  });
+  const run = f => {
+    try {
+      f?.();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+  function finish() {
+    el.remove();
+    clear = true;
+    // one at a time, so that a tap in between is answered at once
+    const next = () => {
+      const f = later.shift();
+      if (!f) return;
+      run(f);
+      setTimeout(next, 30);
+    };
+    setTimeout(next, 60);
+  }
+  function open(fn) {
+    if (gone) return;
+    gone = true;
+    run(fn);
+    el.classList.add(calm ? 'fade' : 'open');
+    setTimeout(finish, calm ? 200 : 480);
+  }
+  window.TCBoot = {
+    done: fn =>
+      setTimeout(
+        () => {
+          void document.body.offsetHeight; // the first screen is laid out and painted before the red moves
+          requestAnimationFrame(() => requestAnimationFrame(() => open(fn)));
+          setTimeout(() => open(fn), 400); // a hidden page has no frames
+        },
+        Math.max(0, SHOW - (performance.now() - t0))
+      ),
+    after: fn => (clear ? run(fn) : later.push(fn))
+  };
+  setTimeout(open, 8000);
+})();
+</script>
+<link rel="stylesheet" href="style.css">
+<script src="f-clock.js"></script>
+<div id="app">
+<header>
+ <a class="hb" id="hbtn" data-act="back" href="#today" aria-label="Πίσω" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+ <a class="tt" id="htt" href="#trips" aria-label="Τα ταξίδια μου"><h1><span id="htitle">Trip Companion</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h1><span id="status"><span id="stxt"></span><span id="net" hidden>Εκτός σύνδεσης</span></span></a>
+ <button class="hb bug" id="hbug" type="button" data-act="report" aria-label="Κάτι δεν πάει καλά"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM12 8v4M12 14v.5"/></svg></button>
+ <a class="hb sosb" id="hsos" href="#sos" hidden>SOS</a>
+ <a class="hb done" id="hdone" href="#today" hidden>Τέλος</a>
+</header>
+<div id="netbar" role="status" hidden></div>
+<main id="main">
+
+<section class="view" id="v-today">
+ <div class="strip" id="strip" role="toolbar" aria-label="Μέρες"></div>
+ <div id="today"></div>
+</section>
+
+<section class="view" id="v-moves">
+ <div class="passbar" id="passbar"></div>
+ <ul class="board stagger" id="board"></ul>
+ <div class="sec" id="traintips"></div>
+</section>
+
+<section class="view" id="v-money">
+ <div class="mnav"><button type="button" data-mstep="-1" aria-label="Προηγούμενη μέρα">‹</button><div id="mday"></div><button type="button" data-mstep="1" aria-label="Επόμενη μέρα">›</button></div>
+ <div class="big"><div class="fig" id="spent"></div><div class="of" id="spentof"></div></div>
+ <ul class="log" id="dlog"></ul>
+ <form class="add" id="addf">
+  <input class="amt" id="amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ποσό" aria-label="Ποσό" required>
+  <select id="cat" aria-label="Κατηγορία"></select>
+  <input class="full" id="memo" type="text" placeholder="Τι ήταν (π.χ. σούπερ μάρκετ)" aria-label="Σημείωση" maxlength="80">
+  <div class="full chips" id="quick"></div>
+  <details class="full fold" id="addmore"><summary><span><b>Περισσότερα</b><small>Νόμισμα, ποιος πλήρωσε, απόδειξη</small></span></summary><div class="addx" id="addx"></div></details>
+  <button class="btn pri full" type="submit">Πρόσθεσε έξοδο</button>
+ </form>
+ <div class="tsum"><div class="row"><span>Σύνολο ταξιδιού</span><b id="tripsum"></b></div><div class="of" id="tripof"></div><div class="bar"><i id="tripbar"></i></div></div>
+ <h3 class="cap">Περισσότερα για τα έξοδα</h3>
+ <details class="fold" data-keep="fc"><summary><span><b>Φτάνουν τα λεφτά;</b><small>Πόσα μπορείς να ξοδεύεις τη μέρα</small></span></summary><div id="fcast"></div></details>
+ <details class="fold" data-keep="cat"><summary><span><b>Ανά κατηγορία</b><small>Φαγητό, μεταφορές, διαμονή και τα όριά τους</small></span></summary><ul class="cats" id="cats"></ul></details>
+ <details class="fold" data-keep="split"><summary><span><b>Παρέα</b><small>Ποιος χρωστάει σε ποιον, κοινά έξοδα, ψηφοφορίες</small></span></summary><div id="split"></div><div class="pad"><a class="btn" href="#group">Ομαδικό ταξίδι</a></div></details>
+ <details class="fold" data-keep="log"><summary><span><b>Όλα τα έξοδα</b><small>Μέρα μέρα, και αρχείο για Excel</small></span></summary><p class="muted pad" id="prepaid"></p>
+ <ul class="log" id="log"></ul>
+ <div class="pad"><button class="btn" type="button" id="expcsv">Κοινοποίηση εξόδων (CSV)</button></div></details>
+</section>
+
+<section class="view" id="v-lists">
+ <div class="hero"><h2>Λίστες</h2></div>
+ <div class="seg" role="group" aria-label="Λίστα" id="seg"></div>
+ <div class="pad" id="lists" style="padding-top:0"></div>
+</section>
+
+<section class="view" id="v-sos">
+ <div class="sos" id="sostop"></div>
+ <div class="sec" id="embnow"></div>
+ <div id="sosmore"></div>
+</section>
+
+<section class="view" id="v-trips">
+ <div class="hero"><h2>Τα ταξίδια μου</h2><p>Όλα μένουν σε αυτό το κινητό και δουλεύουν χωρίς internet.</p></div>
+ <ul class="trips" id="triplist"></ul>
+ <div class="pad" id="tripacts"></div>
+</section>
+
+<section class="view" id="v-tools">
+ <div id="toolsbody"></div>
+</section>
+
+<section class="view" id="v-settings">
+ <div class="hero"><h2>Ρυθμίσεις</h2></div>
+ <div class="pad prefs" data-prefs></div>
+ <div class="pad" id="setmore" style="padding-top:0"></div>
+</section>
+
+<section class="view" id="v-aikeys">
+ <div class="hero"><h2>Κλειδί AI</h2><p>Για τη δημιουργία ταξιδιού, τον βοηθό και τις μεταφράσεις.</p></div>
+ <div id="aikeysbody"></div>
+</section>
+
+<section class="view" id="v-install">
+ <div class="hero"><h2>Βάλ’ τη στην οθόνη Αφετηρίας</h2><p>Τρία βήματα, δωρεάν, χωρίς App Store.</p></div>
+ <div id="installbody"></div>
+</section>
+
+<section class="view" id="v-new">
+ <div class="hero"><h2 id="newh">Νέο ταξίδι</h2><p id="newp">Διάλεξε πώς θα το φτιάξεις. Μετά μπορείς να προσθέσεις κι άλλα με οποιονδήποτε τρόπο.</p></div>
+ <div id="newlib" hidden></div>
+ <div class="choice">
+  <a href="#wizard"><span class="ic">01</span><span><b>Βήμα βήμα</b><span>Επτά μικρές ερωτήσεις: πότε, πού, με ποιο τρένο. Διαλέγεις από αληθινά δρομολόγια.</span></span><span class="go">›</span></a>
+  <a href="#import"><span class="ic">02</span><span><b>Από αρχείο ή έγγραφο</b><span>Αρχείο ταξιδιού (.json) ή το πλάνο σου σε PDF, Word (.docx, .doc), ODT, RTF ή κείμενο. Διαβάζεται στο κινητό, χωρίς internet.</span></span><span class="go">›</span></a>
+  <a href="#ai"><span class="ic">03</span><span><b>Με AI</b><span>Γράφεις με δικά σου λόγια τι ταξίδι θέλεις (ή δίνεις τις σημειώσεις σου) και το AI το φτιάχνει μέσα στην εφαρμογή. Δωρεάν, χωρίς κλειδί.</span></span><span class="go">›</span></a>
+  <a href="#voice"><span class="ic">04</span><span><b>Με φωνή</b><span>Σε ρωτάει λίγα πράγματα (πόλεις, νύχτες, ημερομηνίες, πάσο, budget) κι εσύ απαντάς μιλώντας. Βγαίνει πρόχειρο ταξίδι που συμπληρώνεις μετά.</span></span><span class="go">›</span></a>
+ </div>
+ <div class="pad"><p class="muted">Μόνο το AI στέλνει όσα γράφεις σε εξωτερική υπηρεσία, και σε ρωτά πρώτα. Όλα τα υπόλοιπα: Ρυθμίσεις → Απόρρητο.</p></div>
+ <div class="pad prefs" data-prefs="lang"></div>
+</section>
+
+<section class="view" id="v-wizard"><div id="wizbody"></div></section>
+
+<section class="view" id="v-calendar">
+ <div class="hero"><h2>Τρένα στο ημερολόγιο</h2><p>Κάθε μετακίνηση με την ώρα της, στο ημερολόγιο του κινητού.</p></div>
+ <div id="calbody"></div>
+</section>
+
+<section class="view" id="v-times">
+ <div class="hero"><h2>Ώρες τρένων</h2><p>Αν ισχύουν ακόμα οι ώρες που έχεις στο πρόγραμμα.</p></div>
+ <div id="timesbody"></div>
+</section>
+
+<section class="view" id="v-seats">
+ <div class="hero"><h2>Κρατήσεις θέσεων</h2><p>Τι θέλει κάθε τρένο, και τι έχεις κλείσει.</p></div>
+ <div id="seatsbody"></div>
+</section>
+
+<section class="view" id="v-privacy"><div class="hero"><h2>Απόρρητο</h2><p>Τι φεύγει από το κινητό, πότε και για πού.</p></div><div id="privacybody"></div></section>
+<section class="view" id="v-report"><div class="hero"><h2>Κάτι δεν πάει καλά</h2></div><div id="reportbody"></div></section>
+<section class="view" id="v-reports"><div class="hero"><h2>Οι αναφορές μου</h2></div><div id="reportsbody"></div></section>
+<section class="view" id="v-days"><div class="hero"><h2>Οι μέρες σου</h2><p>Διόρθωσε ό,τι θες. Τίποτα δεν γράφεται πριν πατήσεις «Αποθήκευση».</p></div><div id="daysbody"></div></section>
+<section class="view" id="v-likes"><div class="hero"><h2>Τι μου αρέσει</h2><p>Για τις προτάσεις αυτού του ταξιδιού. Μένει στο κινητό.</p></div><div id="likesbody"></div></section>
+<section class="view" id="v-hours"><div class="hero"><h2>Ωράρια</h2><p>Αν είναι ανοιχτό την ώρα που θα πας.</p></div><div id="hoursbody"></div></section>
+<section class="view" id="v-check">
+ <div class="hero"><h2>Έλεγχος πλάνου</h2><p>Τι μπορεί να πάει στραβά, και πώς διορθώνεται.</p></div>
+ <div id="checkbody"></div>
+</section>
+
+<section class="view" id="v-rehearse">
+ <div class="hero"><h2>Πρόβα ταξιδιού</h2><p>Ζήσε μια μέρα του ταξιδιού από το σπίτι και βρες τα λάθη πριν φύγεις.</p></div>
+ <div id="rehbody"></div>
+</section>
+
+<section class="view" id="v-import">
+ <div class="hero"><h2>Από αρχείο</h2><p>Αρχείο ταξιδιού (.json) ή έγγραφο με το πλάνο σου: PDF, Word (.docx, .doc), ODT, RTF, TXT.</p></div>
+ <div class="pad">
+  <label class="btn pri wide">Άνοιγμα αρχείου<input type="file" id="impfile" accept=".json,.txt,.md,.pdf,.doc,.docx,.odt,.rtf,application/json,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,text/*" hidden></label>
+  <div id="docbox" hidden>
+   <div class="sec" style="padding:16px 0 4px"><h3 id="docname">Έγγραφο</h3></div>
+   <p class="muted" style="margin:0 0 8px">Αυτό είναι το κείμενο που διαβάστηκε. Μπορείς να το διορθώσεις πριν συνεχίσεις.</p>
+   <textarea class="big" id="doctext" spellcheck="false"></textarea>
+   <div class="btns"><button class="btn pri" type="button" data-act="docdraft">Πρόχειρο χωρίς internet</button><button class="btn" type="button" data-act="docai">Με AI (καλύτερο)</button></div>
+   <p class="muted">Το πρόχειρο βγαίνει με απλούς κανόνες: βρίσκει ημερομηνίες, ώρες, μετακινήσεις και καταλύματα. Το AI καταλαβαίνει πολύ περισσότερα· το κείμενο μπαίνει αυτόματα στο έτοιμο μήνυμα.</p>
+   <div id="doctext-res" style="margin-top:12px"></div>
+  </div>
+  <div id="imptext-res" style="margin-top:12px"></div>
+  <div id="imppaste"><p class="muted" style="margin:16px 0 6px">ή επικόλλησε εδώ το κείμενο:</p>
+  <textarea class="big" id="imptext" placeholder="{ &quot;title&quot;: … }" spellcheck="false"></textarea>
+  <div class="btns"><button class="btn" type="button" data-check="imptext">Έλεγχος</button></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-ai">
+ <div class="hero"><h2>Με AI</h2><p id="aip"></p></div>
+ <div class="step"><span class="no">AI</span><div><h3>Πες τι ταξίδι θέλεις</h3>
+  <div id="aiaddbox"></div>
+  <textarea class="big" id="aiwish" placeholder="π.χ. 5 μέρες στη Ρώμη από 10 Μαΐου 2027, με τρένο από τη Νάπολη, hostel, budget 400 €. Ή επικόλλησε σημειώσεις, κρατήσεις, email επιβεβαίωσης."></textarea>
+  <div class="btns"><button class="btn pri" type="button" data-act="aigen" data-net id="aigen">Φτιάξε το ταξίδι</button></div>
+  <p class="offmsg">Χρειάζεται σύνδεση στο internet.</p>
+  <div class="muted" id="aistat" aria-live="polite"></div>
+  <textarea id="aitext" hidden></textarea>
+  <div id="aitext-res" style="margin-top:12px"></div>
+ </div></div>
+ <details class="fold" id="aikeystep"><summary><span><b>Πιο δυνατό AI, με δικό σου κλειδί</b><small>Προαιρετικό και δωρεάν: ολόκληρο ταξίδι με κάθε λεπτομέρεια</small></span></summary><div class="pad">
+  <p>Το AI της Google είναι δωρεάν με ένα προσωπικό κλειδί. Πάτα «Πάρε κλειδί», συνδέσου με τον λογαριασμό Google του κινητού, πάτα <b>Create API key</b> και αντίγραψέ το. Μετά επικόλλησέ το εδώ. Μένει μόνο σε αυτό το κινητό.</p>
+  <div class="btns"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-net>Πάρε κλειδί</a></div>
+  <details class="kguide"><summary>Οδηγός βήμα-βήμα</summary><ol>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><div><b>Άνοιξε τη σελίδα</b><span>Πάτα «Πάρε κλειδί». Ανοίγει η σελίδα κλειδιών του Google AI Studio στον browser.</span></div></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><div><b>Συνδέσου</b><span>Με τον λογαριασμό Google του κινητού. Αν σε ρωτήσει, αποδέξου τους όρους.</span></div></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 14a4 4 0 110-8 4 4 0 010 8zM11 10h10M17 10v4M20 10v3"/></svg><div><b>Φτιάξε κλειδί</b><span>Πάτα «Create API key» (αν ζητήσει project, διάλεξε το προτεινόμενο). Είναι δωρεάν, χωρίς κάρτα.</span></div></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4H8zM6 6H4v14h16V6h-2M8 13h8M8 17h5"/></svg><div><b>Αντίγραψε και επικόλλησε</b><span>Αντίγραψε το κλειδί (ξεκινά με AIza), γύρνα εδώ, επικόλλησέ το στο πεδίο και πάτα «Αποθήκευση».</span></div></li>
+  </ol><p class="muted">Χωρίς κλειδί όλη η εφαρμογή δουλεύει κανονικά· και ο βοηθός, με ένα δωρεάν AI, αν το επιτρέψεις.</p></details>
+  <div class="fl" style="margin-top:12px"><label for="gkey">Κλειδί Gemini</label><input id="gkey" type="text" autocomplete="off" spellcheck="false" placeholder="AIza…"></div>
+  <div class="btns"><button class="btn pri" type="button" data-act="gkeysave">Αποθήκευση</button></div>
+  <p class="muted">Στη δωρεάν χρήση η Google μπορεί να χρησιμοποιεί τα κείμενα για να βελτιώνει τα μοντέλα της. Μη γράφεις κωδικούς ή στοιχεία καρτών.</p>
+ </div></details>
+</section>
+
+<section class="view" id="v-voice">
+ <div class="hero"><h2>Με φωνή</h2><p>Απάντησε μιλώντας (κουμπί μικροφώνου) ή γράφοντας. Ό,τι δεν ξέρεις, άφησέ το κενό.</p></div>
+ <div class="pad" style="padding-bottom:0"><button class="btn pri wide" type="button" data-act="vguide">Ξεκίνα την καθοδήγηση</button><p class="muted" id="vhint" style="margin:8px 0 0"></p></div>
+ <div id="vqs"></div>
+ <div class="pad">
+  <div class="btns"><button class="btn pri" type="button" data-act="vdraft">Φτιάξε πρόχειρο</button><button class="btn" type="button" data-act="vai">Συνέχεια με AI</button><button class="btn" type="button" data-act="vclear">Καθάρισμα</button></div>
+  <div id="voice-res" style="margin-top:12px"></div>
+ </div>
+</section>
+
+<section class="view" id="v-map">
+ <div class="mapbar">
+  <button type="button" class="mapnav" data-mapstep="-1" aria-label="Προηγούμενη μέρα">‹</button>
+  <button type="button" class="mapsel" id="mapsel" aria-haspopup="listbox" aria-expanded="false"><span class="k" id="mapk"></span><span class="v" id="mapv"></span><span class="chev" aria-hidden="true"></span></button>
+  <button type="button" class="mapnav" data-mapstep="1" aria-label="Επόμενη μέρα">›</button>
+ </div>
+ <div class="mapcalcbar"><button class="btn small" type="button" data-act="mapcalc" data-net hidden id="mapcalc">Δοκίμασε ξανά</button></div>
+ <div class="mapwrap"><ul class="maplist" id="maplist" role="listbox" hidden></ul><div id="mapel"></div>
+  <div class="mapbtns"><button type="button" id="mapoff" data-act="offmap" aria-label="Χάρτης χωρίς internet"></button><button type="button" data-act="mapkey" aria-label="Τι σημαίνουν οι γραμμές"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1.5"/></svg></button></div>
+  <div class="mapmsg" id="mapmsg" hidden></div>
+  <div class="mapattr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-net>OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener" data-net>OpenFreeMap</a></div></div>
+ <div class="legbar" id="legbar" hidden><button type="button" class="mapnav" data-legstep="-1" aria-label="Προηγούμενη διαδρομή">‹</button><div id="legnow" aria-live="polite"></div><button type="button" class="mapnav" data-legstep="1" aria-label="Επόμενη διαδρομή">›</button></div>
+</section>
+
+<section class="view" id="v-docs">
+ <div class="hero"><h2>Έγγραφα</h2><p>Εισιτήρια, κρατήσεις, boarding pass, ταυτότητα, ασφάλιση. Μένουν στο κινητό και ανοίγουν χωρίς internet.</p></div>
+ <div class="btns pad"><button class="btn pri" type="button" data-act="docadd">Πρόσθεσε αρχείο</button><button class="btn" type="button" data-act="doccam">Φωτογράφισε</button><a class="btn" href="#booking">Κράτηση από email ή PDF</a></div><div id="docsbody"></div>
+</section>
+
+<section class="view" id="v-alerts">
+ <div class="hero"><h2>Ειδοποιήσεις</h2><p>Υπενθυμίσεις πριν από κάθε αναχώρηση, ξύπνημα, ώρα να φύγεις και βροχή. Χωρίς internet.</p></div>
+ <div id="alertsbody"></div>
+</section>
+
+<section class="view" id="v-wx">
+ <div class="hero"><h2>Καιρός</h2><p>Για το μέρος όπου κοιμάσαι κάθε βράδυ.</p></div>
+ <div id="wxbody"></div>
+</section>
+
+<section class="view" id="v-journal">
+ <div class="hero"><h2>Ημερολόγιο</h2><p>Τι έζησες κάθε μέρα, με φωτογραφίες. Μένει στο κινητό.</p></div>
+ <div id="jrbody"></div>
+</section>
+
+<section class="view" id="v-ask">
+ <div class="hero"><h2>Βοηθός AI</h2><p id="askp">Ξέρει όλο το ταξίδι σου, τον καιρό και τα έξοδα. Αλλάζει το πρόγραμμα μόνο αν πατήσεις «Εφάρμοσε».</p></div>
+ <div id="askbody"></div>
+</section>
+
+<section class="view" id="v-next">
+ <div class="hero"><h2>Επόμενο τρένο</h2><p>Πότε και από πού φεύγει, στην τοπική ώρα.</p></div>
+ <div id="nextbody"></div>
+</section>
+
+<section class="view" id="v-card">
+ <div class="hero"><h2>Κάρτα ταξιδιού</h2><p>Το ταξίδι σου σε μία εικόνα: διαδρομή, αριθμοί, φωτογραφίες.</p></div>
+ <div id="cardbody"></div>
+</section>
+
+<section class="view" id="v-export">
+ <div class="hero"><h2>Μοίρασέ το</h2><p>Στείλε το ταξίδι σε φίλους.</p></div>
+ <div id="exportbody"></div>
+</section>
+
+<section class="view" id="v-pass">
+ <div class="hero"><h2>Έλεγχος πάσου</h2><p>Τι θέλει κράτηση, τι δεν καλύπτεται, πόσες μέρες πάσου χρειάζεσαι.</p></div>
+ <div id="passbody"></div>
+</section>
+
+<section class="view" id="v-planb">
+ <div class="hero"><h2>Έχασα το τρένο</h2><p>Ή καθυστερεί: τι κάνεις τώρα.</p></div>
+ <div id="planbbody"></div>
+</section>
+
+<section class="view" id="v-phrases">
+ <div class="hero"><h2>Φράσεις και κάρτες χωρών</h2><p>Δείξε τη φράση στο κινητό σου. Χωρίς internet.</p></div>
+ <div id="phrasebody"></div>
+</section>
+
+<section class="view" id="v-timeline">
+ <div class="hero"><h2>Χρονολόγιο</h2><p>Το ταξίδι μέρα με τη μέρα, από τις φωτογραφίες σου.</p></div>
+ <div id="tlbody"></div>
+</section>
+
+<section class="view" id="v-booking">
+ <div class="hero"><h2>Κράτηση από email ή PDF</h2><p>Ώρα, τρένο, θέση και κωδικός, κατευθείαν στο πρόγραμμα.</p></div>
+ <div id="bookbody"></div>
+</section>
+
+<section class="view" id="v-group">
+ <div class="hero"><h2>Ομαδικό ταξίδι</h2><p>Το ίδιο ταξίδι και τα ίδια έξοδα σε όλη την παρέα.</p></div>
+ <div id="groupbody"></div>
+</section>
+
+<section class="view" id="v-library">
+ <div class="hero"><h2>Βιβλιοθήκη ταξιδιών</h2><p>Έτοιμα ταξίδια για να ξεκινήσεις.</p></div>
+ <div id="libbody"></div>
+</section>
+
+<section class="view" id="v-onboard">
+ <div class="hero"><h2>Μέσα στο τρένο</h2><p>Επόμενες στάσεις, πού κατεβαίνεις, τι φαίνεται από το παράθυρο.</p></div>
+ <div id="onbody"></div>
+</section>
+
+<section class="view" id="v-near">
+ <div class="hero"><h2>Κοντά μου</h2><p>Φαγητό, νερό, τουαλέτες, παγκάκια: τι υπάρχει κοντά σου τώρα.</p></div>
+ <div id="nearbody"></div>
+</section>
+
+<section class="view" id="v-passport">
+ <div class="hero"><h2>Διαβατήριο ταξιδιού</h2><p>Μια σφραγίδα για κάθε χώρα και πόλη.</p></div>
+ <div id="ppbody"></div>
+</section>
+
+<section class="view" id="v-bingo">
+ <div class="hero"><h2>Bingo της πόλης</h2><p>Γέμισε την κάρτα με τις φωτογραφίες σου.</p></div>
+ <div id="bgbody"></div>
+</section>
+
+<section class="view" id="v-translate">
+ <div class="hero"><h2>Μετάφραση πινακίδας</h2><p>Φωτογράφισε πινακίδα ή μενού.</p></div>
+ <div id="trbody"></div>
+</section>
+
+<section class="view" id="v-memories">
+ <div class="hero"><h2>Βίντεο και άλμπουμ</h2><p>Το ταξίδι σου, για να το θυμάσαι.</p></div>
+ <div id="memobody"></div>
+</section>
+
+<section class="view" id="v-search">
+ <div class="hero"><h2>Αναζήτηση</h2><p>Σε όλο το ταξίδι.</p></div>
+ <div id="searchbody"></div>
+</section>
+
+<section class="view" id="v-prep">
+ <div class="hero"><h2>Έτοιμο χωρίς internet</h2><p>Όλα όσα χρειάζεσαι χωρίς σήμα, με ένα κουμπί.</p></div>
+ <div id="prepbody"></div>
+</section>
+
+<section class="view" id="v-status">
+ <div class="hero"><h2>Κατάσταση υπηρεσιών</h2><p>Οι δωρεάν υπηρεσίες που χρησιμοποιεί η εφαρμογή.</p></div>
+ <div id="statusbody"></div>
+</section>
+
+<section class="view" id="v-diag">
+ <div class="hero"><h2>Δοκιμή λειτουργιών</h2><p>Για να δεις τι δουλεύει σε αυτό το κινητό.</p></div>
+ <div id="diagbody"></div>
+</section>
+
+<section class="view" id="v-stats">
+ <div class="hero"><h2>Στατιστικά</h2><p>Από τις διαδρομές του χάρτη και τα έξοδα.</p></div>
+ <div id="statsbody"></div>
+</section>
+
+<section class="view" id="v-backup">
+ <div class="hero"><h2>Αντίγραφο ασφαλείας</h2><p>Όλα τα δεδομένα της εφαρμογής σε ένα αρχείο.</p></div>
+ <div id="backupbody"></div>
+</section>
+
+<section class="view" id="v-edit">
+ <div class="ed" id="ed"></div>
+</section>
+
+</main>
+<nav class="tabs" id="tabs" aria-label="Ενότητες">
+ <i class="ind" aria-hidden="true"></i>
+ <a href="#today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Σήμερα</a>
+ <a href="#moves"><svg viewBox="0 0 24 24"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg>Μετακινήσεις</a>
+ <a href="#map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Χάρτης</a>
+ <a href="#money"><svg viewBox="0 0 24 24"><path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/></svg>Έξοδα</a>
+ <a href="#tools"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Εργαλεία</a>
+</nav>
+</div>
+<script src="version.js"></script>
+<script src="f-sys.js"></script>
+<script src="f-secure.js"></script>
+<script src="f-web.js"></script>
+<script>(function(){var l;try{l=JSON.parse(localStorage.getItem('tc.lang'))}catch(e){}if(!/^(el|en|es|de|it)$/.test(l))l=(navigator.language||'').slice(0,2).toLowerCase();if(/^(es|de|it)$/.test(l))document.write('<script src="i18n-'+l+'.js"><\/script>')})()</script>
+<script src="i18n.js"></script>
+<script src="f-net.js"></script>
+<script src="f-ai.js"></script>
+<script src="f-times.js"></script>
+<script src="f-tripgen.js"></script>
+<script src="f-motion.js"></script>
+<script src="docs.js"></script>
+<script src="map.js"></script>
+<script src="photos.js"></script>
+<script src="files.js"></script>
+<script src="f-cam.js"></script>
+<script src="f-alerts.js"></script>
+<script src="f-weather.js"></script>
+<script src="f-docs.js"></script>
+<script src="f-money.js"></script>
+<script src="f-journal.js"></script>
+<script src="f-ask.js"></script>
+<script src="f-tools.js"></script>
+<script src="f-next.js"></script>
+<script src="f-card.js"></script>
+<script src="f-export.js"></script>
+<script src="f-pass.js"></script>
+<script src="f-planb.js"></script>
+<script src="f-phrase.js"></script>
+<script src="f-live.js"></script>
+<script src="f-autojr.js"></script>
+<script src="f-booking.js"></script>
+<script src="f-group.js"></script>
+<script src="f-sync.js"></script>
+<script src="f-depart.js"></script>
+<script src="f-library.js"></script>
+<script src="f-onboard.js"></script>
+<script src="f-near.js"></script>
+<script src="f-passport.js"></script>
+<script src="f-smart.js"></script>
+<script src="f-memories.js"></script>
+<script src="f-today.js"></script>
+<script src="f-focus.js"></script>
+<script src="f-hub.js"></script>
+<script src="interests.js"></script>
+<script src="f-fill.js"></script>
+<script src="f-day.js"></script>
+<script src="f-likes.js"></script>
+<script src="f-wish.js"></script>
+<script src="f-wizard.js"></script>
+<script src="f-rehearse.js"></script>
+<script src="rail-rules.js"></script>
+<script src="borders.js"></script>
+<script src="f-seats.js"></script>
+<script src="f-check.js"></script>
+<script src="f-cal.js"></script>
+<script src="f-forecast.js"></script>
+<script src="f-report.js"></script>
+<script src="f-privacy.js"></script>
+<script src="f-hours.js"></script>
+<script src="f-swipe.js"></script>
+<script src="f-pick.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

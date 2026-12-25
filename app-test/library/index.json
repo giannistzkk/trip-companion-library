@@ -1,0 +1,275 @@
+{
+ "schema": "tripapp-library/1",
+ "updated": "2026-12-25",
+ "trips": [
+  {
+   "id": "med-alps-14",
+   "title": "Μεσόγειος και Άλπεις",
+   "sub": "Μαδρίτη → Μπρατισλάβα",
+   "desc": "Το πιο πλήρες: κάθε μέρα ώρα προς ώρα, με γραμμές στον χάρτη. Βαρκελώνη, Μονακό, Δολομίτες, Χάλστατ, Βιέννη.",
+   "days": 14,
+   "countries": [
+    "Ισπανία",
+    "Γαλλία",
+    "Μονακό",
+    "Ιταλία",
+    "Γερμανία",
+    "Αυστρία",
+    "Σλοβακία"
+   ],
+   "currency": "EUR",
+   "lang": "el",
+   "author": "Trip Companion",
+   "file": "trips/med-alps-14.trip.json"
+  },
+  {
+   "id": "balkans-10",
+   "title": "Βαλκάνια σε 10 μέρες",
+   "sub": "Θεσσαλονίκη → Βελιγράδι",
+   "desc": "Λεωφορεία και ένα τρένο σε 6 χώρες: Σκόπια, Οχρίδα, Τίρανα, Κότορ, Ντουμπρόβνικ, Μόσταρ, Σαράγεβο, Βελιγράδι.",
+   "days": 10,
+   "countries": [
+    "Ελλάδα",
+    "Βόρεια Μακεδονία",
+    "Αλβανία",
+    "Μαυροβούνιο",
+    "Κροατία",
+    "Βοσνία",
+    "Σερβία"
+   ],
+   "currency": "EUR",
+   "lang": "el",
+   "author": "Trip Companion",
+   "file": "trips/balkans-10.trip.json"
+  },
+  {
+   "id": "discovereu-21",
+   "title": "DiscoverEU 21 μέρες με 300 €",
+   "sub": "Μιλάνο → Βερολίνο",
+   "desc": "Το πάσο DiscoverEU (7 μέρες) σε 9 πόλεις και 7 χώρες, με budget 300 € για φαγητό και εισόδους.",
+   "days": 21,
+   "countries": [
+    "Ιταλία",
+    "Σλοβενία",
+    "Κροατία",
+    "Ουγγαρία",
+    "Σλοβακία",
+    "Αυστρία",
+    "Τσεχία",
+    "Γερμανία"
+   ],
+   "currency": "EUR",
+   "lang": "el",
+   "author": "Trip Companion",
+   "file": "trips/discovereu-21.trip.json"
+  },
+  {
+   "id": "american-dream",
+   "title": "American Dream με τρένο",
+   "sub": "Νέα Υόρκη → Λος Άντζελες με Amtrak",
+   "desc": "Ανατολή → Δύση με Amtrak: Νέα Υόρκη, Ουάσιγκτον, Σικάγο, Ντένβερ, Σαν Φρανσίσκο, Λος Άντζελες.",
+   "days": 16,
+   "countries": [
+    "ΗΠΑ"
+   ],
+   "currency": "USD",
+   "lang": "el",
+   "author": "Trip Companion",
+   "file": "trips/american-dream.trip.json"
+  },
+  {
+   "id": "classic-amsterdam-rome",
+   "title": "Classic Interrail: Amsterdam → Rome",
+   "sub": "Seven cities, 14 days",
+   "desc": "The classic first Interrail: canals, Berlin, Prague, Vienna and three Italian cities.",
+   "days": 14,
+   "countries": [
+    "Netherlands",
+    "Germany",
+    "Czechia",
+    "Austria",
+    "Italy"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/classic-amsterdam-rome.trip.json"
+  },
+  {
+   "id": "scandinavia-10",
+   "title": "Scandinavia by train",
+   "sub": "Copenhagen → Bergen, 10 days",
+   "desc": "Three capitals and the Bergen Line, one of the most beautiful railways in Europe.",
+   "days": 10,
+   "countries": [
+    "Denmark",
+    "Sweden",
+    "Norway"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/scandinavia-10.trip.json"
+  },
+  {
+   "id": "iberia-10",
+   "title": "Iberia: Lisbon → Barcelona",
+   "sub": "10 days",
+   "desc": "Lisbon, Porto, Madrid and Barcelona; one bus where there is no train.",
+   "days": 10,
+   "countries": [
+    "Portugal",
+    "Spain"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/iberia-10.trip.json"
+  },
+  {
+   "id": "alps-lakes-8",
+   "title": "Alps and lakes",
+   "sub": "Zurich → Milan, 8 days",
+   "desc": "Swiss lakes, the Lauterbrunnen valley and Lake Como.",
+   "days": 8,
+   "countries": [
+    "Switzerland",
+    "Italy"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/alps-lakes-8.trip.json"
+  },
+  {
+   "id": "central-europe-budget",
+   "title": "Central Europe on a budget",
+   "sub": "Berlin → Budapest, 10 days",
+   "desc": "Cheap, easy and beautiful: Berlin, Dresden, Prague, Vienna, Budapest.",
+   "days": 10,
+   "countries": [
+    "Germany",
+    "Czechia",
+    "Austria",
+    "Hungary"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/central-europe-budget.trip.json"
+  },
+  {
+   "id": "italy-highlights",
+   "title": "Italy highlights",
+   "sub": "Milan → Naples, 10 days",
+   "desc": "Milan, Venice, Florence, Rome and Naples with Pompeii.",
+   "days": 10,
+   "countries": [
+    "Italy"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/italy-highlights.trip.json"
+  },
+  {
+   "id": "france-benelux",
+   "title": "Paris and the Low Countries",
+   "sub": "Paris → Cologne, 9 days",
+   "desc": "Paris, Brussels, Bruges, Amsterdam and Cologne.",
+   "days": 9,
+   "countries": [
+    "France",
+    "Belgium",
+    "Netherlands",
+    "Germany"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/france-benelux.trip.json"
+  },
+  {
+   "id": "balkans-rail-bus",
+   "title": "Balkans by rail and bus",
+   "sub": "Ljubljana → Athens, 12 days",
+   "desc": "Six cities down to Athens; buses where trains are rare.",
+   "days": 12,
+   "countries": [
+    "Slovenia",
+    "Croatia",
+    "Serbia",
+    "Bulgaria",
+    "Greece"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/balkans-rail-bus.trip.json"
+  },
+  {
+   "id": "baltics-poland",
+   "title": "Poland and the Baltics",
+   "sub": "Warsaw → Tallinn, 10 days",
+   "desc": "Warsaw, Kraków, Vilnius, Riga and Tallinn.",
+   "days": 10,
+   "countries": [
+    "Poland",
+    "Lithuania",
+    "Latvia",
+    "Estonia"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/baltics-poland.trip.json"
+  },
+  {
+   "id": "uk-ireland",
+   "title": "UK and Ireland by train",
+   "sub": "London → Dublin, 10 days",
+   "desc": "London, Edinburgh, Glasgow, Belfast and Dublin, with a ferry.",
+   "days": 10,
+   "countries": [
+    "United Kingdom",
+    "Ireland"
+   ],
+   "currency": "GBP",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/uk-ireland.trip.json"
+  },
+  {
+   "id": "discovereu-first",
+   "title": "DiscoverEU first trip",
+   "sub": "Munich → Budapest, 7 days",
+   "desc": "A short, easy first DiscoverEU trip with Railjets only.",
+   "days": 7,
+   "countries": [
+    "Germany",
+    "Austria",
+    "Hungary"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/discovereu-first.trip.json"
+  },
+  {
+   "id": "mediterranean-coast",
+   "title": "Mediterranean coast",
+   "sub": "Barcelona → Florence, 12 days",
+   "desc": "Along the sea from Spain to Tuscany, mostly regional trains.",
+   "days": 12,
+   "countries": [
+    "Spain",
+    "France",
+    "Italy"
+   ],
+   "currency": "EUR",
+   "lang": "en",
+   "author": "Trip Companion",
+   "file": "trips/mediterranean-coast.trip.json"
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Trip Companion</title>
+<!-- The trains for the calendar, opened in Safari: only a page that opens the file itself gets Safari's «Add all».
+     Everything comes after the «#» of the address, so it is never sent to anyone, and it is wiped from the address (and the history) at once. -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#111;font:17px/1.45 -apple-system,sans-serif}
+header{background:#e4002b;color:#fff;padding:max(20px,env(safe-area-inset-top)) 24px 20px;font-weight:800;font-size:22px}
+main{padding:24px;max-width:560px}
+ol{padding-left:22px}
+button,a.b{display:block;width:100%;min-height:52px;margin:14px 0;padding:14px;border:1px solid #111;border-radius:0;background:#111;color:#fff;font:700 17px/1.3 -apple-system,sans-serif;text-align:center;text-decoration:none}
+button.s{background:#fff;color:#111}
+p{margin:0 0 14px}
+</style>
+</head>
+<body>
+<header>Trip Companion</header>
+<main id="m"></main>
+<script>
+(async () => {
+  const W = {
+    el: ['{n} για το ημερολόγιο', 'Άνοιξε το ημερολόγιο', 'Πάτα το κουμπί, μετά «Προσθήκη όλων» και διάλεξε ημερολόγιο.', 'Κοινοποίηση αρχείου', 'Αν δεν ανοίξει: πάτα «Κοινοποίηση αρχείου» και διάλεξε το Mail. Από το μήνυμα ανοίγει με ένα πάτημα.', 'Δεν ήρθε κάτι για το ημερολόγιο. Γύρνα στην εφαρμογή και πάτα ξανά το κουμπί.', 'Άνοιγμα στο Safari', 'Μετά γύρνα στην εφαρμογή και πες της αν μπήκαν.'],
+    en: ['{n} for your calendar', 'Open the calendar', 'Tap the button, then “Add All”, and choose a calendar.', 'Share the file', 'If it does not open: tap “Share the file” and choose Mail. From the message it opens with one tap.', 'Nothing arrived for the calendar. Go back to the app and tap the button again.', 'Open in Safari', 'Then go back to the app and tell it if they went in.'],
+    es: ['{n} para tu calendario', 'Abrir el calendario', 'Toca el botón, luego «Añadir todo» y elige un calendario.', 'Compartir el archivo', 'Si no se abre: toca «Compartir el archivo» y elige Mail. Desde el mensaje se abre con un toque.', 'No ha llegado nada para el calendario. Vuelve a la app y toca el botón otra vez.', 'Abrir en Safari', 'Después vuelve a la app y dile si se añadieron.'],
+    de: ['{n} für deinen Kalender', 'Kalender öffnen', 'Tippe auf den Knopf, dann auf „Alle hinzufügen“ und wähle einen Kalender.', 'Datei teilen', 'Falls er nicht aufgeht: Tippe auf „Datei teilen“ und wähle Mail. Aus der Nachricht öffnet sie sich mit einem Tippen.', 'Für den Kalender ist nichts angekommen. Geh zurück zur App und tippe noch einmal auf den Knopf.', 'In Safari öffnen', 'Geh dann zurück zur App und sag ihr, ob sie drin sind.'],
+    it: ['{n} per il tuo calendario', 'Apri il calendario', 'Tocca il pulsante, poi «Aggiungi tutto» e scegli un calendario.', 'Condividi il file', 'Se non si apre: tocca «Condividi il file» e scegli Mail. Dal messaggio si apre con un tocco.', 'Non è arrivato nulla per il calendario. Torna nell’app e tocca di nuovo il pulsante.', 'Apri in Safari', 'Poi torna nell’app e dille se sono stati aggiunti.']
+  };
+  const M = document.getElementById('m'),
+    all = location.href,
+    x = /^#(\w\w)\.([\w-]+)$/.exec(location.hash) || [],
+    T = W[x[1]] || W.en;
+  document.documentElement.lang = W[x[1]] ? x[1] : 'en';
+  const add = (tag, text, cls, tap) => {
+    const e = document.createElement(tag);
+    e.textContent = text;
+    if (cls) e.className = cls;
+    if (tap) e.onclick = tap;
+    M.append(e);
+    return e;
+  };
+  let s = '';
+  try {
+    const b = atob(x[2].replace(/-/g, '+').replace(/_/g, '/')),
+      u = Uint8Array.from(b, c => c.charCodeAt(0));
+    s = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  } catch (e) {}
+  if (!/^BEGIN:VCALENDAR\r\n[\s\S]*END:VCALENDAR\r\n$/.test(s)) return add('p', T[5]);
+  history.replaceState(null, '', location.pathname);
+  const name = 'trip-companion.ics',
+    f = new File([s], name, {type: 'text/calendar'}),
+    n = (s.match(/^BEGIN:VEVENT/gm) || []).length;
+  add('p', T[0].replace('{n}', n)).style.cssText = 'font-weight:800;font-size:22px';
+  add('p', T[2]);
+  // inside the app on the home screen a file opened like this leaves an empty page with no way back: only Safari may do it
+  if (navigator.standalone) add('a', T[6], 'b').href = 'x-safari-' + all;
+  else add('button', T[1], '', () => (location.href = URL.createObjectURL(new Blob([s], {type: 'text/calendar'}))));
+  if (navigator.canShare?.({files: [f]})) {
+    add('button', T[3], 's', () => navigator.share({files: [f]}).catch(() => {}));
+    add('p', T[4]);
+  }
+  add('p', T[7]);
+})();
+</script>
+</body>
+</html>
