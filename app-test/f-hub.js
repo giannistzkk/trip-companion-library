@@ -156,6 +156,7 @@
         u = window.TCWeb?.update || window.TCUpdate?.();
       el.innerHTML = `${u?.web ? `<button class="golink upd" type="button" data-act="webupd"><b>${tr('Νέα έκδοση')} ${A.esc(u.v)}</b><span>${tr('Ενημέρωση τώρα: έχει κατέβει ήδη και τα δεδομένα σου μένουν.')}</span></button>` : u ? `<a class="golink upd" href="${u.url}" target="_blank" rel="noopener" data-net><b>${tr('Νέα έκδοση')} ${A.esc(u.v)}</b><span>${tr('Πάτα για λήψη· άνοιξε το αρχείο για να ενημερωθεί η εφαρμογή. Τα δεδομένα σου μένουν.')}</span></a>` : ''}
       ${window.TCWeb?.wantsInstall() ? go('#install', tr('Βάλ’ τη στην οθόνη Αφετηρίας'), tr('Τρία βήματα, δωρεάν, χωρίς App Store.')) : ''}
+      ${window.TCWeb?.droid() ? `<button class="golink" type="button" data-act="instgo" data-net><b>${tr('Έχεις Android; Κατέβασε την εφαρμογή')}</b><span>${tr('Με ειδοποιήσεις και widget.')}</span></button>` : ''}
       <h3 class="cap">${tr('Στο ταξίδι')}</h3>
       ${A.T ? go('#alerts', tr('Ειδοποιήσεις'), window.TCPlat.web ? tr('Μόνο στην εφαρμογή Android. Τι κάνεις εδώ.') : tr('Πριν από κάθε αναχώρηση, ξύπνημα, ώρα να φύγεις, βροχή.'), window.TCPlat.web ? '' : yes(A.S.get('tc.notif', {}).on)) : ''}
       <button class="golink" type="button" data-act="${gps ? 'liveoff' : 'liveon'}" data-set><b>${tr('Ζωντανή μέρα με GPS')}</b><span>${tr('Δείχνει μόνη της το τρένο σου όταν φτάνεις στον σταθμό και το check-in όταν φτάνεις στο κατάλυμα.')}</span><i>${yes(gps)}</i></button>
@@ -168,6 +169,7 @@
       ${A.T ? `<button class="golink" type="button" data-act="tour"><b>${tr('Περιήγηση της εφαρμογής')}</b><span>${tr('Τέσσερις οθόνες με τα βασικά.')}</span></button>` : ''}
       ${go('#status', tr('Κατάσταση υπηρεσιών'), tr('Ποιες δωρεάν υπηρεσίες απαντούν τώρα.'))}
       ${go('#diag', tr('Δοκιμή λειτουργιών'), window.TCPlat.web ? tr('Φωνή, GPS, QR, βίντεο, κοινοποίηση· αρχείο σφαλμάτων.') : tr('Ειδοποίηση, widget, φωνή, GPS, QR, βίντεο· αρχείο σφαλμάτων.'))}
+      <button class="golink" type="button" data-act="shareapp"><b>${tr('Στείλε την εφαρμογή σε φίλο')}</b><span>${tr('Ένα μήνυμα με το link για iPhone και για Android.')}</span></button>
       <button class="golink" type="button" data-act="report"><b>${tr('Κάτι δεν πάει καλά')}</b><span>${tr('Γράψε τι έγινε και στείλ’ το. Βλέπεις πρώτα τι θα σταλεί.')}</span></button>
       ${go('#reports', tr('Οι αναφορές μου'), tr('Όσες έγραψες, και όσες περιμένουν internet.'))}
       <p class="muted">${tr('Ώρες και καθυστερήσεις τρένων')}: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a></p>

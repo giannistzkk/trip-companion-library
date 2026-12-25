@@ -8605,3 +8605,21 @@ table.mini.chr td:first-child {
   font-size: 14px;
   color: var(--mut);
 }
+/* the language, first thing on the first screen */
+.langtop {
+  padding: 12px 16px 0;
+}
+.langtop[hidden] {
+  display: none;
+}
+.langtop .opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 0;
+  border: 1px solid var(--line);
+}
+.langtop .opts button {
+  padding: 0 2px;
+  border: 0;
+  font-size: 13px;
+}

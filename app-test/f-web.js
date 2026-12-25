@@ -18,6 +18,28 @@
   const inApp = () =>
     P.ios && (!/Safari\//.test(navigator.userAgent) || /FBAN|FBAV|Instagram/.test(navigator.userAgent));
   const wantsInstall = () => P.ios && !P.installed && !TCClock.on;
+  // an Android phone that opened the page: the real app is a download away
+  const droid = () => /Android/.test(navigator.userAgent) && !P.installed && !TCClock.on;
+  async function apk() {
+    if (A.S.get('tc.trips', []).length) {
+      const c = await A.choose(
+        tr('Κατέβασε την εφαρμογή'),
+        tr('Όσα έγραψες εδώ δεν περνούν μόνα τους στην εφαρμογή. Κράτα πρώτα αντίγραφο, και εκεί άνοιξε Ρυθμίσεις → Αντίγραφο ασφαλείας.'),
+        [
+          ['bk', tr('Κράτα αντίγραφο')],
+          ['get', tr('Κατέβασε την εφαρμογή')]
+        ]
+      );
+      if (c === 'bk') location.hash = '#backup';
+      if (c !== 'get') return;
+    }
+    const a = document.createElement('a');
+    a.href = window.TCLinks.apk;
+    a.rel = 'noopener';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
 
   // ---------- without internet, and new versions
   // (Chrome may leave the new worker waiting for the old one to finish: it answers from there too)
@@ -149,14 +171,14 @@
   }
   // at hand on every main screen, until it is there or the × is tapped (then after three days)
   const TABS = ['new', 'trips', 'today', 'moves', 'map', 'money', 'tools', 'library'];
-  const bars = (v = A.view) => wantsInstall() && TABS.includes(v) && TCClock.real() > A.S.get('tc.instz', 0);
+  const bars = (v = A.view) => (wantsInstall() || droid()) && TABS.includes(v) && TCClock.real() > A.S.get('tc.instz', 0);
   function bar(v) {
     const on = !!A && bars(v),
       el = A?.$('#instbar');
     if (!el || el.hidden === !on) return;
     el.hidden = !on;
     el.innerHTML = on
-      ? `<button type="button" data-act="instgo"><img src="icons/apple-180.png" alt=""><span><b>${tr('Βάλ’ τη στην οθόνη Αφετηρίας')}</b><small>${tr('Σαν κανονική εφαρμογή, και χωρίς internet.')}</small></span></button><button type="button" class="x" data-act="instlater" aria-label="${tr('Όχι τώρα')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+      ? `<button type="button" data-act="instgo"${droid() ? ' data-net' : ''}><img src="icons/apple-180.png" alt=""><span><b>${droid() ? tr('Έχεις Android; Κατέβασε την εφαρμογή') : tr('Βάλ’ τη στην οθόνη Αφετηρίας')}</b><small>${droid() ? tr('Με ειδοποιήσεις και widget.') : tr('Σαν κανονική εφαρμογή, και χωρίς internet.')}</small></span></button><button type="button" class="x" data-act="instlater" aria-label="${tr('Όχι τώρα')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
       : '';
   }
   function install() {
@@ -205,6 +227,9 @@
       wantsInstall() && !bars('new')
         ? `<a class="golink" href="#install"><b>${tr('Βάλ’ τη πρώτα στην οθόνη Αφετηρίας')}</b><span>${tr('Τρία βήματα. Αλλιώς τα ταξίδια σου μπορεί να σβηστούν.')}</span></a>`
         : '',
+      droid() && !bars('new')
+        ? `<button class="golink" type="button" data-act="instgo" data-net><b>${tr('Έχεις Android; Κατέβασε την εφαρμογή')}</b><span>${tr('Με ειδοποιήσεις και widget.')}</span></button>`
+        : '',
       first
         ? `<button class="golink" type="button" data-act="bkrestore"><b>${tr('Έχω αντίγραφο ασφαλείας')}</b><span>${P.ios ? tr('Από άλλο κινητό ή από το Safari.') : tr('Από άλλο κινητό ή υπολογιστή.')}</span></button>`
         : '',
@@ -223,6 +248,7 @@
       return kept;
     },
     wantsInstall,
+    droid,
     due,
     // one line on the Tools tab
     remind: () =>
@@ -281,6 +307,7 @@
         A.$('#bkask')?.remove();
         return true;
       }
+      if (ds.act === 'instgo' && droid()) return apk(), true;
       if (ds.act === 'instgo') {
         // trips already written here do not go along: the page says so first, with the backup
         if (A.view !== 'install' && (inApp() || A.S.get('tc.trips', []).length)) location.hash = '#install';

@@ -2605,23 +2605,23 @@ MY PLAN:
     const seg = (k, opts, cur) =>
       `<div class="opts" role="group">${opts.map(([v, l]) => `<button type="button" data-pref="${k}:${v}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div>`;
     const row = (label, body) => `<div class="prefrow"><h4>${label}</h4>${body}</div>`;
-    const lang = row(
-      (I18N.ui || LANG) === 'en' ? 'Language' : tr('Γλώσσα · Language'),
-      seg(
-        'lang',
-        [
-          ['el', tr('Ελληνικά')],
-          ['en', 'English'],
-          ['es', 'Español'],
-          ['de', 'Deutsch'],
-          ['it', 'Italiano']
-        ],
-        I18N.ui || LANG
-      )
+    const langs = seg(
+      'lang',
+      [
+        ['el', 'Ελληνικά'], // each one in its own language, so that everyone finds theirs
+        ['en', 'English'],
+        ['es', 'Español'],
+        ['de', 'Deutsch'],
+        ['it', 'Italiano']
+      ],
+      I18N.ui || LANG
     );
+    const lang = row((I18N.ui || LANG) === 'en' ? 'Language' : tr('Γλώσσα · Language'), langs);
     $$('[data-prefs]').forEach(el => {
       el.innerHTML =
-        el.dataset.prefs === 'lang'
+        el.dataset.prefs === 'langtop'
+          ? langs
+          : el.dataset.prefs === 'lang'
           ? lang
           : lang +
             row(
@@ -2947,6 +2947,9 @@ MY PLAN:
     if (XV[v]) XV[v]();
     hook('route', v, prev);
     if (v === 'new') {
+      // the first time the language is asked at the top; later it stays at the end
+      $('#v-new .langtop').hidden = !!trips.length;
+      $('#v-new .prefs').hidden = !trips.length;
       $('#newh').textContent = trips.length ? tr('Νέο ταξίδι') : tr('Καλώς ήρθες');
       $('#newp').textContent = trips.length
         ? tr('Διάλεξε πώς θα το φτιάξεις. Μετά μπορείς να προσθέσεις κι άλλα με οποιονδήποτε τρόπο.')

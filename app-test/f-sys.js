@@ -7,6 +7,11 @@
      share) and writes ✓ / ✗.
    · «New version available» from the latest release of the public library repo (where every APK is also published). */
 // Where the app runs: inside the Android app («native») or in a browser («web»). Everything that only one of them can do asks here.
+// where the app is found, for the one who gets it from a friend and for an Android phone that opened the web page
+window.TCLinks = {
+  web: 'https://tripcompanion-app.github.io/',
+  apk: 'https://github.com/tripcompanion-app/trip-library/releases/latest/download/TripCompanion.apk'
+};
 window.TCPlat = (() => {
   const ua = navigator.userAgent || '';
   const P = {

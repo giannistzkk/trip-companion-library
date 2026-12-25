@@ -55,6 +55,8 @@
       }
       location.href = 'sms:?body=' + encodeURIComponent(text);
     }
+    const appText = () =>
+      `Trip Companion\n${tr('Δωρεάν εφαρμογή για ταξίδια. Δουλεύει και χωρίς internet.')}\n\niPhone: ${window.TCLinks.web}\nAndroid: ${window.TCLinks.apk}`;
     async function shareWhere(btn) {
       const lab = btn.innerHTML;
       btn.disabled = true;
@@ -456,6 +458,10 @@
         );
       },
       click(t, ds) {
+        if (ds.act === 'shareapp') {
+          sendText(appText());
+          return true;
+        }
         if (ds.act === 'sosshare') {
           shareWhere(t);
           return true;

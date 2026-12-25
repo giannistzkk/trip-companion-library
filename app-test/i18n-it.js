@@ -1587,6 +1587,13 @@
   'Σαν κανονική εφαρμογή, και χωρίς internet.': 'Come una normale app, anche senza internet.',
   'Τώρα άνοιξέ τη από το κόκκινο εικονίδιο στην οθόνη Αφετηρίας.': 'Ora aprila dall’icona rossa nella schermata Home.',
   'Την πρώτη φορά με internet, για να κατέβει ολόκληρη.': 'La prima volta con internet, così si scarica tutta.',
+  'Έχεις Android; Κατέβασε την εφαρμογή': 'Hai Android? Scarica l’app',
+  'Με ειδοποιήσεις και widget.': 'Con notifiche e widget.',
+  'Στείλε την εφαρμογή σε φίλο': 'Invia l’app a un amico',
+  'Ένα μήνυμα με το link για iPhone και για Android.': 'Un messaggio con il link per iPhone e per Android.',
+  'Δωρεάν εφαρμογή για ταξίδια. Δουλεύει και χωρίς internet.': 'Un’app di viaggio gratuita. Funziona anche senza internet.',
+  'Κατέβασε την εφαρμογή': 'Scarica l’app',
+  'Όσα έγραψες εδώ δεν περνούν μόνα τους στην εφαρμογή. Κράτα πρώτα αντίγραφο, και εκεί άνοιξε Ρυθμίσεις → Αντίγραφο ασφαλείας.': 'Quello che hai scritto qui non passa da solo nell’app. Fai prima un backup e lì apri Impostazioni → Backup.',
   'Άνοιγμα ρυθμίσεων': 'Apri impostazioni',
   'Δοκιμαστική ειδοποίηση': 'Notifica di prova',
   'Οι ώρες είναι στην ώρα του κινητού σου τώρα· η εφαρμογή λογαριάζει τη διαφορά ώρας της χώρας κάθε μέρας.':
