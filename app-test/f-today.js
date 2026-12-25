@@ -378,6 +378,11 @@
         });
       return h;
     }
+    // «10:59 Milano → Verona, arrival 11:28» as a line of the timetable
+    const found = s => {
+      const m = /^(~?\d{1,2}:\d{2}(?:[–-]\d{1,2}:\d{2})?) (.+)$/.exec(s);
+      return m ? A.leg({t: m[1], a: m[2], f: mark}) : `<b>${A.ar(mark(s))}</b>`;
+    };
     function renderSearch(keepFocus) {
       const el = A.$('#searchbody');
       if (!el || !A.T) return;
@@ -385,7 +390,7 @@
       const list = !q.trim()
         ? `<p class="muted pad">${tr('Γράψε π.χ. «κωδικός», ένα όνομα πόλης, ξενοδοχείου ή τρένου.')}</p>`
         : R.length
-          ? `<ul class="srch">${R.map((x, i) => `<li style="--i:${Math.min(i, 12)}"><button type="button" data-sgo="${A.esc(JSON.stringify(x.go))}"><small>${A.esc(x.kind)}</small><b>${mark(x.t)}</b>${x.sub ? `<span>${mark(x.sub.slice(0, 160))}</span>` : ''}</button></li>`).join('')}</ul>`
+          ? `<ul class="srch">${R.map((x, i) => `<li style="--i:${Math.min(i, 12)}"><button type="button" data-sgo="${A.esc(JSON.stringify(x.go))}"><small>${A.esc(x.kind)}</small>${found(x.t)}${x.sub ? `<span>${mark(x.sub.slice(0, 160))}</span>` : ''}</button></li>`).join('')}</ul>`
           : `<p class="pad">${tr('Δεν βρέθηκε τίποτα.')}</p>`;
       if (!A.$('#sq'))
         el.innerHTML = `<div class="pad"><input type="search" id="sq" placeholder="${tr('Αναζήτηση στο ταξίδι…')}" autocomplete="off" value="${A.esc(q)}"></div><div id="sres"></div>`;
@@ -506,6 +511,7 @@
         const t = tourEl;
         tourEl = null;
         setTimeout(() => t.remove(), 300);
+        setTimeout(() => window.TCStart?.ask(), 500);
       });
       document.body.appendChild(tourEl);
     }

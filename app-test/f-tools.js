@@ -334,6 +334,7 @@
         btn = A.$('#mapoff');
       if (!btn || !A.T || !window.TCMap?.offlineStatus) return;
       if (dl) {
+        roads(null);
         const p = (dl.done / Math.max(1, dl.total)) * 100;
         btn.innerHTML = `<span class="p">${Math.round(p)}%</span><i style="--p:${p.toFixed(1)}%"></i>`;
         if (el)
@@ -351,8 +352,52 @@
       const pc = Math.round((st.have / Math.max(1, st.total)) * 100),
         all = pc >= 99;
       btn.innerHTML = all ? DONE : DOWN;
+      roads(st);
       if (el)
         el.innerHTML = `<p class="st">${all ? `<b>${tr('Αποθηκευμένος')}</b>` : `<b>${pc}%</b> ${tr('του χάρτη είναι στο κινητό')}`}</p><div class="btns">${all ? '' : `<button class="btn pri" type="button" data-act="offdl" data-net>${tr('Κατέβασε')} ~${Math.max(1, Math.round(st.bytesLeft / 1e6))} MB</button>`}${st.have ? `<button class="btn" type="button" data-act="offclear" aria-label="${tr('Σβήσε τον αποθηκευμένο χάρτη')}">${tr('Σβήσε')}</button>` : ''}</div>`;
+    }
+    // the route of the trip on a small-scale map is kept by itself (~6 MB), so that the map opens without internet too
+    let baseT = 0,
+      baseBad = 0;
+    const metered = () => {
+      const c = navigator.connection;
+      return !!(c && (c.saveData || (c.type && !['wifi', 'ethernet', 'unknown', 'other'].includes(c.type))));
+    };
+    function keepBase(ms = 5000) {
+      clearTimeout(baseT);
+      baseT = setTimeout(async () => {
+        const T = A.T,
+          end = T?.days[T.days.length - 1]?.date;
+        if (!T || !end || end < A.today() || TCClock.on || navigator.onLine === false || metered()) return;
+        if (dl || window.TCMap?.downloading || TCClock.real() - baseBad < 6e5) return;
+        try {
+          const s = await TCMap.offlineStatus(T, true);
+          if (s.style && s.have >= s.total) return;
+          const r = await TCMap.download(T, null, {base: true});
+          if (r.fail) baseBad = TCClock.real();
+          if (A.view === 'map') renderOffmap();
+        } catch (e) {
+          baseBad = TCClock.real();
+        }
+      }, ms);
+    }
+    // without internet the map says what it does not have
+    let told = '';
+    function roads(st) {
+      const m = A.$('#mapmsg');
+      if (!m || (!m.hidden && !m.dataset.own)) return;
+      const say =
+        A.view === 'map' &&
+        st &&
+        st.have < st.total * 0.99 &&
+        navigator.onLine === false &&
+        told !== A.curId &&
+        !TCMap.bare;
+      m.hidden = !say;
+      if (!say) return;
+      m.classList.remove('err');
+      m.dataset.own = '1';
+      m.innerHTML = `<p>${tr('Χωρίς internet βλέπεις τη διαδρομή. Οι δρόμοι των πόλεων δεν έχουν κατέβει.')}</p><div class="btns"><button class="btn" type="button" data-act="offlater">${tr('Εντάξει')}</button></div>`;
     }
     async function offDownload(T = A.T) {
       dl = {done: 0, total: 1, bytes: 0};
@@ -385,9 +430,15 @@
     return {
       init(api) {
         A = api;
+        addEventListener('online', () => keepBase());
+        keepBase(9000);
+      },
+      saved() {
+        keepBase();
       },
       route(v) {
         if (v === 'map') renderOffmap();
+        keepBase();
       },
       views: {
         backup: Object.assign(() => renderBackup(), {noTrip: true}),
@@ -407,6 +458,11 @@
       click(t, ds) {
         if (ds.act === 'sosshare') {
           shareWhere(t);
+          return true;
+        }
+        if (ds.act === 'offlater') {
+          told = A.curId;
+          roads(null);
           return true;
         }
         if (ds.act === 'offdl') {

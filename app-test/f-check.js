@@ -893,7 +893,7 @@
       });
     }
     const item = (x, hid) =>
-      `<li class="${x.lvl}"><small>${NAMES()[x.rule]}${x.di != null ? ` · ${A.wd(A.T.days[x.di].date)} ${A.dm(A.T.days[x.di].date)}` : ''}</small><b>${A.esc(plain(x.what))}</b>${x.why ? `<p>${x.lvl === 'skip' ? tr('Δεν μπορώ να το ελέγξω.') + ' ' : ''}${A.esc(plain(x.why))}</p>` : ''}${x.fix ? `<p class="fix">${A.esc(x.fix)}</p>` : ''}<div class="btns">${x.href ? `<a class="btn small" href="${x.href}">${tr('Πήγαινέ με εκεί')}</a>` : x.di != null ? `<button type="button" class="btn small" data-ckgo="${x.di}:${x.ri ?? ''}">${tr('Πήγαινέ με εκεί')}</button>` : ''}<button type="button" class="btn small" data-ckhide="${A.esc(x.id)}">${hid ? tr('Δείξ’ το ξανά') : tr('Το ξέρω, κρύψ’ το')}</button></div></li>`;
+      `<li class="${x.lvl}"><small>${NAMES()[x.rule]}${x.di != null ? ` · ${A.wd(A.T.days[x.di].date)} ${A.dm(A.T.days[x.di].date)}` : ''}</small><b>${A.odText(plain(x.what))}</b>${x.why ? `<p>${x.lvl === 'skip' ? tr('Δεν μπορώ να το ελέγξω.') + ' ' : ''}${A.esc(plain(x.why))}</p>` : ''}${x.fix ? `<p class="fix">${A.esc(x.fix)}</p>` : ''}<div class="btns">${x.href ? `<a class="btn small" href="${x.href}">${tr('Πήγαινέ με εκεί')}</a>` : x.di != null ? `<button type="button" class="btn small" data-ckgo="${x.di}:${x.ri ?? ''}">${tr('Πήγαινέ με εκεί')}</button>` : ''}<button type="button" class="btn small" data-ckhide="${A.esc(x.id)}">${hid ? tr('Δείξ’ το ξανά') : tr('Το ξέρω, κρύψ’ το')}</button></div></li>`;
     function render() {
       const el = A.$('#checkbody');
       if (!el || !A.T) return;

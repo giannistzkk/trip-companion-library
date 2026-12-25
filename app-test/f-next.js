@@ -120,7 +120,7 @@
       const later = L.slice(i + 1, i + (big ? 4 : 1));
       return `<div class="nxt${soon ? ' soon' : ''}">
       <div class="nxh"><small>${label(x.mode, trains)}</small><b class="cd" data-ncd="${x.w}">${dur(x.w - now)}</b></div>
-      <div class="nxm${A.short(x.r.t).length > 6 ? ' long' : ''}"><span class="t">${A.esc(A.short(x.r.t))}</span><div><span class="fr">${A.esc(e.from || plain(x.r.what).slice(0, 60))}</span>${e.to ? `<span class="to">→ ${A.esc(e.to)}</span>` : ''}<small>${dayWord(x)}${approx ? ' · ' + tr('ώρα κατά προσέγγιση') : ''}${pf ? ' · ' + tr('Αποβάθρα') + ' ' + A.esc(pf) : ''}</small>${window.TCTimes?.tag(x.d, x.ri) || ''}</div></div>
+      <div class="nxm${A.short(x.r.t).length > 6 ? ' long' : ''}"><span class="t">${A.esc(A.short(x.r.t))}</span><div>${A.od(e.from || plain(x.r.what).slice(0, 60), e.to)}<small>${dayWord(x)}${approx ? ' · ' + tr('ώρα κατά προσέγγιση') : ''}${pf ? ' · ' + tr('Αποβάθρα') + ' ' + A.esc(pf) : ''}</small>${window.TCTimes?.tag(x.d, x.ri) || ''}</div></div>
       ${big ? `<p class="ans">${ans}</p><div class="nxw">${A.rich(x.r.what)}${x.r.how ? `<p>${A.rich(x.r.how)}</p>` : ''}</div>` : ''}
       <div class="btns">${big ? (url ? `<a class="btn small pri" href="${url}" target="_blank" rel="noopener" data-net>${tr('Πώς πάω στον σταθμό')}</a>` : '') : `<a class="btn small pri" href="#next">${tr('Λεπτομέρειες')}</a>`}<a class="btn small" href="#onboard">${tr('Μέσα στο τρένο')}</a><a class="btn small" href="#planb">${tr('Το έχασα')}</a>${big ? `<a class="btn small" href="#today" data-go="${x.di + 1}">${tr('Όλη η μέρα')} ${x.di + 1}</a>` : ''}</div>
       ${
@@ -128,7 +128,7 @@
           ? `<div class="sec"><h3>${tr('Μετά')}</h3><ul class="nxl">${later
               .map(y => {
                 const f = ends(y);
-                return `<li><span class="t">${A.esc(A.short(y.r.t))}</span><span>${A.esc(f.from && f.to ? f.from + ' → ' + f.to : plain(y.r.what).slice(0, 70))}</span><small>${dayWord(y)}</small></li>`;
+                return `<li class="wide">${A.leg({t: A.short(y.r.t), date: y.d.date, a: f.from && f.to ? f.from : plain(y.r.what).slice(0, 70), b: f.from && f.to})}</li>`;
               })
               .join('')}</ul></div>`
           : ''
@@ -174,7 +174,7 @@
         const {x, trains} = next();
         if (!x || (d.date !== A.today() && A.T.days.some(y => y.date === A.today()))) return '';
         const e = ends(x);
-        return `<a class="nxline" href="#next"><small>${label(x.mode, trains)}</small><span class="t">${A.esc(A.short(x.r.t))}</span><span class="w">${A.esc(e.from && e.to ? e.from + ' → ' + e.to : plain(x.r.what).slice(0, 60))}${x.d.date !== A.today() ? ' · ' + dayWord(x) : ''}</span><b data-ncd="${x.w}">${dur(x.w - TCClock.now())}</b></a>`;
+        return `<a class="nxline" href="#next"><small>${label(x.mode, trains)}</small><span class="t">${A.esc(A.short(x.r.t))}</span><span class="w">${e.from && e.to ? A.od(e.from, e.to) : A.esc(plain(x.r.what).slice(0, 60))}${x.d.date !== A.today() ? `<em>${dayWord(x)}</em>` : ''}</span><b data-ncd="${x.w}">${dur(x.w - TCClock.now())}</b></a>`;
       },
       _test: {list, next, ends, card}
     };

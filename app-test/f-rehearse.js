@@ -221,7 +221,7 @@
       el.innerHTML = `${
         C.on
           ? `<div class="pad"><p>${tr('Η πρόβα τρέχει. Έξοδα, τικ και αλλαγές μένουν στο αντίγραφο και σβήνονται στο τέλος.')}</p></div>`
-          : `<div class="pad"><label class="fl"><span>${tr('Μέρα')}</span><select id="rehday">${A.T.days.map((d, i) => `<option value="${i}" ${i === i0 ? 'selected' : ''}>${i + 1} · ${A.wd(d.date)} ${A.dm(d.date)} · ${A.esc(plain(d.title || d.route))}</option>`).join('')}</select></label>
+          : `<div class="pad"><label class="fl"><span>${tr('Μέρα')}</span><select id="rehday">${A.T.days.map((d, i) => `<option value="${i}" ${i === i0 ? 'selected' : ''} ${A.opt({n: i + 1, date: d.date, a: plain(d.title || d.route)})}>${i + 1} · ${A.wd(d.date)} ${A.dm(d.date)} · ${A.esc(plain(d.title || d.route))}</option>`).join('')}</select></label>
         <label class="fl"><span>${tr('Ώρα έναρξης')}</span><input type="time" id="rehtime" value="${startOf(i0)}"></label>
         <div class="btns"><button type="button" class="btn pri wide" data-reh="start">${tr('Ξεκίνα την πρόβα')}</button></div>
         <p class="muted">${tr('Δουλεύει σε αντίγραφο: το αληθινό ταξίδι και οι ειδοποιήσεις του δεν αλλάζουν. Με το «Επόμενο γεγονός» περνάς όλη τη μέρα σε δύο λεπτά.')}</p></div>`

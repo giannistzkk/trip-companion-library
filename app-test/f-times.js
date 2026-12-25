@@ -59,9 +59,19 @@
       const w = win();
       return !!w && TCClock.real() - w.ts < 12 * 36e5 && date >= w.to;
     };
+    // is the timetable of that day still to come? (an old answer counts only for a day that is far away)
+    const late = date => {
+      const w = win();
+      return !!w && date >= w.to && (beyond(date) || (new Date(date + 'T12:00:00Z') - TCClock.real()) / DAY > 14);
+    };
     async function ask(path) {
       const r = await TCNet.fetch(base() + path);
-      if (r.ok) return r.json();
+      if (r.ok) {
+        // an answer for a day that was not out yet: it is out now
+        const d = /[?&]time=(\d{4}-\d\d-\d\d)/.exec(path)?.[1];
+        if (d && win() && d >= win().to) A.S.del('tc.timeswin');
+        return r.json();
+      }
       const m = /timetable window \[(\d{4}-\d\d-\d\d)[^,]*, *(\d{4}-\d\d-\d\d)/.exec(
         await (r.text ? r.text() : Promise.resolve('')).catch(() => '')
       );
@@ -116,6 +126,12 @@
               by(L[L.length - 2].to) &&
               km(L[L.length - 2].to, B0) <= HERE + 1
             )
+              L = L.slice(0, -1);
+          } else if (all.some(l => l.mode === 'COACH')) {
+            // the same for a coach: its stop is often a few metro stations away from the centre
+            const town = l => l.mode !== 'COACH' && ENDS.test(l.mode);
+            while (L.length > 1 && town(L[0]) && by(A0) && by(L[1].from) && km(L[1].from, A0) <= HERE * 2) L = L.slice(1);
+            while (L.length > 1 && town(L[L.length - 1]) && by(B0) && by(L[L.length - 2].to) && km(L[L.length - 2].to, B0) <= HERE * 2)
               L = L.slice(0, -1);
           }
           if (!L.length) return null;
@@ -541,7 +557,7 @@
           : s.loose
             ? `${tr('Έχεις γράψει')} ${t}. ${tr('Στο δρομολόγιο φεύγει')} <b>${s.dep}</b>.`
             : `${tr('Στο δρομολόγιο δεν βρήκα τρένο στις')} ${t}. ${tr('Το πιο κοντινό φεύγει')} <b>${s.dep}</b>.`;
-      return `<div class="ckq" data-ckk="${A.esc(o.k)}"><small>${A.wd(o.x.d.date)} ${A.dm(o.x.d.date)} · ${A.esc(e.from)} → ${A.esc(e.to)}</small><p>${said}${s.line ? ` <span class="muted">${A.esc(s.line)}${s.arr ? ` · ${tr('άφιξη')} ${s.arr}` : ''}${s.changes ? ` · ${tr('αλλαγή')}: ${A.esc(arr(s.via).join(', '))}` : ''}</span>` : ''} ${tr('Να το αλλάξω;')}</p>${from(s)}<div class="btns"><button type="button" class="btn small pri" data-ckyes="${A.esc(o.k)}">${tr('Άλλαξέ το')}</button><button type="button" class="btn small" data-ckno="${A.esc(o.k)}">${tr('Κράτα το δικό μου')}</button></div></div>`;
+      return `<div class="ckq" data-ckk="${A.esc(o.k)}">${A.leg({t: A.short(o.x.r.t), date: o.x.d.date, a: e.from, b: e.to})}<p>${said}${s.line ? ` <span class="muted">${A.esc(s.line)}${s.arr ? ` · ${tr('άφιξη')} ${s.arr}` : ''}${s.changes ? ` · ${tr('αλλαγή')}: ${A.esc(arr(s.via).join(', '))}` : ''}</span>` : ''} ${tr('Να το αλλάξω;')}</p>${from(s)}<div class="btns"><button type="button" class="btn small pri" data-ckyes="${A.esc(o.k)}">${tr('Άλλαξέ το')}</button><button type="button" class="btn small" data-ckno="${A.esc(o.k)}">${tr('Κράτα το δικό μου')}</button></div></div>`;
     }
     // ---------- the screen of differences: nothing changes before «Save»
     let pick = {}; // key → 'new' | 'keep'
@@ -577,7 +593,7 @@
         bk = booked(o),
         p = pick[o.k],
         tr3 = (l, a, b) => `<tr><th>${l}</th><td>${a || '—'}</td><td>${b || '—'}</td></tr>`;
-      return `<div class="tdf" data-k="${A.esc(o.k)}"><small>${A.wd(o.x.d.date)} ${A.dm(o.x.d.date)}</small><b>${A.esc(e.from)} → ${A.esc(e.to)}</b>
+      return `<div class="tdf" data-k="${A.esc(o.k)}">${A.leg({t: A.short(o.x.r.t), date: o.x.d.date, a: e.from, b: e.to})}
         <table><tr><th></th><th>${tr('Δικό σου')}</th><th>${tr('Δρομολόγιο')}</th></tr>
         ${tr3(tr('Φεύγει'), A.esc(d0), `<b>${s.dep}</b>${dif ? ` <i>${dif > 0 ? '+' : '−'}${Math.abs(dif)}′</i>` : ''}`)}${tr3(tr('Φτάνει'), a0, s.arr)}${tr3(tr('Διάρκεια'), span(n0), span(long(s.dep, s.arr)))}${tr3(tr('Αλλαγές'), '', s.changes ? `${s.changes} (${A.esc(arr(s.via).join(', '))})` : tr('καμία'))}${tr3(tr('Τρένο'), A.esc((plain(o.x.r.what).match(/\b(?:[A-Z]{1,4}\s?\d{1,5}|TGV|AVE|Railjet|Intercity\s?\d*|TER|REX)\b/) || [''])[0]), A.esc(s.line || ''))}</table>
         ${from(s)}
@@ -613,7 +629,7 @@
         const e = N().ends(x),
           [c, t] = words(x),
           s = S[keyOf(x)];
-        return `<li><span class="t">${A.esc(A.short(x.r.t))}</span><div><b>${A.esc(e.from)} → ${A.esc(e.to)}</b><small>${A.wd(x.d.date)} ${A.dm(x.d.date)}${s?.st === 'ok' && s.line ? ' · ' + A.esc(s.line) : ''}</small>${s?.st === 'unpub' ? `<small class="ck no">${tr('Δεν έχουν δημοσιευτεί ακόμα τα δρομολόγια για αυτή την ημερομηνία — έλεγξε ξανά αργότερα.')}</small>${links(x)}` : `<small class="ck ${c}">${A.esc(t)}</small>${s?.st === 'ok' ? from(s) : s?.st === 'none' ? links(x) : ''}${E[keyOf(x)] && s ? `<small class="ck no">${tr('ο έλεγχος απέτυχε')}</small>` : ''}`}</div></li>`;
+        return `<li><span class="lgt"><b>${A.esc(A.short(x.r.t))}</b> <small>${A.wd(x.d.date)} ${A.dm(x.d.date)}</small></span> <div>${A.od(e.from, e.to)}${s?.st === 'ok' && s.line ? `<small>${A.esc(s.line)}</small>` : ''}${s?.st === 'unpub' ? `<small class="ck no">${tr('Δεν έχουν δημοσιευτεί ακόμα τα δρομολόγια για αυτή την ημερομηνία — έλεγξε ξανά αργότερα.')}</small>${links(x)}` : `<small class="ck ${c}">${A.esc(t)}</small>${s?.st === 'ok' ? from(s) : s?.st === 'none' ? links(x) : ''}${E[keyOf(x)] && s ? `<small class="ck no">${tr('ο έλεγχος απέτυχε')}</small>` : ''}`}</div></li>`;
       };
       const yes = Q.filter(o => pick[o.k] === 'new' && !booked(o)).length,
         no = Q.filter(o => pick[o.k] === 'keep').length;
@@ -759,6 +775,13 @@
         return s && s.v === V && s.st === 'ok' ? s : null;
       },
       options,
+      ask,
+      planUrl,
+      nearDay,
+      moment,
+      late,
+      // the last day with a timetable, as far as we know
+      until: () => (win() ? plus(win().to, -1) : ''),
       tag: (d, ri) => {
         try {
           return tag(d, ri);

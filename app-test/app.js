@@ -38,10 +38,29 @@
           return inner;
         })
         .join('');
-    const out = walk(t.content);
+    const out = ar(walk(t.content));
     RC.set(s, out);
     return out;
   }
+  // ---------- «when, from where, to where», written in one way everywhere
+  // the arrow between two names is lighter than the names
+  const ar = h => h.replace(/ → /g, ' <span class="ar">→</span> ');
+  // two stations, one under the other, with the marks of the map: a hollow dot where it starts, a full one where it ends
+  // f: how a name is written (the search marks the letters it found)
+  const od = (a, b, more = '', f = esc) =>
+    a && b
+      ? `<span class="od"><span>${f(a)}</span><i> → </i><span>${f(b)}</span></span>${more}`
+      : `<span class="od one"><span>${f(a || b || '')}</span></span>${more}`;
+  // the same from a ready text: «A → B», «A → B, arrival 11:28»; anything else stays as it is
+  const odText = (s, f = esc) => {
+    const m = /^([^→]{2,60}) → ([^→,]{2,60})(?:, ([^→]{2,60}))?$/.exec(s || '');
+    return m ? od(m[1], m[2], m[3] ? `<small class="odm">${f(m[3])}</small>` : '', f) : ar(f(s || ''));
+  };
+  // a line of a timetable: hour and day on the left, the stations on the right. date: YYYY-MM-DD, n: the number of a day in place of the hour
+  const leg = ({t = '', n = '', date = '', a = '', b = '', more = '', f = esc}) =>
+    `<span class="lgr"><span class="lgt">${t || n ? `<b${n ? ' class="n"' : ''}>${f(String(t || n))}</b> ` : ''}${date ? `<small>${wd(date)} ${dm(date)}</small> ` : ''}</span><span class="lgs">${a && !b ? odText(a, f) : od(a, b, '', f)}${more}</span></span>`;
+  // …and as a choice of a list (f-pick.js draws it)
+  const opt = o => `data-leg="${esc(JSON.stringify(o))}"`;
   // plain text of a value that may carry <b>, <i>, links: asked thousands of times, so plain text returns at once
   const txtC = new Map();
   const txt = s => {
@@ -508,6 +527,7 @@
   }
   function saveTrip() {
     if (!T) return;
+    window.TCChange?.rekey(curId, T); // what is kept by the place of a row follows the row
     S.set('tc.trip.' + curId, T);
     const e = trips.find(x => x.id === curId);
     if (e) {
@@ -1125,7 +1145,7 @@
     $('#tripacts').innerHTML =
       `<div class="btns"><a class="btn pri wide" href="#new">${tr('+ Νέο ταξίδι')}</a></div>` +
       (T
-        ? `<h3 class="cap">${esc(T.title)}</h3>${go('#edit', tr('Επεξεργασία'), tr('Μέρες, πρόγραμμα, καταλύματα, εισιτήρια, budget.'))}${go('#ai-add', tr('Πρόσθεσε με AI'), tr('Γράψε τι θέλεις να μπει ή να αλλάξει.'))}${go('#import', tr('Πρόσθεσε από αρχείο'), tr('PDF, Word ή αρχείο ταξιδιού.'))}${go('#export', tr('Μοίρασέ το'), tr('PDF, αρχείο ή κείμενο για φίλους, χωρίς τα έξοδά σου.'))}<button class="golink" type="button" data-act="delete"><b>${tr('Διαγραφή')}</b><span>${tr('Μαζί με τα έξοδα και τις λίστες του.')}</span></button>`
+        ? `<h3 class="cap">${esc(T.title)}</h3>${go('#edit', tr('Επεξεργασία'), tr('Μέρες, πρόγραμμα, καταλύματα, εισιτήρια, budget.'))}${go('#ai-add', tr('Πρόσθεσε ή άλλαξε με AI'), tr('Γράψε τι θέλεις να μπει ή να αλλάξει.'))}${go('#import', tr('Πρόσθεσε από αρχείο'), tr('PDF, Word ή αρχείο ταξιδιού.'))}${go('#export', tr('Μοίρασέ το'), tr('PDF, αρχείο ή κείμενο για φίλους, χωρίς τα έξοδά σου.'))}<button class="golink" type="button" data-act="delete"><b>${tr('Διαγραφή')}</b><span>${tr('Μαζί με τα έξοδα και τις λίστες του.')}</span></button>`
         : '');
   }
 
@@ -1577,8 +1597,8 @@ MY PLAN:
       : '';
     const key = gkey();
     $('#aikeystep').hidden = !!key;
-    $('#aikeystep').open = !key && !!add; // changing an open trip still needs a key
-    $('#aigen').disabled = !key && !!add;
+    $('#aigen').textContent = add && T ? tr('Δες τι θα αλλάξει') : tr('Φτιάξε το ταξίδι');
+    addDraw();
     fitAll();
   }
   const gkey = () => !!window.TCAI?.hasKey(); // any AI key
@@ -1733,6 +1753,46 @@ MY PLAN:
       );
     });
   }
+  // «Change with AI» (#ai-add): the same words, the same box and the same undo as in the assistant (f-say.js)
+  const addMsg = () => S.get('tc.chgadd.' + curId, null);
+  function addDraw() {
+    const el = $('#aichg');
+    if (!el || !T || !window.TCSay) return;
+    TCSay.hold('add', {get: addMsg, set: (i, m) => S.set('tc.chgadd.' + curId, m), draw: addDraw, work: addWork});
+    const m = location.hash === '#ai-add' ? addMsg() : null;
+    el.innerHTML = m ? `<p>${esc(m.text)}</p>${TCSay.box('add', 0, m.chg)}` : '';
+  }
+  async function addWork(fn) {
+    const b = $('#aigen'),
+      st = $('#aistat');
+    aiBusy = true;
+    b.disabled = true;
+    $('#aichg').innerHTML = '';
+    const stop = aiWriting(st, tr('Ετοιμάζω την αλλαγή'));
+    try {
+      return await TCSay.work(fn, (t, v) => stop.phase?.(v, t), '#ai-add');
+    } finally {
+      stop();
+      aiBusy = false;
+      b.disabled = false;
+    }
+  }
+  async function addGenerate(wish) {
+    const id = curId;
+    $('#aitext-res').innerHTML = '';
+    let m;
+    try {
+      m = await addWork(on => TCSay.answer(wish || tr('Βάλε στο ταξίδι ό,τι χρειάζεται από το κείμενο.'), {extra: aiPlan?.text || '', on}));
+      if (m.off) m = {text: tr('Γράψε μια αλλαγή για αυτό το ταξίδι.')};
+    } catch (e) {
+      m = {text: `${e.message || e} ${tr('Δεν άλλαξε τίποτα.')}`};
+    }
+    if (curId !== id) return;
+    S.set('tc.chgadd.' + id, m);
+    addDraw();
+    if (location.hash !== '#ai-add') toast(tr('Η πρόταση είναι έτοιμη: άνοιξε το «Πρόσθεσε ή άλλαξε με AI».'));
+    else $('#aichg').scrollIntoView?.({block: 'start', behavior: reduced() ? 'auto' : 'smooth'});
+  }
   let aiBusy = false;
   async function aiGenerate() {
     if (aiBusy) return;
@@ -1745,7 +1805,8 @@ MY PLAN:
     const b = $('#aigen'),
       st = $('#aistat');
     // without a key: the free AI reads the words, and the step-by-step trip opens with them filled in
-    if (!gkey() && location.hash !== '#ai-add') {
+    if (location.hash === '#ai-add') return addGenerate(wish);
+    if (!gkey()) {
       if (!(await TCAI.allow())) {
         document.querySelector('#aitext-res').innerHTML =
           `<div class="note">${tr('Χωρίς AI μπορώ να φτιάξω ένα πρόχειρο από όσα έγραψες, ή φτιάξ’ το βήμα βήμα.')}</div><div class="btns"><button class="btn pri" type="button" data-act="aidraft">${tr('Πρόχειρο χωρίς AI')}</button><a class="btn" href="#wizard">${tr('Βήμα βήμα')}</a></div>`;
@@ -1777,20 +1838,8 @@ MY PLAN:
     aiBusy = true;
     b.disabled = true;
     $('#aitext-res').innerHTML = '';
-    const stopAnim = aiWriting(st),
-      add = location.hash === '#ai-add';
+    const stopAnim = aiWriting(st);
     try {
-      if (add) {
-        const out = await gemini(aiPrompt(true) + (wish ? wish + '\n' : ''), {
-          stream: true,
-          onProgress: n => stopAnim.progress?.(n),
-          onModel: m => stopAnim.model?.(m),
-          onRetry: () => stopAnim.model?.(tr('δοκιμάζω ξανά'))
-        });
-        $('#aitext').value = out;
-        stopAnim();
-        checkImport('aitext');
-      } else {
         // a whole trip is written in stages (f-tripgen.js); it goes on while other screens are open
         const r = await TCNet.run(
           tr('Το AI γράφει το ταξίδι'),
@@ -1813,7 +1862,6 @@ MY PLAN:
             `<div class="note err">${r.missing.length ? `${r.missing.length} ${r.missing.length === 1 ? tr('μέρα έμεινε σύντομη') : tr('μέρες έμειναν σύντομες')}: ${r.missing.map(dm).join(', ')}.` : tr('Οι λίστες και οι συμβουλές δεν γράφτηκαν.')} ${tr('Το AI έχει φόρτο· συνέχισε από εκεί που σταμάτησε.')}<div class="btns"><button class="btn small" type="button" data-act="aigen">${tr('Συμπλήρωσε ό,τι λείπει')}</button></div></div>`
           );
         if (prev !== 'ai') toast(tr('Το ταξίδι είναι έτοιμο: άνοιξε το «Με AI».'));
-      }
     } catch (e) {
       stopAnim();
       // never a dead end: again, a second key, or a draft without AI from the same words
@@ -1822,7 +1870,7 @@ MY PLAN:
     } finally {
       stopAnim();
       aiBusy = false;
-      b.disabled = !gkey() && location.hash === '#ai-add';
+      b.disabled = false;
     }
   }
 
@@ -2085,13 +2133,12 @@ MY PLAN:
     );
   }
   const box = (key, title, body) =>
-    `<details data-o="${key}" ${OPEN.has(key) ? 'open' : ''}><summary>${esc(title)}</summary><div>${OPEN.has(key) ? body() : ''}</div></details>`;
+    `<details data-o="${key}" ${OPEN.has(key) ? 'open' : ''}><summary>${typeof title === 'string' ? esc(title) : title.html}</summary><div>${OPEN.has(key) ? body() : ''}</div></details>`;
   const sub = t => `<div class="sub">${esc(t)}</div>`;
   function renderEditor() {
     if (!T) return;
     const st = $('#main').scrollTop;
-    const dayLabel = (d, i) =>
-      `${i + 1} · ${d.date ? wd(d.date) + ' ' + dm(d.date) : ''}${d.title || d.route ? ' · ' + txt(d.title || d.route) : ''}`;
+    const dayLabel = (d, i) => ({html: leg({n: i + 1, date: d.date || '', a: txt(d.title || d.route || '')})});
     let h = `<div class="hero"><h2>${tr('Επεξεργασία')}</h2><p>${tr('Οι αλλαγές σώζονται αμέσως. Άφησε κενό ό,τι δεν χρειάζεσαι.')}</p></div>`;
     h += box(
       'basics',
@@ -2326,18 +2373,21 @@ MY PLAN:
     m.hidden = !html;
     m.innerHTML = html || '';
     m.classList.toggle('err', !!err);
+    delete m.dataset.own;
   }
   function renderMap() {
     if (!TCMap.order(T, mapDay).some(l => l.key === legKey)) legKey = null;
     legBar();
     const L = TCMap.legs(T),
-      missing = L.filter(l => l.missing || !l.r.geom).length;
+      missing = L.filter(l => l.missing || !l.r.geom).length,
+      rough = L.filter(l => !l.missing && !l.local && l.r.geom && l.r.approx).length,
+      again = L.filter(l => l.r.approx && lineDue(l.r));
     if (mapDay != null && mapDay >= T.days.length) mapDay = null;
     const per = i => L.filter(l => l.di === i).length;
     const d = mapDay != null ? T.days[mapDay] : null;
     $('#mapk').textContent = d ? pad(mapDay + 1) : '∑';
     $('#mapv').innerHTML = d
-      ? `<small>${wd(d.date)} ${dm(d.date)} · ${per(mapDay)} ${tr('μετακινήσεις')}</small>${esc(txt(d.title || d.route))}`
+      ? `<small>${wd(d.date)} ${dm(d.date)} · ${per(mapDay)} ${tr('μετακινήσεις')}</small>${ar(esc(txt(d.title || d.route)))}`
       : `<small>${T.days.length} ${tr('μέρες')} · ${L.length} ${tr('μετακινήσεις')}</small>${tr('Όλο το ταξίδι')}`;
     $('[data-mapstep="-1"]').disabled = mapDay == null;
     $('[data-mapstep="1"]').disabled = mapDay === T.days.length - 1;
@@ -2351,11 +2401,12 @@ MY PLAN:
         .join('');
     // the lines are looked for by themselves, once for the same journeys; the button is only for what was not found
     const sig =
-        curId + L.filter(l => l.missing || !l.r.geom).map(l => `|${l.di}.${l.ri}.${l.r.from?.name}>${l.r.to?.name}`),
+        curId +
+        L.filter(l => l.missing || !l.r.geom).map(l => `|${l.di}.${l.ri}.${l.r.from?.name}>${l.r.to?.name}`),
       net = navigator.onLine !== false,
-      auto = missing && net && !mapBusy && mapTried !== sig;
-    $('#mapcalc').hidden = !missing || auto || mapBusy || !net;
-    $('#mapcalc').textContent = `${tr('Δοκίμασε ξανά')} (${missing})`;
+      auto = net && !mapBusy && ((missing && mapTried !== sig) || again.length > 0);
+    $('#mapcalc').hidden = !(missing + rough) || auto || mapBusy || !net;
+    $('#mapcalc').textContent = `${tr('Δοκίμασε ξανά')} (${missing + rough})`;
     if (!L.length)
       mapMsg(
         tr(
@@ -2370,15 +2421,17 @@ MY PLAN:
             ? `${missing} ${tr('μετακινήσεις δεν βρέθηκαν στον χάρτη. Δες αν είναι σωστά το «Από» και το «Προς».')}`
             : `${missing} ${tr('μετακινήσεις δεν έχουν ακόμα γραμμή. Θα μπουν μόνες τους όταν έχεις internet.')}`
       );
+    else if (rough)
+      mapMsg(
+        auto || mapBusy
+          ? tr('Υπολογίζω διαδρομές…')
+          : tr('Κατά προσέγγιση, με γκρι τελείες: {n}. Δεν βρέθηκε ακόμα η πραγματική γραμμή· δοκιμάζω ξανά μόνη μου αργότερα.').replace('{n}', rough)
+      );
     else mapMsg('');
     if (auto)
       setTimeout(() => {
         if (prev === 'map') calcRoutes(sig);
       }, 0);
-    if (navigator.onLine === false && !window.maplibregl) {
-      mapMsg(tr('Ο χάρτης θέλει internet για να φορτώσει. Όλα τα άλλα δουλεύουν κανονικά.'), true);
-      return;
-    }
     TCMap.show($('#mapel'), T, {
       day: mapDay,
       onLeg: k => {
@@ -2392,7 +2445,16 @@ MY PLAN:
             : tr('Δεν βρέθηκε η θέση σου. Δοκίμασε σε ανοιχτό χώρο.')
         )
     })
-      .then(() => legKey && TCMap.focus(legKey))
+      .then(() => {
+        if (TCMap.bare)
+          mapMsg(
+            tr(
+              'Ο χάρτης δεν έχει κρατηθεί ακόμα στο κινητό. Βλέπεις τις διαδρομές σου σε απλό φόντο· ο υπόλοιπος έρχεται μόλις έχεις internet.'
+            )
+          );
+        if (legKey) TCMap.focus(legKey);
+        window.TCNear?.dots?.();
+      })
       .catch(e =>
         mapMsg(
           tr('Ο χάρτης δεν φόρτωσε: ') + esc(e?.message || tr('σφάλμα δικτύου')) + tr('. Δοκίμασε ξανά με σύνδεση.'),
@@ -2410,7 +2472,7 @@ MY PLAN:
     if (!L.length) return;
     const l = L[i];
     $('#legnow').innerHTML = l
-      ? `<small><i>${l.n}</i>${[mapDay == null ? `${tr('Μέρα')} ${l.di + 1}` : '', esc(txt(l.r.t)), esc(MODE_NAME[l.r.mode] || ''), l.r.approx ? tr('κατά προσέγγιση') : ''].filter(Boolean).join(' · ')}</small><b>${name(l.r.from)} → ${name(l.r.to)}</b>`
+      ? `<small><i>${l.n}</i>${[mapDay == null ? `${tr('Μέρα')} ${l.di + 1}` : '', esc(txt(l.r.t)), esc(MODE_NAME[l.r.mode] || ''), l.r.approx ? tr('κατά προσέγγιση') : ''].filter(Boolean).join(' · ')}</small><b>${ar(`${name(l.r.from)} → ${name(l.r.to)}`)}</b>`
       : `<small>${L.length === 1 ? tr('Μία διαδρομή') : `${L.length} ${tr('διαδρομές με τη σειρά')}`}</small><b>${tr('Πάτα › για να τις δεις μία μία')}</b>`;
     $('[data-legstep="-1"]').disabled = i < 0;
     $('[data-legstep="1"]').disabled = i === L.length - 1;
@@ -2423,7 +2485,7 @@ MY PLAN:
     legBar();
   }
   function mapKey() {
-    const has = new Set(TCMap.legs(T).map(l => l.r.mode)),
+    const has = new Set(TCMap.legs(T).flatMap(l => [l.r.mode, l.r.approx ? 'approx' : ''])),
       row = (cls, l) => `<li><i class="lg ${cls}"></i><span>${l}</span></li>`;
     sheet(
       tr('Τι σημαίνουν οι γραμμές'),
@@ -2432,15 +2494,29 @@ MY PLAN:
         ['bus', tr('Λεωφορείο')],
         ['metro', tr('Μετρό · τραμ'), 'tram'],
         ['walk', tr('Με τα πόδια')],
-        ['flight', tr('Πτήση')]
+        ['flight', tr('Πτήση')],
+        ['ferry', tr('Πλοίο')],
+        ['approx', tr('Κατά προσέγγιση: δεν βρέθηκε ακόμα η πραγματική γραμμή')]
       ]
         .filter(([m, , x]) => has.has(m) || has.has(x))
         .map(([m, l]) => row(m, l))
         .join(
           ''
-        )}</ul><p>${tr('Με τα βελάκια ‹ › κάτω από τον χάρτη βλέπεις τις διαδρομές μία μία.')}</p><p class="muted">© OpenStreetMap · OpenFreeMap · OpenRailRouting · OSRM</p>`
+        )}${$('#mappoi').hidden ? '' : `<li><i class="lg dot"></i><span>${tr('Κουκίδες: αξιοθέατα, φαγητό, καφέ και μαγαζιά κοντά στη διαδρομή. Πάτα μία για το όνομα.')}</span></li>`}</ul><p>${tr('Με τα βελάκια ‹ › κάτω από τον χάρτη βλέπεις τις διαδρομές μία μία.')}</p><p class="muted">© OpenStreetMap · OpenFreeMap · OpenRailRouting · OSRM</p>`
     );
   }
+  // a line that is only approximate is looked for again by itself: soon when a service did not answer (10′, 40′, 3 h… a day at most),
+  // every week when there was simply no way (tc.lines.<id>: {journey: [times, when]})
+  const lineKey = r => [r.mode, r.from?.name, r.to?.name].join('|'),
+    lineDue = (r, id = curId) => TCClock.real() >= (S.get('tc.lines.' + id, {})[lineKey(r)]?.[1] || 0);
+  const lineTried = id => (r, busy) => {
+    const L = S.get('tc.lines.' + id, {}),
+      k = lineKey(r),
+      n = (L[k]?.[0] || 0) + 1;
+    if (busy == null) delete L[k];
+    else L[k] = [n, TCClock.real() + (busy ? Math.min(864e5, 6e5 * 4 ** (n - 1)) : 7 * 864e5)];
+    S.set('tc.lines.' + id, L);
+  };
   let mapTried = ''; // the journeys without a line that were already looked for
   addEventListener('online', () => prev === 'map' && T && renderMap());
   async function calcRoutes(auto) {
@@ -2467,7 +2543,7 @@ MY PLAN:
             p(d / Math.max(1, n), `${d}/${n}`);
             b.textContent = `${d}/${n}`;
             mapMsg(`${tr('Υπολογίζω διαδρομές…')} ${d} ${tr('από')} ${n}`);
-          }),
+          }, {again: r => !auto || lineDue(r, id), tried: lineTried(id)}),
         {retry: () => calcRoutes(), thin: !!auto}
       );
       if (mine()) saveTrip();
@@ -2653,11 +2729,11 @@ MY PLAN:
   }
   window.TCBack = back; // the phone's back gesture / button (MainActivity)
   // a small question at the bottom of the screen; answers with the value of the button, or null
-  function choose(title, text, opts) {
+  function choose(title, text, opts, small = '') {
     return new Promise(res => {
       const el = document.createElement('div');
       el.className = 'psheet choose';
-      el.innerHTML = `<div class="pback" data-c=""></div><div class="pbox" role="dialog" aria-label="${esc(title)}"><div class="phead"><b>${esc(title)}</b><button type="button" class="px" data-c="" data-pclose aria-label="${tr('Κλείσιμο')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pad">${text ? `<p>${esc(text)}</p>` : ''}${opts.map(([v, l], i) => `<button type="button" class="btn wide${i ? '' : ' pri'}" data-c="${v}">${esc(l)}</button>`).join('')}</div></div>`;
+      el.innerHTML = `<div class="pback" data-c=""></div><div class="pbox" role="dialog" aria-label="${esc(title)}"><div class="phead"><b>${esc(title)}</b><button type="button" class="px" data-c="" data-pclose aria-label="${tr('Κλείσιμο')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pad">${small ? `<p class="muted">${esc(small)}</p>` : ''}${text ? `<p>${esc(text)}</p>` : ''}${opts.map(([v, l], i) => `<button type="button" class="btn wide${i ? '' : ' pri'}" data-c="${v}">${esc(l)}</button>`).join('')}</div></div>`;
       el.onclick = e => {
         const c = e.target.closest('[data-c]');
         if (!c) return;
@@ -3472,6 +3548,9 @@ MY PLAN:
 
   // ================= boot
   const API = {
+    get mapBusy() {
+      return mapBusy;
+    },
     listen: p => listen(p),
     hasSpeech: () => hasSpeech(),
     get T() {
@@ -3496,6 +3575,14 @@ MY PLAN:
       exp = v;
       S.set('tc.exp.' + curId, exp);
     },
+    // expenses and ticks were written by another part of the app
+    reload() {
+      exp = S.get('tc.exp.' + curId, []);
+      checks = S.get('tc.chk.' + curId, {});
+      CUR = T.currency;
+      sel = Math.min(sel, Math.max(1, T.days.length));
+    },
+    lines: () => navigator.onLine !== false && calcRoutes(true),
     get CUR() {
       return CUR;
     },
@@ -3508,6 +3595,11 @@ MY PLAN:
     $,
     $$,
     esc,
+    ar,
+    od,
+    odText,
+    leg,
+    opt,
     rich,
     txt,
     pad,

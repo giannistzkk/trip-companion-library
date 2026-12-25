@@ -226,7 +226,7 @@
         pub = /train|bus|ferry/.test(g.mode);
       const row = (x, i) =>
         `<button type="button" class="wzopt" data-wzopt="${A.esc(l.k)}|${i}" aria-pressed="${t.replace('~', '') === x.dep && g.arr === x.arr}"><b>${x.est ? '~' : ''}${x.dep}</b><span>→ ${x.arr}</span><small>${A.esc(x.line)}${x.changes ? ` · ${x.changes} ${x.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')}` : ''}</small></button>`;
-      return `<div class="wzl"><b>${A.esc(l.a.name)} → ${A.esc(l.b.name)}</b><small>${A.wd(l.date)} ${A.dm(l.date)}</small></div>
+      return `<div class="wzl"><b>${A.od(l.a.name, l.b.name)}</b><small>${A.wd(l.date)} ${A.dm(l.date)}</small></div>
       <div class="opts">${MODES()
         .map(
           ([m, n]) =>
@@ -453,6 +453,26 @@
     }
 
     // ---------- the trip
+    // the row of a journey a → b. pick: the train that was chosen ({arr, line, via, est…}), or null when its hour is not known
+    function legRow(a, b, mode, t, pick) {
+      const pt = (p, s) => ({name: s?.name || p.name, lat: s?.lat ?? p.lat ?? null, lon: s?.lon ?? p.lon ?? null});
+      return {
+        t,
+        what: `<b>${A.esc([pick?.est ? '' : pick?.line, a.name + ' → ' + b.name].filter(Boolean).join(' '))}</b>${pick ? `, ${tr('άφιξη')} ${pick.est ? tr('περίπου') + ' ' : ''}${pick.arr}` : ''}`,
+        how: [
+          pick?.changes
+            ? `${pick.changes} ${pick.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')}: ${A.esc((pick.via || []).join(', '))}.`
+            : '',
+          pick?.est ? TCTimes.estimate(pick) : ''
+        ]
+          .filter(Boolean)
+          .join(' '),
+        mode,
+        move: true,
+        from: pt(a, pick?.fromP),
+        to: pt(b, pick?.endP)
+      };
+    }
     function build(d) {
       const keep = D;
       D = d;
@@ -504,25 +524,8 @@
             g = legOf(l),
             t = time(l);
           if (!y) return;
-          const pt = (p, s) => ({name: s?.name || p.name, lat: s?.lat ?? p.lat ?? null, lon: s?.lon ?? p.lon ?? null});
-          const pick = t && g.arr ? g : null;
           y.title = `${l.a.name} → ${l.b.name}`;
-          y.rows.unshift({
-            t,
-            what: `<b>${A.esc([pick?.est ? '' : pick?.line, l.a.name + ' → ' + l.b.name].filter(Boolean).join(' '))}</b>${pick ? `, ${tr('άφιξη')} ${pick.est ? tr('περίπου') + ' ' : ''}${pick.arr}` : ''}`,
-            how: [
-              pick?.changes
-                ? `${pick.changes} ${pick.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')}: ${A.esc((pick.via || []).join(', '))}.`
-                : '',
-              pick?.est ? TCTimes.estimate(pick) : ''
-            ]
-              .filter(Boolean)
-              .join(' '),
-            mode: g.mode,
-            move: true,
-            from: pt(l.a, pick?.fromP),
-            to: pt(l.b, pick?.endP)
-          });
+          y.rows.unshift(legRow(l.a, l.b, g.mode, t, t && g.arr ? g : null));
           if (g.mode === 'train') passDays.add(y);
         });
         days.forEach(y => {
@@ -699,6 +702,8 @@
         A = api;
         // a draft written elsewhere (one sentence on «With AI»): it opens here, to be looked at and finished
         window.TCWizard = {
+          legRow,
+          search,
           async open(d) {
             const old = A.S.get('tc.wiz', null);
             if (

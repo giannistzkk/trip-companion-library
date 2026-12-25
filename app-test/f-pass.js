@@ -237,7 +237,7 @@
         W = R.items.filter(x => x.lvl === 'warn'),
         I = R.items.filter(x => x.lvl !== 'warn');
       const li = x =>
-        `<li class="${x.lvl}">${x.di != null ? `<a href="#today" data-go="${x.di + 1}"><span class="t">${A.dm(A.T.days[x.di].date)}${x.t ? ' · ' + A.esc(x.t) : ''}</span>${x.what ? `<b>${A.esc(x.what)}</b>` : ''}</a>` : ''}<p>${A.esc(x.msg)}</p>${x.fix && x.di != null ? `<div class="btns"><button class="btn small" type="button" data-pfix="${x.fix}:${x.di}:${x.ri ?? ''}:${A.esc(x.brand)}:${A.esc(x.fee)}">${FIXL()[x.fix]}</button></div>` : ''}</li>`;
+        `<li class="${x.lvl}">${x.di != null ? `<a href="#today" data-go="${x.di + 1}">${A.leg({t: x.t || '', date: A.T.days[x.di].date, a: x.what || ''})}</a>` : ''}<p>${A.esc(x.msg)}</p>${x.fix && x.di != null ? `<div class="btns"><button class="btn small" type="button" data-pfix="${x.fix}:${x.di}:${x.ri ?? ''}:${A.esc(x.brand)}:${A.esc(x.fee)}">${FIXL()[x.fix]}</button></div>` : ''}</li>`;
       el.innerHTML = !R.pass
         ? `<div class="pad"><p class="muted">${tr('Το ταξίδι δεν έχει πάσο. Βάλε το πάσο σου (όνομα, μέρες ταξιδιού) στην Επεξεργασία και ο έλεγχος θα δείξει τι χρειάζεται κράτηση και πόσες μέρες χρησιμοποιείς.')}</p></div>`
         : `

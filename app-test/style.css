@@ -1633,7 +1633,7 @@ main:has(#v-map.on) {
 .mapwrap {
   position: relative;
   flex: 1;
-  min-height: 280px;
+  min-height: 220px;
 }
 #mapel {
   position: absolute;
@@ -1676,6 +1676,9 @@ main:has(#v-map.on) {
 .lg.walk {
   border-top: 2px solid var(--red);
   opacity: 0.45;
+}
+.lg.approx {
+  border-top: 2px dotted var(--mut);
 }
 .lg.flight {
   border-top: 1.5px dashed var(--red);
@@ -2545,7 +2548,7 @@ form.add .xrow select {
   border-bottom: 1px solid var(--line);
   animation: rise 0.22s var(--ease);
 }
-.chat li small {
+.chat > li > small {
   display: block;
   font-size: calc(11px + var(--capfs));
   font-weight: 700;
@@ -2557,7 +2560,7 @@ form.add .xrow select {
 .chat li.user div {
   font-weight: 700;
 }
-.chat li.model div {
+.chat li.model > div {
   font-size: 15.5px;
   line-height: 1.5;
 }
@@ -4769,7 +4772,7 @@ html[data-hc] .btn {
   border-bottom: 1px solid var(--line);
   padding: 10px 0;
 }
-.srch small {
+.srch button > small {
   display: block;
   font-size: calc(11px + var(--capfs));
   font-weight: 700;
@@ -4777,11 +4780,11 @@ html[data-hc] .btn {
   text-transform: var(--caps);
   color: var(--mut);
 }
-.srch b {
+.srch button > b {
   display: block;
   font-size: 16px;
 }
-.srch span {
+.srch button > span:not(.lgr) {
   display: block;
   color: var(--mut);
   font-size: 14px;
@@ -5036,21 +5039,6 @@ button.tool {
 .offcty span {
   color: var(--mut);
   font-variant-numeric: tabular-nums;
-}
-.maplibregl-ctrl-group .poi-btn svg {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.8;
-  display: block;
-  margin: auto;
-}
-.maplibregl-ctrl-group .poi-btn[aria-pressed='false'] {
-  opacity: 0.45;
-}
-[data-theme='dark'] .maplibregl-ctrl-group .poi-btn {
-  color: #f0f0f0;
 }
 #memobody .xl {
   font-size: calc(12px + var(--capfs));
@@ -6105,6 +6093,7 @@ body.kb #tabs {
 .cklist li {
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr);
+  gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -6129,6 +6118,8 @@ body.kb #tabs {
 }
 .toast button {
   margin-left: auto;
+  flex: none;
+  white-space: nowrap;
   padding: 8px 0 8px 12px;
   border: 0;
   background: none;
@@ -8053,4 +8044,361 @@ html.ios .vq textarea {
 }
 .call .btn {
   margin-top: 8px;
+}
+
+/* the dots of sights, food, coffee… on the map: shown or hidden, in words */
+.mappoi {
+  position: absolute;
+  left: 10px;
+  bottom: 30px;
+  z-index: 2;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mappoi:active {
+  background: var(--soft);
+}
+.mappoi[hidden] {
+  display: none;
+}
+.mapmsg p {
+  margin: 0;
+}
+.mapmsg .btns {
+  margin-top: 8px;
+}
+.legl .lg.dot {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* a change of the trip, before → after (f-say.js), in the assistant and in «Change with AI» */
+#aichg {
+  margin-top: 12px;
+}
+.chg h4 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+.chg .btns {
+  margin-top: 12px;
+}
+.chg s {
+  color: var(--mut);
+}
+.chm {
+  margin: 6px 0 10px;
+}
+.chm div {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.chm dt {
+  font-size: 13px;
+  color: var(--mut);
+}
+.chm dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+.chm dd s,
+.chm dd b {
+  display: block;
+}
+.chg .chd {
+  border-bottom: 1px solid var(--line);
+}
+.chg .chd summary {
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: 15px;
+}
+.chd summary small {
+  display: block;
+  font-size: 13px;
+  color: var(--mut);
+}
+.chd summary em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.chr td {
+  vertical-align: top;
+}
+table.mini.chr td:first-child {
+  width: 1.4em;
+  padding-right: 4px;
+}
+.chr i {
+  font-style: normal;
+  font-weight: 700;
+}
+.chr .out td {
+  color: var(--mut);
+}
+.chr .out td:last-child {
+  text-decoration: line-through;
+}
+.chn {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.chn li {
+  display: block;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.chn small {
+  display: block;
+  color: var(--mut);
+}
+.chday {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.chday span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.chday small {
+  display: block;
+  font-weight: 400;
+  color: var(--mut);
+}
+.chday .btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.chs button,
+.chq button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px;
+  margin: 0 0 -1px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+.chs button {
+  display: flex;
+  gap: 10px;
+}
+.chs button b {
+  flex: 0 0 3em;
+  font-variant-numeric: tabular-nums;
+}
+.chs button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.chq button b,
+.chq button small {
+  display: block;
+}
+.chq button small {
+  margin-top: 2px;
+  color: var(--mut);
+}
+
+/* «when, from where, to where»: one look everywhere (od, leg in app.js) */
+.ar {
+  color: var(--mut);
+  font-weight: 400;
+}
+.od {
+  display: block;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.od > span {
+  display: block;
+  position: relative;
+  padding-left: 18px;
+}
+.od > span + i + span {
+  margin-top: 5px;
+}
+.od > i {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.od > span::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(0.65em - 4.5px);
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.od > span:last-child::before {
+  background: currentColor;
+}
+.od > span:first-child:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: calc(0.65em + 6px);
+  bottom: calc(-0.65em - 5px + 6px);
+  width: 2px;
+  background: var(--mut);
+}
+.od.one > span {
+  padding-left: 0;
+}
+.od.one > span::before {
+  content: none;
+}
+.odm {
+  display: block;
+  font-weight: 400;
+}
+.lgr {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  text-align: left;
+}
+.lgt,
+.cklist .lgt {
+  display: block;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.lgt b {
+  display: block;
+  font-weight: 800;
+}
+.lgt small,
+.lgs > small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.lgs {
+  min-width: 0;
+}
+.legbox {
+  margin: 12px 0 14px;
+}
+/* as a choice: the field and its list */
+.pick.two {
+  padding: 10px 2px;
+  width: 100%;
+}
+.pick.two > span {
+  flex: 1;
+  min-width: 0;
+}
+.pick.two span,
+.plist .two span {
+  white-space: normal;
+}
+.pick.two .od > span,
+.plist .two .od > span {
+  overflow: visible;
+}
+.plist .two button {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.plist .two button > span {
+  flex: 1;
+  min-width: 0;
+}
+.plist .two .od {
+  font-weight: 600;
+}
+.plist .two[aria-selected='true'] .od {
+  font-weight: 800;
+}
+.nxl li.wide {
+  display: block;
+}
+.nxm .od {
+  font-size: 19px;
+  font-weight: 800;
+}
+.nxline .w .od {
+  white-space: normal;
+  font-size: 15px;
+}
+.nxline .w em {
+  display: block;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--mut);
+}
+.dlog li {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+.seatnow .lgr,
+.ckq .lgr,
+.tdf .lgr,
+.sthd .lgr {
+  margin-bottom: 8px;
+}
+.sthd .lgs .stl {
+  margin-top: 6px;
+}
+/* what stands under two stations begins where their names begin */
+.od:not(.one) ~ * {
+  margin-left: 18px;
+}
+.seatnow .lgr b {
+  font-size: inherit;
+}
+.srch .lgr {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.srch .lgr + span {
+  padding-left: 104px;
+}
+.srch .lgs {
+  overflow-wrap: anywhere;
+}
+.pchk .lgr small {
+  letter-spacing: 0;
+}
+.ftr .od {
+  font-size: 19px;
+  font-weight: 800;
+}
+.ftr .od span {
+  display: block;
+}
+.ed summary .lgr {
+  flex: 1;
+}
+.ed summary .lgt b {
+  font-size: inherit;
 }

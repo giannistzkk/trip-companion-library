@@ -406,7 +406,7 @@
         c = cfg(),
         modes = MODES.filter(m => S.all.some(x => x.mode === m));
       const row = (x, o = '') =>
-        `<li><span class="t">${x.est ? '~' : ''}${clock(x.w, x.z)}</span><span><b>${A.esc(label(x))}</b><small>${when(x.w, x.z)}${x.got ? ` · ${tr('Άφιξη')}` : x.end ? ` · ${tr('Άφιξη')} ${x.endEst || x.est ? '~' : ''}${clock(x.end, x.z2)}` : ''}${x.est ? ` · <span class="est">${tr('εκτίμηση')}</span>` : ''}${x.platform ? ` · ${tr('Αποβάθρα')} ${A.esc(x.platform)}` : ''}${o}</small></span></li>`;
+        `<li class="wide"><span class="lgr"><span class="lgt"><b>${x.est ? '~' : ''}${clock(x.w, x.z)}</b> <small>${when(x.w, x.z)}</small></span> <span class="lgs">${A.od(x.from || '…', x.to || '…')}<small>${[x.got ? tr('Άφιξη') : x.end ? `${tr('Άφιξη')} ${x.endEst || x.est ? '~' : ''}${clock(x.end, x.z2)}` : '', x.est ? `<span class="est">${tr('εκτίμηση')}</span>` : '', x.platform ? `${tr('Αποβάθρα')} ${A.esc(x.platform)}` : ''].filter(Boolean).join(' · ')}${o}</small></span></span></li>`;
       const diff = S.changed.length + S.added.length,
         part = S.ts && diff && diff < S.L.length;
       const pick = part ? [...S.changed, ...S.added] : S.L;
@@ -452,7 +452,7 @@
           ? `<div class="sec"><h3>${tr('Τι θα μπει')}</h3><ul class="nxl call">${S.L.map(x => row(x)).join('')}</ul></div>`
           : '',
         S.none.length
-          ? `<div class="sec"><h3>${tr('Δεν μπαίνουν: δεν έχουν ώρα')}</h3><ul class="nxl call">${S.none.map(x => `<li><span class="t">—</span><span><b>${A.esc(label(x))}</b><small>${A.wd(x.d.date)} ${A.dm(x.d.date)}</small><a class="btn small" href="#today" data-go="${x.di + 1}">${tr('Όλη η μέρα')} ${x.di + 1}</a></span></li>`).join('')}</ul></div>`
+          ? `<div class="sec"><h3>${tr('Δεν μπαίνουν: δεν έχουν ώρα')}</h3><ul class="nxl call">${S.none.map(x => `<li class="wide">${A.leg({t: '—', date: x.d.date, a: x.from || '…', b: x.to || '…', more: `<a class="btn small" href="#today" data-go="${x.di + 1}">${tr('Όλη η μέρα')} ${x.di + 1}</a>`})}</li>`).join('')}</ul></div>`
           : '',
         `<div class="pad"><p class="muted">${tr('Οι ώρες είναι στην τοπική ώρα κάθε σταθμού. Τα αστικά λεωφορεία μένουν έξω.')} ${tr('Αν το ημερολόγιο σε ρωτήσει πού να μπουν, διάλεξε ένα ξεχωριστό, π.χ. «Ταξίδι»: μετά τα σβήνεις όλα μαζί.')}</p></div>`
       ].join('');

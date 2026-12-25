@@ -545,7 +545,7 @@
       return out.sort((a, b) => a.at - b.at).slice(0, 60);
     }
     let schedT = 0;
-    window.TCAlerts = {plan: () => (A.T && cfg().on ? plan() : []), reschedule: () => reschedule(), on: () => cfg().on};
+    window.TCAlerts = {plan: () => (A.T && cfg().on ? plan() : []), reschedule: () => reschedule(), on: () => cfg().on, can: () => !!LN(), turnOn: () => setOn()};
     const reschedule = () => {
       clearTimeout(schedT);
       schedT = setTimeout(schedule, 800);
@@ -590,6 +590,15 @@
         return false;
       }
       return true;
+    }
+    async function setOn() {
+      const ok = await turnOn(),
+        c = cfg();
+      c.on = ok;
+      setCfg(c);
+      renderView();
+      schedule();
+      return ok;
     }
     async function renderView() {
       const el = A.$('#alertsbody');
@@ -679,12 +688,7 @@
             const c = cfg();
             const k = t.dataset.nf;
             if (k === 'on' && t.checked) {
-              turnOn().then(ok => {
-                c.on = ok;
-                setCfg(c);
-                renderView();
-                schedule();
-              });
+              setOn();
               return;
             }
             c[k] = t.checked;

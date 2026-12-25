@@ -168,13 +168,28 @@
       try {
         const [a, b] = await Promise.all([ll(x.r.from) || (e.from && geo(e.from)), ll(x.r.to) || (e.to && geo(e.to))]);
         if (!a || !b) throw new Error(tr('Δεν βρέθηκε ο σταθμός στα δεδομένα δρομολογίων.'));
-        const when = new Date(Math.max(TCClock.now(), x.w + (st.mode === 'late' ? st.delay * 6e4 : 0)) - 5 * 6e4);
-        const r = await TCNet.fetch(
-          `${API_()}/plan?fromPlace=${a.lat},${a.lon}&toPlace=${b.lat},${b.lon}&time=${encodeURIComponent(when.toISOString())}&numItineraries=6`
-        );
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const j = await r.json(),
-          tz = window.TCTime?.zone(x.di, x.ri) || null;
+        const add = st.mode === 'late' ? st.delay : 0,
+          tz = window.TCTime?.zone(x.di, x.ri) || null,
+          ask = ms => TCTimes.ask(TCTimes.planUrl(a, b, ms, 6));
+        let when = new Date(Math.max(TCClock.now(), x.w + add * 6e4) - 5 * 6e4),
+          est = '',
+          j;
+        try {
+          j = await ask(+when);
+        } catch (err) {
+          if (!err.unpub) throw err;
+          // the timetable of that day is not out yet: the same weekday soon, clearly as an estimate
+          est = TCTimes.nearDay(x.d.date);
+          when = new Date(TCTimes.moment(est, Math.max(0, A.mins(x.r.t) + add - 5), tz || undefined));
+          j = await ask(+when);
+        }
+        const days = est ? A.dayDiff(est, x.d.date) : 0,
+          real = iso => {
+            const d = new Date(iso + 'T12:00:00Z');
+            d.setUTCDate(d.getUTCDate() + days);
+            return d.toISOString().slice(0, 10);
+          };
+        st.est = est;
         st.alts = (j.itineraries || [])
           .map(I => {
             const legs = I.legs.filter(l => l.mode !== 'WALK'),
@@ -189,16 +204,18 @@
             return {
               dep: D.t,
               arr: R.t,
-              depDate: D.date,
-              arrDate: R.date,
+              depDate: real(D.date),
+              arrDate: real(R.date),
+              est,
               changes: legs.length - 1,
               ms: +new Date(f.startTime),
-              lines: legs
+              // the number of another day's train is not the number of this one
+              lines: est ? '' : legs
                 .map(g => g.routeShortName || g.displayName || g.mode)
                 .filter(Boolean)
                 .join(' → '),
-              late: late > 0 ? late : 0,
-              platform: f.from?.track || '',
+              late: !est && late > 0 ? late : 0,
+              platform: (!est && f.from?.track) || '',
               from: f.from?.name || e.from,
               to: l.to?.name || e.to,
               via: legs
@@ -219,6 +236,10 @@
         render();
       }
     }
+    const estNote = (x, day) =>
+      tr('Τα δρομολόγια για {a} δεν έχουν βγει ακόμα. Οι ώρες είναι από {b}, ίδια μέρα της εβδομάδας: εκτίμηση, θέλει έλεγχο.')
+        .replace('{a}', A.dm(x.d.date))
+        .replace('{b}', A.dm(day));
     // ---------- the proposed day
     function proposal(x) {
       const dep = A.mins(x.r.t);
@@ -240,12 +261,13 @@
           a
             ? `${tr('Άφιξη')} ${a.arr}${a.changes ? ` · ${a.changes} ${a.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')}${a.via.length ? ' (' + a.via.join(', ') + ')' : ''}` : ''}${a.platform ? ` · ${tr('Αποβάθρα')} ${a.platform}` : ''}.`
             : '',
+          a?.est ? estNote(x, a.est) : '',
           `Plan B: ${tr('αντί για το')} ${A.short(x.r.t)}.`,
           plain(x.r.how)
         ]
           .filter(Boolean)
           .join(' ');
-        row = {...x.r, t, what, how};
+        row = {...x.r, t: a?.est ? '~' + t : t, what, how};
         if (a && a.depDate !== x.d.date) row.how = `${tr('Προσοχή: φεύγει')} ${A.dm(a.depDate)}. ` + row.how;
       }
       const I = impact(x, shift);
@@ -298,7 +320,7 @@
     function delayLog() {
       const L = delays();
       if (!L.length) return '';
-      return `<div class="sec"><h3>${tr('Ιστορικό καθυστερήσεων')}</h3><ul class="dlog">${L.map(d => `<li><span class="t">${A.dm(d.date)} ${A.esc(d.t)}</span><span>${A.esc(d.from)} → ${A.esc(d.to)}<small>${A.esc(d.train)}</small></span><b>+${d.min}′</b>${d.photo ? `<button type="button" class="lnk" data-dlph="${A.esc(d.photo)}">${tr('Φωτογραφία')}</button>` : ''}<button type="button" class="lnk" data-dldel="${A.esc(d.id)}" aria-label="${tr('Διαγραφή')}">×</button></li>`).join('')}</ul>
+      return `<div class="sec"><h3>${tr('Ιστορικό καθυστερήσεων')}</h3><ul class="dlog">${L.map(d => `<li>${A.leg({t: d.t, date: d.date, a: d.from, b: d.to, more: `<small>${A.esc(d.train)}</small>`})}<b>+${d.min}′</b>${d.photo ? `<button type="button" class="lnk" data-dlph="${A.esc(d.photo)}">${tr('Φωτογραφία')}</button>` : ''}<button type="button" class="lnk" data-dldel="${A.esc(d.id)}" aria-label="${tr('Διαγραφή')}">×</button></li>`).join('')}</ul>
       <div class="btns"><button class="btn small" type="button" data-act="pblogcopy">${tr('Αντιγραφή για τη φόρμα')}</button><a class="btn small" href="https://www.interrail.eu/en/support" target="_blank" rel="noopener" data-net>${tr('Φόρμα αποζημίωσης')}</a></div></div>`;
     }
     function applyPlan(x, P) {
@@ -346,7 +368,7 @@
       el.innerHTML = `<div class="pad">
       <label class="fl"><span>${tr('Ποιο τρένο')}</span><select id="pbleg">${C.map(c => {
         const f = ends(c);
-        return `<option value="${keyOf(c)}" ${keyOf(c) === st.key ? 'selected' : ''}>${A.dm(c.d.date)} ${A.short(c.r.t)} · ${A.esc(f.from && f.to ? f.from + ' → ' + f.to : plain(c.r.what).slice(0, 50))}</option>`;
+        return `<option value="${keyOf(c)}" ${keyOf(c) === st.key ? 'selected' : ''} ${A.opt({t: A.short(c.r.t), date: c.d.date, a: f.from && f.to ? f.from : plain(c.r.what).slice(0, 50), b: f.from && f.to})}>${A.dm(c.d.date)} ${A.short(c.r.t)} · ${A.esc(f.from && f.to ? f.from + ' → ' + f.to : plain(c.r.what).slice(0, 50))}</option>`;
       }).join('')}</select></label>
       <div class="seg" role="group"><button type="button" data-pbmode="missed" aria-pressed="${missed}">${tr('Το έχασα')}</button><button type="button" data-pbmode="late" aria-pressed="${!missed}">${tr('Καθυστερεί')}</button></div>
       ${
@@ -361,7 +383,7 @@
       }
     </div>
     <div class="sec"><h3>${tr('Τι επηρεάζεται')}</h3>
-      <p class="muted">${A.esc(A.short(x.r.t))} ${A.esc(e.from)} → ${A.esc(e.to)}${arr != null ? ` · ${tr('άφιξη')} ${hm(arr)}` : ''}</p>
+      <div class="legbox">${A.leg({t: A.short(x.r.t), date: x.d.date, a: e.from, b: e.to, more: arr != null ? `<small>${tr('άφιξη')} ${hm(arr)}</small>` : ''})}</div>
       ${I.length ? `<ul class="pbi">${I.map(o => `<li class="${o.lost ? 'lost' : ''}"><span class="t">${A.esc(A.short(o.r.t))}</span><span>${A.esc(plain(o.r.what).slice(0, 80))}</span><b>${o.lost ? tr('χάνεται;') : o.newT !== o.r.t ? '→ ' + A.esc(o.newT) : ''}</b></li>`).join('')}</ul>` : `<p>${tr('Τίποτα άλλο σήμερα μετά από αυτό.')}</p>`}
       ${lost.length ? `<p class="err">${lost.length} ${tr('ανταποκρίσεις κινδυνεύουν. Δες τα επόμενα δρομολόγια και για αυτές.')}</p>` : ''}
     </div>
@@ -375,7 +397,7 @@
         ? `<div class="sec"><h3>${tr('Επόμενα δρομολόγια')}</h3>
       <div class="btns"><button class="btn pri" type="button" data-act="pbfind" data-net ${st.busy ? 'disabled' : ''}>${st.busy ? tr('Ψάχνω…') : tr('Βρες τα επόμενα τρένα')}</button><a class="btn" href="${gmaps(x)}" target="_blank" rel="noopener" data-net>Google Maps</a></div>
       ${st.err ? `<p class="muted">${A.esc(st.err)}</p>` : ''}
-      ${st.alts?.length ? `<ul class="pba">${st.alts.map((a, i) => `<li><button type="button" data-pbpick="${i}" aria-pressed="${st.pick === i}"><span class="t">${a.dep}</span><span><b>${A.esc(a.lines || tr('Τρένο'))}</b>${passTag(a)}<small>${tr('άφιξη')} ${a.arr}${a.arrDate !== a.depDate ? ' (+1)' : ''} · ${a.changes ? a.changes + ' ' + (a.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')) : tr('απευθείας')}${a.platform ? ' · ' + tr('αποβάθρα') + ' ' + A.esc(a.platform) : ''}${a.late ? ` · <em>+${a.late}′</em>` : ''}</small></span></button></li>`).join('')}</ul><p class="muted">${tr('Δρομολόγια: Transitous (δωρεάν, ανοιχτά δεδομένα). Επιβεβαίωσε στον πίνακα του σταθμού.')}</p>` : ''}
+      ${st.alts?.length ? `${st.est ? `<p class="note" id="pbest">${A.esc(estNote(x, st.est))}</p>` : ''}<ul class="pba">${st.alts.map((a, i) => `<li><button type="button" data-pbpick="${i}" aria-pressed="${st.pick === i}"><span class="t">${a.est ? '~' : ''}${a.dep}</span><span><b>${A.esc(a.lines || tr('Τρένο'))}</b>${a.est ? '' : passTag(a)}<small>${tr('άφιξη')} ${a.est ? '~' : ''}${a.arr}${a.arrDate !== a.depDate ? ' (+1)' : ''} · ${a.changes ? a.changes + ' ' + (a.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')) : tr('απευθείας')}${a.platform ? ' · ' + tr('αποβάθρα') + ' ' + A.esc(a.platform) : ''}${a.late ? ` · <em>+${a.late}′</em>` : ''}</small></span></button></li>`).join('')}</ul><p class="muted">${tr('Δρομολόγια: Transitous (δωρεάν, ανοιχτά δεδομένα). Επιβεβαίωσε στον πίνακα του σταθμού.')}</p>` : ''}
       <label class="fl"><span>${tr('Ή γράψε την ώρα του τρένου που θα πάρεις')}</span><input type="text" id="pbman" inputmode="numeric" placeholder="17:45" value="${A.esc(st.manual)}" maxlength="5"></label>
     </div>`
         : ''

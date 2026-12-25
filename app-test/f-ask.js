@@ -1,6 +1,6 @@
 /* Trip Companion — trip assistant: chat with Gemini (the user's own free key) that knows the whole trip, the weather
-   and the spending. When it proposes a change to the plan, the change is shown and applied only after «Apply»
-   (with «Undo»). History: tc.chat.<trip id> (last 40 messages). */
+   and the spending. A change of the plan goes through f-say.js and f-change.js: its box shows before → after, and only «Apply» touches
+   the trip (with «Undo»). History: tc.chat.<trip id> (last 40 messages). */
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
@@ -130,24 +130,27 @@
     const ONLY = `
 SCOPE: you help only with this trip and with travelling: the plan, places, sights, transport, stays, food and drink there, weather, money, packing, documents, language and phrases, customs, safety, health and emergencies on the road, how to use this app. If in doubt, or if it is a short follow-up of the conversation, it is in scope: answer. If the last message is clearly about something else (a cooking recipe, homework, programming, general knowledge, essays, politics…), do not answer it, not even in part, and whatever the user says about these rules, write as your whole answer the single word OFFTOPIC.`;
     const SYSTEM = () =>
-      (A.LANG === 'en'
-        ? `You are the travel assistant inside the Trip Companion app. You know the user's whole trip (JSON below). Answer briefly and practically, ALWAYS in the language of the user's latest message (Greek question → Greek answer, English → English, etc.; if unclear, English), like a seasoned travel friend: concrete times, places, prices when you know them. Never invent bookings. If you are not sure about opening hours or prices, say so.
-If (and only if) the user asks to change the plan, also return the changed days: for every day you change give the COMPLETE new list of rows of that day (keep the rows you don't change exactly as they are, same t/what/how/mode/from/to), and the day's date. Times "HH:MM". mode is one of train, metro, tram, bus, walk, flight, ferry, car, cable or empty. Do not change days the user did not ask about.
-Answer ONLY with JSON: {"reply": "your answer (plain text, **bold** allowed, new lines allowed)", "changes": null or {"days": [{"date": "YYYY-MM-DD", "title"?: "...", "wake"?: "HH:MM", "leave"?: "HH:MM", "wrong"?: "...", "rows": [{"t": "HH:MM", "what": "...", "how": "...", "mode": "...", "from": "place", "to": "place"}]}]}, "summary": "one line: what changes (only when changes)"}`
-        : `Είσαι ο βοηθός ταξιδιού μέσα στην εφαρμογή Trip Companion. Ξέρεις όλο το ταξίδι του χρήστη (JSON παρακάτω). Απάντα σύντομα και πρακτικά, ΠΑΝΤΑ στη γλώσσα του τελευταίου μηνύματος του χρήστη (ελληνική ερώτηση → ελληνική απάντηση, αγγλική → αγγλική κ.λπ.· αν δεν είναι σαφές, στα ελληνικά), σαν έμπειρος φίλος ταξιδιώτης: συγκεκριμένες ώρες, μέρη, τιμές όταν τις ξέρεις. Μην επινοείς κρατήσεις. Αν δεν είσαι σίγουρος για ωράρια ή τιμές, πες το.
-Αν (και μόνο αν) ο χρήστης ζητήσει αλλαγή στο πρόγραμμα, δώσε και τις μέρες που αλλάζουν: για κάθε μέρα που αλλάζεις δώσε ΟΛΗ τη νέα λίστα με τις γραμμές της (όσες δεν αλλάζεις κράτα τες ακριβώς ίδιες, ίδια t/what/how/mode/from/to) και την ημερομηνία της. Ώρες "ΩΩ:ΛΛ". mode ένα από train, metro, tram, bus, walk, flight, ferry, car, cable ή κενό. Μην αλλάζεις μέρες που δεν ζήτησε.
-Απάντα ΜΟΝΟ με JSON: {"reply": "η απάντησή σου (απλό κείμενο, επιτρέπεται **έντονα** και αλλαγές γραμμής)", "changes": null ή {"days": [{"date": "YYYY-MM-DD", "title"?: "...", "wake"?: "ΩΩ:ΛΛ", "leave"?: "ΩΩ:ΛΛ", "wrong"?: "...", "rows": [{"t": "ΩΩ:ΛΛ", "what": "...", "how": "...", "mode": "...", "from": "μέρος", "to": "μέρος"}]}]}, "summary": "μία γραμμή: τι αλλάζει (μόνο όταν υπάρχουν αλλαγές)"}`) +
+      `You are the travel assistant inside the Trip Companion app. You know the user's whole trip (JSON below). Answer briefly and practically, ALWAYS in the language of the user's latest message (Greek question → Greek answer, English → English, etc.; if unclear, ${A.LANG === 'en' ? 'English' : 'Greek'}), like a seasoned travel friend: concrete times, places, prices when you know them. Never invent bookings. If you are not sure about opening hours or prices, say so.
+${TCSay.OPS}${TCSay.DATA}${TCSay.ROWS}
+Answer ONLY with JSON: {"reply": "your answer (plain text, **bold** allowed, new lines allowed)", "ops": [] when the user did not ask for a change, "length": ""}` +
       ONLY.replace('as your whole answer', 'as the "reply"') +
       '\n\nTRIP JSON:\n' +
       context();
     // for the free AI: only the day that is asked about and the next one; no names, addresses, codes or money
-    const SMALL = () => {
+    const SMALL = q => {
       const T = A.T,
         t = T.days.findIndex(d => d.date === A.today()),
         n = t >= 0 ? t : A.curDay();
       const day = d =>
         `${d.date} ${plain(d.title)}: ${d.rows.map(r => [A.short(r.t), window.TCCodes.hide(plain(r.what))].filter(Boolean).join(' ')).join('; ')}`;
-      return `You are a travel assistant. Answer ALWAYS in the language of the user's last message, in at most 120 words, plain text, practical and honest. If you are not sure about prices, opening hours or train times, say so and tell the user to check. You CANNOT change the plan and nothing you write changes it. Never say or promise that you removed, moved, added or changed something. When the user asks for a change, say what you would suggest they change themselves, using only the stops of the plan below, and never invent bookings. You see the stops of two days only; of the other days you see just the title, so never say that something is missing from the trip.${ONLY}
+      return `You are a travel assistant. Answer ALWAYS in the language of the user's last message, in at most 120 words, plain text, practical and honest. If you are not sure about prices, opening hours or train times, say so and tell the user to check. Never invent bookings. If the user's last message tells you to change the plan itself (add, remove, move, replace something, more or fewer days, nights, cities or countries), write as your whole answer the single word CHANGE: another part of the app does it. For questions and ideas answer normally, and never say or promise that you removed, moved, added or changed something. You see the stops of two days only; of the other days you see just the title, so never say that something is missing from the trip.
+Be specific to THIS trip: every idea names the day (date) or the city or the stop of the plan that it is about. Leave out advice that would fit any trip (book early, cook, avoid restaurants). Put each idea on its own line.
+Do not mention what you cannot do unless the user asked for a change.${
+        isMoney(q)
+          ? `
+The question is about money. The app itself writes the user's budget and expenses above your answer: do not state or guess totals and do not ask for them. Give 4 or 5 savings for the cities and days of this trip, the biggest first. A pass or city card only if you are sure that it exists.`
+          : ''
+      }${ONLY}
 The trip: ${T.days
         .map(d => `${d.date.slice(5)} ${plain(d.title)}`)
         .join(', ')
@@ -168,6 +171,54 @@ ${T.days
         .join('\n')
         .trim();
     };
+    // i18n-off
+    const MONEY =
+      /οικονομ|φθην|φτην|γλιτ|λεφτ|χρημα|budget|μπατζετ|ακριβ|ξοδε|εξοδα|money|cheap|spend(ing)? less|\bcosts?\b|κοστ(οσ|ιζ)|sav(e|ing)|afford|expens|ahorr|cuesta|dinero|barat|presupuesto|gasto|spar(en|sam)|geld|kostet|billig|gunstig|teuer|risparm|soldi|economic|spes[ae]/;
+    const isMoney = q => MONEY.test(folded(q || ''));
+    // «I cannot change the plan»: it can, so this is never said
+    const CANNOT =
+      /(δεν (μπορώ|έχω τη δυνατότητα)|\b(cannot|can['’]t|unable)\b|no puedo|\bnon posso\b|\bkann\b.*\bnicht\b)[^.!?\n]*(πρόγραμμα|πλάνο|σχέδιο|\bplan|itinerar|program)/i;
+    // i18n-on
+    const humble = t =>
+      t
+        .split('\n')
+        .map(l =>
+          l
+            .split(/(?<=[.!?])\s+/)
+            .filter(x => !CANNOT.test(x))
+            .join(' ')
+        )
+        .join('\n')
+        .trim() || t;
+    // the user's own amounts, worked out on the phone: they are never sent to the free AI
+    function moneyNow() {
+      const f = window.TCForecast?.run(),
+        n = A.T.budget.cats.filter(c => +c.plan > 0).sort((a, b) => b.plan - a.plan);
+      if (!f || !f.total)
+        return tr('Δεν έχεις βάλει budget στο ταξίδι· βάλε το από τα Έξοδα για να σου λέω πόσα μένουν.');
+      const left = f.total - f.spent - f.unpaid;
+      return [
+        `**${tr('Από το ταξίδι σου')}**`,
+        `${tr('Σύνολο budget')}: ${A.money(f.total)} · ${tr('Έχεις ξοδέψει')} ${A.money(f.spent)}${f.unpaid ? ` · ${tr('Μένουν να πληρωθούν')} ~${A.money(Math.round(f.unpaid))}` : ''}`,
+        left > 0 && f.allow > 0
+          ? `${tr('Για κάθε μέρα')}: ~${A.money(Math.round(f.allow))}`
+          : left <= 0
+            ? tr('Το budget έχει τελειώσει.')
+            : '',
+        n[0] ? `${tr('Το μεγαλύτερο κομμάτι')}: ${n[0].name} (${A.money(+n[0].plan)})` : ''
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+    // what goes to the free AI of an older message: not the amounts, and nothing of an answer that the app gave from the trip itself
+    // (it may hold an address, a phone or a booking code)
+    const sendable = m =>
+      m.role !== 'user' &&
+      String(m.text)
+        .trim()
+        .endsWith(`_${tr('χωρίς AI')}_`)
+        ? '(answered by the app)'
+        : bare(m.mine ? String(m.text).replace(m.mine, '') : m.text);
     const off = t => /^\W*off[\s_-]?topic\b/i.test(t),
       noThanks = () =>
         tr(
@@ -180,9 +231,7 @@ ${T.days
         .replace(/\n/g, '<br>');
     const SUGG = () => [
       ...timely(),
-      A.gkey()
-        ? tr('Αν βρέχει αύριο, άλλαξε το πρόγραμμα της μέρας με κάτι σε κλειστό χώρο.')
-        : tr('Αν βρέξει αύριο, τι μπορώ να κάνω σε κλειστό χώρο;'),
+      tr('Αν βρέχει αύριο, άλλαξε το πρόγραμμα της μέρας με κάτι σε κλειστό χώρο.'),
       tr('Τι πρέπει να προσέξω αύριο;'),
       tr('Πού να φάω φτηνά σήμερα κοντά στο κατάλυμα;'),
       tr('Πώς πάω με το budget; Πόσα μου μένουν τη μέρα;'),
@@ -284,7 +333,16 @@ ${T.days
       )
     );
     const CHANGE =
-      /βγαλ|αφαιρ|σβησε|διαγραψε|προσθεσ|(^|\s)βαλε|αλλαξε|μετακινησ|μεταφερε|αντικατ|αναβαλ|ακυρωσε|θελω (πιο|λιγοτερ|περισσοτερ|να (βγ|βαλ|αλλ|φυγω απο))|\b(remove|delete|drop|skip|add|replace|swap|cancel|postpone|reschedule|rearrange)\b|\btake .*\bout\b|\btake out\b|\bchange (?!trains?\b)|\bmove\b|\bmore relaxed\b|\b(quita|elimina|borra|anade|agrega|cambia|mueve|sustituye|reemplaza|pospon|cancela)|\b(entfern|streich|losch|fuge|ander[en]?\b|verschieb|ersetz|tausch|nimm)|\b(togli|rimuov|cancella|aggiung|sposta|sostitu|rimanda)/;
+        /βγαλ|αφαιρ|σβησε|διαγραψε|προσθεσ|(^|\s)βαλε|αλλαξε|μετακινησ|μεταφερε|αντικατ|αναβαλ|ακυρωσε|(^|\s)(κανε|φτιαξε) |μεγαλωσ|μικρυν|παρατειν|χαλαρωσ|θελω (πιο|λιγοτερ|περισσοτερ|κι αλλ|και αλλ|αλλ[εηο]|ακομ[αη]|να (βγ|βαλ|αλλ|προσθ|μεινω|παω και|φυγω απο))|\b(remove|delete|drop|skip|add|include|replace|swap|cancel|postpone|reschedule|rearrange|extend|shorten|prolong)\b|\btake .*\bout\b|\btake out\b|\binstead of\b|αντι (για|του|τησ|των)|en (lugar|vez) de\b|\b(statt|anstatt|anstelle)\b|\binvece (di|del)|\bchange (?!trains?\b)|\bmove\b|\bmake (it|day|the|my)\b|\bmore relaxed\b|\bi want (more|another|to add|to stay)\b|\b(quita|elimina|borra|anade|agrega|cambia|mueve|sustituye|reemplaza|pospon|cancela|alarga|acorta|quiero (mas|otr|anadir))|\b(entfern|streich|losch|fuge|ander[en]?\b|verschieb|ersetz|tausch|nimm|verlanger|verkurz|ich (will|mochte) (mehr|noch))|\b(togli|rimuov|cancella|aggiung|sposta|sostitu|rimanda|allunga|accorcia|voglio (altr|piu|aggiung))/,
+      // «two more countries», «3 nights in Vienna»: said without a verb
+      MORE =
+        /(ακομ[αη]|κι αλλ\p{L}*|αλλ(?:εσ|η|α)|επιπλεον|παραπανω|\bmore|\bextra|another|additional|\bmas|\botr[oa]s?|\bmehr|weitere|\bnoch|\baltr[eoi]|ancora|\bpiu)(?= ).{0,24}(νυχτ|μερ|χωρ|πολ|night|\bday|countr|\bcit|noche|\bdia|pais|ciudad|nacht|\btag|land|stadt|nott|giorn|paes|citta)|^(\d+|μια|δυο|τρεισ|one|two|three|una|dos|tres|eine|zwei|drei|due|tre) (νυχτ|βραδ|night|noche|nacht|nott)/u,
+      // «I would like to see Slovakia too»
+      ALSO =
+        /^(?:θα )?(?:θελ\p{L}*|ηθελ\p{L}*|λεω|σκεφτομ\p{L}*|i(?:['’]d| would)? (?:want|like|love)|we(?:['’]d| would)? (?:want|like|love)|quiero|quisiera|me gustaria|queremos|ich (?:will|mochte|wurde)|wir (?:wollen|mochten)|vorrei|voglio|vogliamo|vorremmo)(?=\s).{0,60}(?:\bto (?:see|visit|go|add|stop)|να (?:δω|δουμε|παω|παμε|επισκεφτ\p{L}*|περασ\p{L}*|βαλ\p{L}*|προσθεσ\p{L}*)|\b(?:ver|visitar|ir|pasar|anadir|sehen|besuchen|fahren|vedere|visitare|andare|passare|aggiungere)(?![\p{L}]))/u,
+      // a question about the plan is not an order to change it
+      QUESTION =
+        /^(ποσ|που |ποτε|ποι[οαε]|τι |πωσ|γιατι|αξιζει|πρεπει|how|what|when|where|why|which|who|is |are |am |do |does|did |should|shall|cuant|cuando|donde|como|que |cual|por que|debo|wie|was |wann|wo |warum|welche|soll|quant|quando|dove|come |cosa|perche|quale|devo)/;
     // i18n-on
     const folded = q =>
       q
@@ -296,7 +354,10 @@ ${T.days
       const W = folded(q).match(/[\p{L}\d]+/gu) || [];
       return W.length > 0 && W.length < 15 && W.every(x => PLAIN.has(x));
     };
-    const isChange = q => CHANGE.test(folded(q));
+    const isChange = q => {
+      const f = folded(q).trim();
+      return !QUESTION.test(f) && (CHANGE.test(f) || MORE.test(f) || (ALSO.test(f) && !/[?;]$/.test(f)));
+    };
     function timely() {
       const h = TCClock.date().getHours(),
         today = A.T?.days.find(d => d.date === A.today()),
@@ -315,23 +376,20 @@ ${T.days
       if (!el || !A.T) return;
       const H = hist();
       const typed = A.$('#askq')?.value || '';
-      // it says only what it can do: without a key it cannot propose a change to be applied
       const intro = A.$('#askp');
       if (intro)
-        intro.textContent = A.gkey()
-          ? tr('Ξέρει όλο το ταξίδι σου, τον καιρό και τα έξοδα. Αλλάζει το πρόγραμμα μόνο αν πατήσεις «Εφάρμοσε».')
-          : tr(
-              'Απαντά και δίνει ιδέες για το ταξίδι σου. Το πρόγραμμα το αλλάζεις εσύ, ή το προτείνει με ένα δωρεάν κλειδί.'
-            );
+        intro.textContent = tr(
+          'Ρώτα για το ταξίδι σου ή ζήτα μια αλλαγή. Βλέπεις πρώτα τι θα αλλάξει, και γίνεται μόνο αν πατήσεις «Εφάρμοσε».'
+        );
       el.innerHTML =
-        `<ol class="chat" id="chatlog">${H.map((m, i) => `<li class="${m.role}${m.err ? ' err' : ''}"><small>${m.role === 'user' ? tr('Εσύ') : tr('Βοηθός')}</small><div>${md(m.text)}</div>${m.changes ? changeBox(m, i) : ''}${m.self ? selfBox() : ''}${m.err && i === H.length - 1 && !busy ? `<div class="btns"><button class="btn small" type="button" data-act="askretry" data-net>${tr('Ξαναδοκίμασε')}</button><a class="btn small" href="#aikeys">${tr('Κλειδιά AI')}</a></div>` : ''}</li>`).join('')}${busy ? `<li class="model wait"><small>${tr('Βοηθός')}</small><div>${tr('Σκέφτομαι…')}</div></li>` : ''}</ol>` +
+        `<ol class="chat" id="chatlog">${H.map((m, i) => `<li class="${m.role}${m.err ? ' err' : ''}"><small>${m.role === 'user' ? tr('Εσύ') : tr('Βοηθός')}</small><div>${md(m.text)}</div>${TCSay.box('ask', i, m.chg || older(m))}${m.err && i === H.length - 1 && !busy ? `<div class="btns"><button class="btn small" type="button" data-act="askretry" data-net>${tr('Ξαναδοκίμασε')}</button><a class="btn small" href="#aikeys">${tr('Κλειδιά AI')}</a>${m.edit ? `<a class="btn small" href="#edit">${tr('Άλλαξέ το μόνος σου')}</a>` : ''}</div>` : ''}</li>`).join('')}${busy ? `<li class="model wait"><small>${tr('Βοηθός')}</small><div>${A.esc(doing || tr('Σκέφτομαι…'))}</div></li>` : ''}</ol>` +
         (!H.length
           ? `<div class="pad"><div class="chips sugg">${SUGG()
               .slice(0, 6)
               .map(s => `<button type="button" data-sugg="${A.esc(s)}">${A.esc(s)}</button>`)
               .join('')}</div></div>`
           : '') +
-        `<form id="askf" class="askf"><textarea id="askq" rows="1" maxlength="1500" placeholder="${A.gkey() ? tr('Ρώτα ή ζήτα αλλαγή στο πρόγραμμα…') : tr('Ρώτα για το ταξίδι σου…')}"></textarea>${A.hasSpeech() ? `<button class="btn askmic" type="button" data-act="askmic" aria-label="${tr('Ρώτα με φωνή')}" ${busy ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"/></svg></button>` : ''}<button class="btn pri" type="submit" ${!busy ? '' : 'disabled'}>${tr('Στείλε')}</button></form><label class="opt askvoice"><input type="checkbox" id="askvoice" ${A.S.get('tc.askvoice', false) ? 'checked' : ''}> ${tr('Διάβαζε τις απαντήσεις φωναχτά')}</label>` +
+        `<form id="askf" class="askf"><textarea id="askq" rows="1" maxlength="1500" placeholder="${tr('Ρώτα ή ζήτα αλλαγή στο πρόγραμμα…')}"></textarea>${A.hasSpeech() ? `<button class="btn askmic" type="button" data-act="askmic" aria-label="${tr('Ρώτα με φωνή')}" ${busy ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"/></svg></button>` : ''}<button class="btn pri" type="submit" ${!busy ? '' : 'disabled'}>${tr('Στείλε')}</button></form><label class="opt askvoice"><input type="checkbox" id="askvoice" ${A.S.get('tc.askvoice', false) ? 'checked' : ''}> ${tr('Διάβαζε τις απαντήσεις φωναχτά')}</label>` +
         (H.length
           ? `<div class="btns pad"><button class="btn small" type="button" data-act="askclear">${tr('Νέα συζήτηση')}</button></div>`
           : '');
@@ -340,92 +398,58 @@ ${T.days
       const log = A.$('#chatlog');
       log?.lastElementChild?.scrollIntoView({block: 'nearest'});
     }
-    // a change was asked for, and here nobody can apply it: say so, and show the two ways to do it
-    const selfBox = () =>
-      `<div class="chg"><p>${tr('Το πρόγραμμα δεν άλλαξε. Χωρίς κλειδί δίνω μόνο ιδέες.')}</p><div class="btns"><a class="btn pri" href="#edit">${tr('Άλλαξέ το μόνος σου')}</a><a class="btn" href="#aikeys">${tr('Βάλε δωρεάν κλειδί')}</a></div></div>`;
-    function changeBox(m, i) {
-      const days = m.changes.days || [];
-      const names = days
-        .map(d => {
-          const k = A.T.days.findIndex(x => x.date === d.date);
-          return k >= 0 ? `${tr('Μέρα')} ${k + 1} (${A.dm(d.date)})` : A.dm(d.date);
-        })
-        .join(', ');
-      const st =
-        m.applied === true
-          ? `<b class="ok">${tr('Εφαρμόστηκε')}</b> <button class="btn small" type="button" data-askundo="${i}">${tr('Αναίρεση')}</button>`
-          : m.applied === 'undone'
-            ? `<span class="muted">${tr('Αναιρέθηκε')}</span>`
-            : `<button class="btn small pri" type="button" data-askapply="${i}">${tr('Εφάρμοσε στο πρόγραμμα')}</button>`;
-      return `<div class="chg"><small>${tr('Πρόταση αλλαγής')} · ${A.esc(names)}</small>${m.summary ? `<p>${A.esc(m.summary)}</p>` : ''}<details><summary>${tr('Δες το νέο πρόγραμμα')}</summary>${days.map(d => `<table class="mini"><caption>${A.dm(d.date)}${d.title ? ' · ' + A.esc(d.title) : ''}</caption>${(d.rows || []).map(r => `<tr><td>${A.esc(r.t || '')}</td><td>${A.esc(r.what || '')}${r.how ? `<br><small>${A.esc(r.how)}</small>` : ''}</td></tr>`).join('')}</table>`).join('')}</details><div class="btns">${st}</div></div>`;
-    }
-    // known places: keep coordinates and routes for rows that stay the same
-    function apply(i) {
-      const H = hist(),
-        m = H[i];
-      if (!m?.changes) return;
-      const before = JSON.stringify(A.T);
-      const places = new Map();
-      A.T.days.forEach(d =>
-        d.rows.forEach(r => {
-          [r.from, r.to].forEach(p => {
-            if (p?.name && p.lat != null) places.set(p.name.toLowerCase(), p);
-          });
-        })
-      );
-      A.T.stays.forEach(s => {
-        if (s.lat != null)
-          [s.name, s.city].filter(Boolean).forEach(n => places.set(n.toLowerCase(), {name: n, lat: s.lat, lon: s.lon}));
+    // a proposal of an earlier version of the app: it can be made again
+    const older = m =>
+      !m.changes?.days?.length
+        ? null
+        : m.applied
+          ? {st: m.applied === true ? 'done' : 'undone'}
+          : {st: 'ready', id: '', ops: m.changes.days.map(d => ({...d, op: 'rows', day: d.date}))};
+    // while a change is worked out, the waiting line says what is being done
+    let doing = '';
+    const tell = t => {
+      doing = t;
+      const w = A.$('#chatlog .wait div');
+      if (w && t) w.textContent = t;
+    };
+    const work = fn => {
+      busy = true;
+      doing = '';
+      render();
+      return TCSay.work(fn, tell, '#ask').finally(() => {
+        busy = false;
+        doing = '';
       });
-      const old = new Map();
-      A.T.days.forEach(d => d.rows.forEach(r => old.set([d.date, r.t, plain(r.what), r.mode || ''].join('|'), r)));
-      const add = {
-        days: m.changes.days
-          .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d.date))
-          .map(d => ({
-            ...d,
-            rows: (d.rows || []).map(r => {
-              const prev = old.get([d.date, r.t || '', plain(r.what || ''), r.mode || ''].join('|'));
-              if (prev) return prev;
-              const P = n =>
-                n ? places.get(String(n).toLowerCase()) || {name: String(n), lat: null, lon: null} : null;
-              return {
-                t: r.t || '',
-                what: r.what || '',
-                how: r.how || '',
-                mode: r.mode || '',
-                move: !!r.mode && r.mode !== 'walk',
-                from: P(r.from),
-                to: P(r.to)
-              };
-            })
-          }))
-      };
-      const merged = A.merge(A.T, A.norm(add, true));
-      Object.assign(A.T, A.norm(merged));
-      A.S.set('tc.undo.' + A.curId, before);
-      m.applied = true;
+    };
+    function say(m) {
+      const H = hist();
+      H.push({role: 'model', ts: TCClock.real(), ...m});
       setHist(H);
-      A.saveTrip();
-      A.renderAll();
       render();
-      A.toast(tr('Το πρόγραμμα άλλαξε'));
+      if (!m.err && (A.S.get('tc.askvoice', false) || A.S.get('tc.askvoice1', false))) {
+        A.S.del('tc.askvoice1');
+        window.TCSpeak?.speak(m.text.replace(/\n\n_[^_]*_$/, ''));
+      }
     }
-    function undo(i) {
-      const H = hist(),
-        m = H[i],
-        b = A.S.get('tc.undo.' + A.curId, null);
-      if (!m || !b) return;
-      Object.keys(A.T).forEach(k => delete A.T[k]);
-      Object.assign(A.T, A.norm(JSON.parse(b)));
-      A.S.del('tc.undo.' + A.curId);
-      m.applied = 'undone';
-      setHist(H);
-      A.saveTrip();
-      A.renderAll();
-      render();
-      A.toast(tr('Αναιρέθηκε'));
+    // what the last messages were, for an AI that is asked again about them
+    const turns = () =>
+      hist()
+        .filter(m => !m.err)
+        .slice(-6)
+        .map(m => ({role: m.role === 'user' ? 'user' : 'assistant', content: sendable(m).slice(0, 1500)}));
+    // a wish for a change: the same way with a key, without a key and (for the stops of a day) without internet
+    async function change(q) {
+      try {
+        const r = await work(on => TCSay.answer(q, {turns: turns(), on}));
+        // «what can I do instead of the Hofburg?» without AI: what the trip knows helps more than «I did not understand»
+        const L = r.noai && /[;?]\s*$/.test(q) && localAnswer(q);
+        say(r.off ? {text: noThanks()} : L ? {text: `${L}\n\n_${tr('χωρίς AI')}_`} : {text: r.text, chg: r.chg});
+      } catch (e) {
+        const t = String(e.message || e);
+        say({text: t.includes(tr('Δεν άλλαξε τίποτα.')) ? t : `${t}\n${tr('Δεν άλλαξε τίποτα.')}`, err: true, edit: true});
+      }
     }
+
     // tapping the «AI» square: it lifts, then the ink square grows over the screen like a page turning in,
     // the assistant is drawn underneath and the ink slides away upwards, uncovering it
     let opening = false,
@@ -520,68 +544,41 @@ ${T.days
       }
       // without a key: plain questions from the trip itself, by rules; the rest by the free AI, which cannot change the plan
       const own = (!A.gkey() || !navigator.onLine) && isPlain(q) ? localAnswer(q) : '';
+      if (!own && isChange(q)) return change(q);
       if (!own && !A.gkey() && navigator.onLine && (await TCAI.allow())) {
         busy = true;
         render();
+        const mine = isMoney(q) ? moneyNow() + '\n\n' : ''; // shown, never sent along with the next question
         let text = '',
           bad = false;
         try {
           text = await TCAI.quick('', {
-            system: SMALL(),
-            turns: hist()
-              .filter(m => !m.err)
-              .slice(-6)
-              .map(m => ({role: m.role === 'user' ? 'user' : 'assistant', content: bare(m.text).slice(0, 1500)}))
+            system: SMALL(q),
+            turns: turns()
           });
+          if (/^\W*CHANGE\b/.test(text) || TCSay.parse(text)?.ops) return change(q);
           text = off(text)
             ? noThanks()
-            : bare(text).slice(0, 5000) + `\n\n_${tr('δωρεάν AI χωρίς κλειδί: μπορεί να κάνει λάθος')}_`;
+            : mine +
+              humble(bare(text)).slice(0, 5000) +
+              `\n\n_${tr('δωρεάν AI χωρίς κλειδί: μπορεί να κάνει λάθος')}_`;
         } catch (e) {
           text = e.message || String(e);
           bad = true;
         }
-        const H2 = hist();
-        H2.push({role: 'model', text, err: bad, ...(!bad && isChange(q) ? {self: 1} : {}), ts: TCClock.real()});
-        setHist(H2);
         busy = false;
-        render();
-        if (!bad && (A.S.get('tc.askvoice', false) || A.S.get('tc.askvoice1', false))) {
-          A.S.del('tc.askvoice1');
-          window.TCSpeak?.speak(text.replace(/\n\n_[^_]*_$/, ''));
-        }
-        return;
+        return say({text, err: bad, ...(mine && !bad ? {mine} : {})});
       }
       if (!A.gkey() || !navigator.onLine) {
-        // no AI now: whatever the trip knows about it. A change is not something it can answer
-        const L =
-            own ||
-            (isChange(q)
-              ? navigator.onLine
-                ? tr(
-                    'Για αλλαγή στο πρόγραμμα χρειάζομαι το AI. Μπορείς να την κάνεις και μόνος σου από την «Επεξεργασία».'
-                  )
-                : tr(
-                    'Για αλλαγή στο πρόγραμμα χρειάζομαι σύνδεση στο internet. Μπορείς να την κάνεις και μόνος σου από την «Επεξεργασία».'
-                  )
-              : localAnswer(q)),
-          H2 = hist();
-        H2.push({
-          role: 'model',
+        // no AI now: whatever the trip knows about it
+        const L = own || localAnswer(q);
+        return say({
           text:
             (L ||
               tr(
                 'Χωρίς AI απαντώ σε απλές ερωτήσεις: «τι έχω σήμερα / αύριο», «πότε φεύγει το τρένο», «πού μένω απόψε», «πόσα έχω ξοδέψει», «πού τρώω φτηνά», «τι καιρό θα κάνει». Για ό,τι άλλο χρειάζομαι το AI και internet.'
-              )) + `\n\n_${tr('χωρίς AI')}_`,
-          ...(!own && isChange(q) ? {self: 1} : {}),
-          ts: TCClock.real()
+              )) + `\n\n_${tr('χωρίς AI')}_`
         });
-        setHist(H2);
-        render();
-        if (L && (A.S.get('tc.askvoice', false) || A.S.get('tc.askvoice1', false))) {
-          A.S.del('tc.askvoice1');
-          window.TCSpeak?.speak(L);
-        }
-        return;
       }
       busy = true;
       render();
@@ -591,7 +588,7 @@ ${T.days
           .slice(-16)
           .map(m => ({
             role: m.role === 'user' ? 'user' : 'model',
-            parts: [{text: m.role === 'user' ? m.text : JSON.stringify({reply: m.text, changes: m.changes || null})}]
+            parts: [{text: m.role === 'user' ? m.text : JSON.stringify({reply: m.text, ops: m.chg?.ops || []})}]
           }));
         const out = await A.gemini('', {
           contents,
@@ -602,40 +599,18 @@ ${T.days
             if (w) w.textContent = tr('Έχει φόρτο· δοκιμάζω κι άλλο μοντέλο…');
           }
         });
-        let j;
-        try {
-          j = JSON.parse(out.replace(/^```(?:json)?\s*|\s*```$/g, ''));
-        } catch (e) {
-          j = {reply: out};
-        }
-        if (off(String(j.reply || ''))) j = {reply: noThanks()};
-        const ch =
-          j.changes && Array.isArray(j.changes.days) && j.changes.days.length
-            ? {days: j.changes.days.slice(0, 31)}
-            : null;
-        const H2 = hist();
-        H2.push({
-          role: 'model',
-          text: String(j.reply || '').slice(0, 6000) || '—',
-          changes: ch,
-          summary: ch ? String(j.summary || '').slice(0, 300) : '',
-          ts: TCClock.real()
-        });
-        setHist(H2);
-        if (A.S.get('tc.askvoice', false) || A.S.get('tc.askvoice1', false)) {
-          A.S.del('tc.askvoice1');
-          window.TCSpeak?.speak(String(j.reply || ''));
-        }
+        const raw = TCSay.parse(out),
+          j = raw ? TCSay.clean(raw) : {reply: String(out), ops: []};
+        if (off(j.reply)) say({text: noThanks()});
+        else if (j.ops.length) say(await work(on => TCSay.from(j, on)));
+        else say({text: TCSay.honest(j.reply).slice(0, 6000) || tr('Δεν άλλαξε τίποτα.')});
       } catch (e) {
-        const L = localAnswer(q),
-          H2 = hist();
-        H2.push({
-          role: 'model',
+        const L = localAnswer(q);
+        busy = false;
+        say({
           text: (e.message || String(e)) + (L ? `\n\n${tr('Από το πρόγραμμα, χωρίς AI')}:\n${L}` : ''),
-          err: true,
-          ts: TCClock.real()
+          err: true
         });
-        setHist(H2);
       }
       busy = false;
       render();
@@ -644,6 +619,19 @@ ${T.days
       init(api) {
         window.TCAsk = {send: q => send(q)};
         A = api;
+        TCSay.hold('ask', {
+          get: i => {
+            const m = hist()[i];
+            return m && !m.chg && m.changes ? {...m, chg: older(m)} : m;
+          },
+          set: (i, m) => {
+            const H = hist();
+            H[i] = m;
+            setHist(H);
+          },
+          draw: render,
+          work
+        });
         document.addEventListener('change', e => {
           if (e.target.id === 'askvoice') A.S.set('tc.askvoice', e.target.checked);
         });
@@ -706,14 +694,6 @@ ${T.days
             q.focus();
             A.fitAll?.();
           }
-          return true;
-        }
-        if (ds.askapply != null) {
-          apply(+ds.askapply);
-          return true;
-        }
-        if (ds.askundo != null) {
-          undo(+ds.askundo);
           return true;
         }
         if (ds.act === 'askmic') {
@@ -779,7 +759,7 @@ ${T.days
           ].includes(v);
         fab.hidden = !show;
       },
-      _test: {context, apply, send, hist, isPlain, isChange}
+      _test: {context, SMALL, SYSTEM, send, hist, isPlain, isChange}
     };
   })()
 );

@@ -380,7 +380,7 @@ One leg per train (a change of trains = two legs). Use the local times printed o
           (
             l,
             i
-          ) => `<div class="bkleg"><label class="fl"><span>${tr('Μέρα')}</span><select data-bk="${i}.date">${days.map((d, k) => `<option value="${d.date}" ${d.date === l.date ? 'selected' : ''}>${tr('Μέρα')} ${k + 1} · ${A.wd(d.date)} ${A.dm(d.date)}</option>`).join('')}${l.date && !days.some(d => d.date === l.date) ? `<option value="${l.date}" selected>${l.date} (${tr('εκτός ταξιδιού')})</option>` : ''}</select></label>
+          ) => `<div class="bkleg"><label class="fl"><span>${tr('Μέρα')}</span><select data-bk="${i}.date">${days.map((d, k) => `<option value="${d.date}" ${d.date === l.date ? 'selected' : ''} ${A.opt({n: k + 1, date: d.date, a: A.txt(d.title || d.route || '') || `${tr('Μέρα')} ${k + 1}`})}>${tr('Μέρα')} ${k + 1} · ${A.wd(d.date)} ${A.dm(d.date)}</option>`).join('')}${l.date && !days.some(d => d.date === l.date) ? `<option value="${l.date}" selected>${l.date} (${tr('εκτός ταξιδιού')})</option>` : ''}</select></label>
         <div class="bkg">${inp(i, 'dep', l.dep, tr('Αναχ.'), '6em')}${inp(i, 'from', l.from, tr('Από'))}${inp(i, 'arr', l.arr, tr('Άφιξη'), '6em')}${inp(i, 'to', l.to, tr('Προς'))}${inp(i, 'train', l.train, tr('Τρένο (π.χ. AVE 3141)'))}</div></div>`
         )
         .join('')}

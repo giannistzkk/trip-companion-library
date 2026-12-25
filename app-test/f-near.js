@@ -54,12 +54,15 @@
           Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r);
       return (Math.atan2(y, x) / r + 360) % 360;
     }
+    // servers that said «too busy» are left alone for ten minutes: the next stay does not wait for them again
+    const down = {};
     async function overpass(lat, lon, rad = R) {
       const q = `[out:json][timeout:20];(node(around:${rad},${lat},${lon})[amenity~"^(fast_food|food_court|cafe|drinking_water|toilets|restaurant)$"];node(around:${rad},${lat},${lon})[shop~"^(bakery|supermarket|convenience)$"];nwr(around:${rad},${lat},${lon})[tourism=viewpoint];way(around:${rad},${lat},${lon})[leisure=park][name];);out center tags 400;`;
       let e = null;
       for (const u of window.TCCfg?.list('overpass') || OVERPASS) {
+        if (down[u] > TCClock.real() - 6e5) continue;
         const ac = new AbortController(),
-          to = setTimeout(() => ac.abort(), 25000);
+          to = setTimeout(() => ac.abort(), 12000);
         try {
           const r = await fetch(u, {
             method: 'POST',
@@ -88,10 +91,45 @@
             .filter(x => x.lat != null);
         } catch (er) {
           clearTimeout(to);
+          down[u] = TCClock.real();
+          window.TCLog?.log('near', `${new URL(u).host}: ${er.name === 'AbortError' ? 'slow' : er.message || er}`);
           e = er.name === 'AbortError' ? new Error(tr('Ο server του OpenStreetMap αργεί· δοκίμασε ξανά.')) : er;
         }
       }
       throw e || new Error('Overpass');
+    }
+    // the same kinds of places, as the map's own tiles write them
+    const FROM_MAP = {
+      fast_food: {amenity: 'fast_food'},
+      cafe: {amenity: 'cafe'},
+      toilets: {amenity: 'toilets'},
+      drinking_water: {amenity: 'drinking_water'},
+      bakery: {shop: 'bakery'},
+      supermarket: {shop: 'supermarket'},
+      convenience: {shop: 'convenience'},
+      viewpoint: {tourism: 'viewpoint'},
+      park: {leisure: 'park'}
+    };
+    const fromMap = async (lat, lon) =>
+      (await TCMap.places(lat, lon, R))
+        .filter(p => FROM_MAP[p.sub] && (p.sub !== 'park' || p.n))
+        .map(p => ({lat: p.lat, lon: p.lon, n: p.n, tags: FROM_MAP[p.sub]}));
+    // {items, map}: from the place servers, which also know opening hours; when they are busy or there is no internet, from the
+    // tiles of the map, most of which are already on the phone
+    async function places(lat, lon) {
+      let e;
+      if (navigator.onLine)
+        try {
+          return {items: await overpass(lat, lon)};
+        } catch (x) {
+          e = x;
+        }
+      try {
+        return {items: await fromMap(lat, lon), map: 1};
+      } catch (x) {
+        window.TCLog?.log('near', `map: ${x.message || x}`);
+        throw e || x;
+      }
     }
     // the stay of today (or the nearest saved one to the GPS)
     function anchor() {
@@ -113,10 +151,11 @@
       const S = store();
       try {
         if (navigator.onLine) {
-          list = await TCNet.run(tr('Μέρη κοντά σου'), () => overpass(a.lat, a.lon), {retry: load});
+          const got = await TCNet.run(tr('Μέρη κοντά σου'), () => places(a.lat, a.lon), {retry: load});
+          list = got.items;
           src = a.label;
-          if (a.stay != null) {
-            S[a.stay] = {ts: TCClock.real(), items: list};
+          if (a.stay != null && !(got.map && S[a.stay] && !S[a.stay].map)) {
+            S[a.stay] = {ts: TCClock.real(), ...got};
             A.S.set('tc.near.' + A.curId, S);
           }
         } else {
@@ -128,10 +167,17 @@
             const k = km(a, s);
             if (!best || k < best.k) best = {k, v, s};
           });
-          if (!best || best.k > 5)
-            throw new Error(tr('Χωρίς internet: κατέβασε πρώτα τα μέρη γύρω από τα καταλύματα.'));
-          list = best.v.items;
-          src = best.s.name + ' · ' + tr('αποθηκευμένα');
+          if (best?.k <= 5) {
+            list = best.v.items;
+            src = best.s.name + ' · ' + tr('αποθηκευμένα');
+          } else {
+            try {
+              list = (await places(a.lat, a.lon)).items;
+              src = a.label + ' · ' + tr('αποθηκευμένα');
+            } catch (e) {
+              throw new Error(tr('Χωρίς internet: κατέβασε πρώτα τα μέρη γύρω από τα καταλύματα.'));
+            }
+          }
         }
       } catch (e) {
         err = e.message || String(e);
@@ -148,14 +194,16 @@
       const S = store(),
         id = A.curId,
         L = [...A.T.stays.entries()].filter(([, s]) => s.lat != null);
-      const todo = L.filter(([i]) => !S[i] || TCClock.real() - S[i].ts > 14 * 864e5);
+      // (what came from the map is asked again after a day: the place servers also know opening hours)
+      const todo = L.filter(([i]) => !S[i] || TCClock.real() - S[i].ts > (S[i].map ? 1 : 14) * 864e5);
       let ok = L.length - todo.length;
       const work = async p => {
         let fail = 0;
         for (const [k, [i, s]] of todo.entries()) {
           (step || p)((L.length - todo.length + k) / Math.max(1, L.length), s.name || s.city);
           try {
-            S[i] = {ts: TCClock.real(), items: await overpass(s.lat, s.lon)};
+            const got = await places(s.lat, s.lon);
+            S[i] = {ts: TCClock.real(), ...(got.map && S[i] && !S[i].map ? S[i] : got)};
             if (A.curId !== id) return;
             ok++;
             A.S.set('tc.near.' + id, S);
@@ -253,7 +301,8 @@
     }
     function poiLayer(tries = 0) {
       const m = window.TCMap?.map;
-      if (!m || !m.isStyleLoaded?.()) {
+      // (the lines are added when the map is ready; «style loaded» is also false while a tile is on its way)
+      if (!m || !m.getSource?.('legs')) {
         if (tries < 40) setTimeout(() => poiLayer(tries + 1), 250);
         return;
       }
@@ -292,30 +341,22 @@
               .setText(f.properties.n)
               .addTo(m);
         });
-        // a small switch on the map
-        m.addControl(
-          {
-            onAdd() {
-              const d = document.createElement('div');
-              d.className = 'maplibregl-ctrl maplibregl-ctrl-group';
-              d.innerHTML = `<button type="button" class="poi-btn" aria-pressed="${on}" aria-label="${tr('Σημεία ενδιαφέροντος')}"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></svg></button>`;
-              d.firstChild.onclick = () => {
-                const v = !A.S.get('tc.pois', true);
-                A.S.set('tc.pois', v);
-                d.firstChild.setAttribute('aria-pressed', String(v));
-                ['pois', 'pois-sight'].forEach(l => m.setLayoutProperty(l, 'visibility', v ? 'visible' : 'none'));
-                A.toast(v ? tr('Σημεία ενδιαφέροντος: ανοιχτά') : tr('Σημεία ενδιαφέροντος: κλειστά'));
-              };
-              return d;
-            },
-            onRemove() {}
-          },
-          'top-right'
-        );
       } else m.getSource('pois').setData(data);
-      ['pois', 'pois-sight'].forEach(l => m.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none'));
+      showDots(m, on);
+      const b = A.$('#mappoi');
+      if (b) b.hidden = !data.features.length;
     }
-    window.TCNear = {saveAll: step => saveAll(step)};
+    // the button on the map says in words what it does
+    function showDots(m, on) {
+      ['pois', 'pois-sight'].forEach(
+        l => m.getLayer(l) && m.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none')
+      );
+      const b = A.$('#mappoi');
+      if (!b) return;
+      b.textContent = on ? tr('Κρύψε τις κουκίδες') : tr('Δείξε τις κουκίδες');
+      b.setAttribute('aria-pressed', String(!on));
+    }
+    window.TCNear = {saveAll: step => saveAll(step), dots: () => poiLayer()};
     return {
       init(api) {
         A = api;
@@ -347,6 +388,12 @@
             () => A.toast(tr('Δεν βρέθηκε θέση.')),
             {enableHighAccuracy: true, timeout: 30000}
           );
+          return true;
+        }
+        if (ds.act === 'mappoi') {
+          const v = !A.S.get('tc.pois', true);
+          A.S.set('tc.pois', v);
+          if (TCMap.map) showDots(TCMap.map, v);
           return true;
         }
         if (ds.act === 'nearall') {

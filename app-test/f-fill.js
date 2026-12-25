@@ -107,7 +107,7 @@
   }
   // never a sight · not a sight, unless it is also one of the things in BUT
   const NEVER =
-      /attack|shooting|bombing|massacre|murder|assassin|\bbattle|\bsiege|treaty|congress of|railway station|metro station|universit|\bschool|college|academy|institut|hospital|clinic|\bcompan|corporation|brand|manufactur|league|\bclub|\bteam|stadium|arena|convention|prison|\bcamp\b|\bhotel|restaurant|embassy|festival|organi[sz]ation|agency|\bbank\b|newspaper|broadcast|airport|\btram|diocese|empire|monarchy|kingdom|duchy|republic|city in|town in|village|legislature|government|political|person|\bborn\b|demolished|destroyed|defunct|proposed/i,
+      /attack|shooting|bombing|massacre|\bprotest|\briot|uprising|earthquake|\baccident|\bcrash|\boperation (in|by|of)\b|military operation|offensive|false.flag|\belection|murder|assassin|\bbattle|\bsiege|treaty|congress of|railway station|metro station|universit|\bschool|college|academy|institut|hospital|clinic|\bcompan|corporation|brand|manufactur|league|\bclub|\bteam|stadium|arena|convention|prison|\bcamp\b|\bhotel|restaurant|embassy|festival|organi[sz]ation|agency|\bbank\b|newspaper|broadcast|airport|\btram|diocese|empire|monarchy|kingdom|duchy|republic|city in|town in|village|legislature|government|political|person|\bborn\b|demolished|destroyed|defunct|proposed/i,
     NOT =
       /\bstation|\brail|metro|subway|district of|municipal|borough|suburb|\bstate\b|capital|commune|region|province|county|nation\b|language|former|cemetery|\bevent/i,
     BUT =
@@ -138,9 +138,9 @@
   async function ask(url, o, n = 0) {
     const r = await TCNet.fetch(url, o);
     // «too many requests», or «too busy» that comes with HTTP 200: twice more after a while, then it is a failure, not an empty city
-    const j = r.ok || r.status === 429 ? await r.json().catch(() => ({error: {code: 'HTTP ' + r.status}})) : null;
+    const j = r.ok || r.status === 429 || r.status >= 500 ? await r.json().catch(() => ({error: {code: 'HTTP ' + r.status}})) : null;
     if (!j) throw new Error('HTTP ' + r.status);
-    if (j.error || r.status === 429) {
+    if (j.error || !r.ok) {
       if (n > 1) throw new Error(j.error?.code || 'HTTP ' + r.status);
       await new Promise(z => setTimeout(z, wait() * (n + 1) * (n + 1)));
       return ask(url, o, n + 1);
@@ -579,6 +579,7 @@
           failed++;
           window.TCLog?.log('fill', c.name + ': ' + (e.message || e));
         }
+        if (c.avoid) c.pool = c.pool.filter(s => !c.avoid(s)); // already somewhere else in the trip
       }
       for (const m of mine) {
         const n = String(m).replace(/<[^>]*>/g, '');

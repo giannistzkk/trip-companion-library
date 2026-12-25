@@ -33,7 +33,7 @@
       const days = A.T.days
         .map(
           (x, i) =>
-            `<option value="${x.date}" ${x.date === d.date ? 'selected' : ''}>${tr('Μέρα')} ${i + 1} · ${A.wd(x.date)} ${A.dm(x.date)}${x.title ? ' · ' + A.esc(A.txt(x.title).slice(0, 28)) : ''}</option>`
+            `<option value="${x.date}" ${x.date === d.date ? 'selected' : ''} ${A.opt({n: i + 1, date: x.date, a: x.title ? A.txt(x.title) : `${tr('Μέρα')} ${i + 1}`})}>${tr('Μέρα')} ${i + 1} · ${A.wd(x.date)} ${A.dm(x.date)}${x.title ? ' · ' + A.esc(A.txt(x.title).slice(0, 28)) : ''}</option>`
         )
         .join('');
       return `<div class="dform" data-dform="${A.esc(d.id)}">

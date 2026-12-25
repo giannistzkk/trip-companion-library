@@ -7,6 +7,14 @@
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
+    let A;
+    // what an option shows: its text, or a line of a timetable (A.opt)
+    const face = (el, o) => {
+      const L = o?.dataset.leg;
+      if (L && A) el.innerHTML = A.leg(JSON.parse(L));
+      else el.textContent = o ? o.textContent : '';
+      return !!L;
+    };
     const VAL = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
     const IDX = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
     const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -45,7 +53,7 @@
       const b = sel._pick;
       if (!b) return;
       const o = sel.options[IDX.get.call(sel)];
-      b.querySelector('span').textContent = o ? o.textContent : '';
+      b.classList.toggle('two', face(b.querySelector('span'), o));
       b.disabled = sel.disabled;
     }
     function enhance(sel) {
@@ -295,7 +303,7 @@
         li.setAttribute('role', 'option');
         li.setAttribute('aria-selected', String(i === cur));
         li.innerHTML = `<button type="button" ${o.disabled ? 'disabled' : ''}><span></span><i aria-hidden="true"></i></button>`;
-        li.querySelector('span').textContent = o.textContent;
+        li.classList.toggle('two', face(li.querySelector('span'), o));
         li.dataset.q = (o.textContent + ' ' + o.value).toLowerCase();
         li.querySelector('button').onclick = () => {
           if (i !== IDX.get.call(sel)) {
@@ -344,7 +352,8 @@
       if (e.key === 'Escape' && sheet) close();
     });
     return {
-      init() {
+      init(api) {
+        A = api;
         scan(document.body);
         new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(scan))).observe(document.body, {
           childList: true,

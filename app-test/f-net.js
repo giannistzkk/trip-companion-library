@@ -56,7 +56,11 @@
         ? tr('Η υπηρεσία άργησε πολύ να απαντήσει.')
         : /failed to fetch|networkerror|load failed/i.test(e?.message || '')
           ? tr('Η υπηρεσία δεν απαντά.')
-          : e?.message || String(e);
+          : /^HTTP (429|5\d\d)$/.test(e?.message || '')
+            ? tr('Η υπηρεσία έχει φόρτο ή πρόβλημα. Δοκίμασε ξανά σε λίγα λεπτά.')
+            : /^HTTP \d+$/.test(e?.message || '')
+              ? tr('Η υπηρεσία δεν μπόρεσε να απαντήσει σε αυτό.')
+              : e?.message || String(e);
   async function run(label, fn, {retry = null, quiet = false, thin = false, href = ''} = {}) {
     const t = {id: ++n, label, on: false, pc: null, note: '', retry, href, thin};
     T.set(label, t);

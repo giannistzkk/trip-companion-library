@@ -168,7 +168,9 @@
       click(t, ds) {
         if (ds.act === 'liveon') {
           A.S.set('tc.live', true);
-          start();
+          // before the trip there is nothing to follow: only the permission is asked, the GPS stays off
+          if (A.T?.days.some(d => d.date === A.today())) start();
+          else navigator.geolocation?.getCurrentPosition?.(() => {}, () => {}, {maximumAge: 36e5, timeout: 2e4});
           paint();
           return true;
         }

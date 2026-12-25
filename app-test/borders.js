@@ -267,5 +267,5 @@ window.TCLand = (() => {
     memo.set(k, c);
     return c;
   }
-  return {at};
+  return {at, rings: () => open().map(r => r.p)};
 })();

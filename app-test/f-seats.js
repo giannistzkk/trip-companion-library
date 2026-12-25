@@ -138,8 +138,7 @@
           .filter(Boolean)
           .join(' · ');
       return `<li class="${red ? 'bad' : ''}" data-seat="${A.esc(x.k)}">
-        <button type="button" class="sthd" data-stopen="${A.esc(x.k)}" aria-expanded="${o}"><small>${A.wd(x.d.date)} ${A.dm(x.d.date)}${x.r.t ? ' · ' + A.esc(A.short(x.r.t)) : ''} · ${when(x)}</small><b>${A.esc([x.from, x.to].filter(Boolean).join(' → ') || plain(x.r.what).slice(0, 60))}</b>
-        <span class="stl"><i class="${x.need === 'req' ? 'must' : ''}">${N[x.need]}</i>${x.st ? `<i class="${x.st}">${ST()[x.st]}</i>` : ''}${x.need === 'req' && cov.has(x.k) ? `<em>${tr('δωρεάν με το πάσο')}</em>` : ''}${seat ? `<em>${A.esc(seat)}</em>` : ''}</span></button>
+        <button type="button" class="sthd" data-stopen="${A.esc(x.k)}" aria-expanded="${o}">${A.leg({t: A.short(x.r.t), date: x.d.date, a: x.from || (x.to ? '' : plain(x.r.what).slice(0, 60)), b: x.to, more: `<small>${when(x)}</small><span class="stl"><i class="${x.need === 'req' ? 'must' : ''}">${N[x.need]}</i>${x.st ? `<i class="${x.st}">${ST()[x.st]}</i>` : ''}${x.need === 'req' && cov.has(x.k) ? `<em>${tr('δωρεάν με το πάσο')}</em>` : ''}${seat ? `<em>${A.esc(seat)}</em>` : ''}</span>`})}</button>
         ${
           x.moved
             ? `<div class="ckq"><p>${tr(
@@ -359,7 +358,7 @@
         if (!L.length) return '';
         return L.map(x => {
           const s = x.s;
-          return `<div class="seatnow"><small>${A.esc(A.short(x.r.t))} ${A.esc(x.from)} → ${A.esc(x.to)}</small><b>${[s.coach && `${tr('Βαγόνι')} ${A.esc(s.coach)}`, s.seat && `${tr('Θέση')} ${A.esc(s.seat)}`, !s.coach && !s.seat && s.code ? A.esc(s.code) : ''].filter(Boolean).join(' · ') || tr('Κλεισμένη θέση')}</b>${s.doc ? `<button type="button" class="btn small" data-stdoc="${A.esc(s.doc)}">${tr('Εισιτήριο')}</button>` : ''}${x.moved ? `<a class="bad" href="#seats">${tr('Η ώρα άλλαξε: έλεγξε την κράτηση')}</a>` : ''}</div>`;
+          return `<div class="seatnow">${A.leg({t: A.short(x.r.t), a: x.from, b: x.to})}<b>${[s.coach && `${tr('Βαγόνι')} ${A.esc(s.coach)}`, s.seat && `${tr('Θέση')} ${A.esc(s.seat)}`, !s.coach && !s.seat && s.code ? A.esc(s.code) : ''].filter(Boolean).join(' · ') || tr('Κλεισμένη θέση')}</b>${s.doc ? `<button type="button" class="btn small" data-stdoc="${A.esc(s.doc)}">${tr('Εισιτήριο')}</button>` : ''}${x.moved ? `<a class="bad" href="#seats">${tr('Η ώρα άλλαξε: έλεγξε την κράτηση')}</a>` : ''}</div>`;
         }).join('');
       },
       click(t, ds) {

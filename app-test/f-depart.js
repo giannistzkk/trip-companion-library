@@ -81,7 +81,7 @@
         c = !t && codeFor(x),
         pass = x.d.pass && A.T.pass?.name ? A.T.pass : null;
       if (!t && !c && !pass) return;
-      const head = `<small>${tr('Το εισιτήριό σου')} · ${A.esc(A.short(x.r.t))}</small><b>${A.esc([e.from, e.to].filter(Boolean).join(' → '))}</b>`;
+      const head = `<small>${tr('Το εισιτήριό σου')} · ${A.esc(A.short(x.r.t))}</small><b>${A.od(e.from, e.to)}</b>`;
       const h = t
         ? `<button type="button" class="tkpic" data-tkopen="${A.esc(t.doc.id)}" aria-label="${tr('Άνοιξε το εισιτήριο σε πλήρη οθόνη')}"><span class="tkcv"></span><em>${A.esc(t.doc.title || t.doc.name)} · ${tr('πλήρης οθόνη')}</em></button>
           ${t.others.length ? `<button type="button" class="lnk" data-act="tkother">${tr('Άλλο εισιτήριο')}</button>${pick ? `<div class="btns">${t.others.map(d => `<button type="button" class="btn small" data-tkpick="${A.esc(d.id)}">${A.esc(d.title || d.name)}</button>`).join('')}</div>` : ''}` : ''}`

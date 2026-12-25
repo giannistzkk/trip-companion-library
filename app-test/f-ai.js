@@ -486,21 +486,27 @@
   const canQuick = () => hasKey() || S.get('tc.aifree', null) === true;
   // may the words go to a free service? asked once; «no» can be changed in the settings (#aikeys)
   let asking = null; // two screens may ask at once: one question
-  const allow = () => (asking = asking || ask().finally(() => (asking = null)));
-  async function ask() {
-    if (canQuick()) return true;
-    if (S.get('tc.aifree', null) === false || !A) return false;
+  // plan: the whole plan goes too (a change of the trip). Whoever said yes before the question named the plan is asked once more
+  const allow = plan => (asking = asking || ask(plan === true).finally(() => (asking = null)));
+  async function ask(plan) {
+    const old = S.get('tc.aifree', null) === true,
+      said = S.get('tc.aiplan', null);
+    if (hasKey() || (old && (!plan || said === true))) return true;
+    if (S.get('tc.aifree', null) === false || !A || (old && said === false)) return false;
     const r = await A.choose(
       tr('Να βοηθήσει το AI;'),
       tr(
-        'Δωρεάν και χωρίς κλειδί. Όσα γράφεις εδώ πηγαίνουν σε εξωτερική υπηρεσία AI (Kilo ή OVHcloud), που μπορεί να τα κρατήσει. Μη γράφεις προσωπικά στοιχεία. Ονόματα, τηλέφωνα και κωδικούς του ταξιδιού δεν τα στέλνω.'
+        'Δωρεάν και χωρίς κλειδί. Όσα γράφεις εδώ και το πρόγραμμά σου (μέρες, πόλεις, στάσεις, ώρες) πηγαίνουν σε εξωτερική υπηρεσία AI (Kilo ή OVHcloud), που μπορεί να τα κρατήσει. Μη γράφεις προσωπικά στοιχεία. Ονόματα, τηλέφωνα και κωδικούς του ταξιδιού δεν τα στέλνω.'
       ),
       [
         ['yes', tr('Ναι, βοήθησέ με')],
         ['no', tr('Όχι, χωρίς AI')]
       ]
     );
-    if (r) S.set('tc.aifree', r === 'yes');
+    if (r) {
+      S.set('tc.aiplan', r === 'yes');
+      if (!old) S.set('tc.aifree', r === 'yes');
+    }
     return r === 'yes';
   }
   // one small question. o: {json, system, turns: [{role, content}]}
@@ -607,7 +613,7 @@
         : `<div class="aikey"><h3>${NAMES[p]}</h3><p>${d}</p><div class="btns"><a class="btn small" href="${url}" target="_blank" rel="noopener" data-net>1. ${tr('Πάρε κλειδί')}</a></div>
              <form data-aiform="${p}"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${tr('Κλειδί')} ${NAMES[p]}" placeholder="2. ${tr('Επικόλλησέ το εδώ')} (${ph})"><button class="btn small pri" type="submit">${tr('Αποθήκευση')}</button></form></div>`;
     const [gem, ...more] = PROV();
-    el.innerHTML = `<div class="pad"><h3>${tr('Χωρίς κλειδί')}</h3><p class="muted">${tr('Το «βήμα βήμα» και ο βοηθός χρησιμοποιούν ένα δωρεάν AI χωρίς κλειδί. Όσα γράφεις εκεί πηγαίνουν σε εξωτερική υπηρεσία (Kilo ή OVHcloud), που μπορεί να τα κρατήσει.')} <a href="https://kilo.ai/terms" target="_blank" rel="noopener">${tr('Όροι')}</a></p>
+    el.innerHTML = `<div class="pad"><h3>${tr('Χωρίς κλειδί')}</h3><p class="muted">${tr('Το «βήμα βήμα» και ο βοηθός χρησιμοποιούν ένα δωρεάν AI χωρίς κλειδί. Όσα γράφεις εκεί και το πρόγραμμα του ταξιδιού πηγαίνουν σε εξωτερική υπηρεσία (Kilo ή OVHcloud), που μπορεί να τα κρατήσει.')} <a href="https://kilo.ai/terms" target="_blank" rel="noopener">${tr('Όροι')}</a></p>
       <div class="opts">${[
         [true, tr('Ναι')],
         [false, tr('Όχι')]
@@ -650,6 +656,7 @@
     click(t, ds) {
       if (ds.aifree) {
         S.set('tc.aifree', ds.aifree === 'true');
+        S.set('tc.aiplan', ds.aifree === 'true');
         render();
         return true;
       }

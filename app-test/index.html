@@ -505,6 +505,7 @@ body {
   <div class="btns"><button class="btn pri" type="button" data-act="aigen" data-net id="aigen">Φτιάξε το ταξίδι</button></div>
   <p class="offmsg">Χρειάζεται σύνδεση στο internet.</p>
   <div class="muted" id="aistat" aria-live="polite"></div>
+  <div id="aichg"></div>
   <textarea id="aitext" hidden></textarea>
   <div id="aitext-res" style="margin-top:12px"></div>
  </div></div>
@@ -543,6 +544,7 @@ body {
  <div class="mapwrap"><ul class="maplist" id="maplist" role="listbox" hidden></ul><div id="mapel"></div>
   <div class="mapbtns"><button type="button" id="mapoff" data-act="offmap" aria-label="Χάρτης χωρίς internet"></button><button type="button" data-act="mapkey" aria-label="Τι σημαίνουν οι γραμμές"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1.5"/></svg></button></div>
   <div class="mapmsg" id="mapmsg" hidden></div>
+  <button type="button" class="mappoi" id="mappoi" data-act="mappoi" hidden></button>
   <div class="mapattr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-net>OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener" data-net>OpenFreeMap</a></div></div>
  <div class="legbar" id="legbar" hidden><button type="button" class="mapnav" data-legstep="-1" aria-label="Προηγούμενη διαδρομή">‹</button><div id="legnow" aria-live="polite"></div><button type="button" class="mapnav" data-legstep="1" aria-label="Επόμενη διαδρομή">›</button></div>
 </section>
@@ -726,6 +728,7 @@ body {
 <script src="f-planb.js"></script>
 <script src="f-phrase.js"></script>
 <script src="f-live.js"></script>
+<script src="f-start.js"></script>
 <script src="f-autojr.js"></script>
 <script src="f-booking.js"></script>
 <script src="f-group.js"></script>
@@ -746,6 +749,8 @@ body {
 <script src="f-likes.js"></script>
 <script src="f-wish.js"></script>
 <script src="f-wizard.js"></script>
+<script src="f-change.js"></script>
+<script src="f-say.js"></script>
 <script src="f-rehearse.js"></script>
 <script src="rail-rules.js"></script>
 <script src="borders.js"></script>

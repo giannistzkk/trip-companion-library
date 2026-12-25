@@ -205,7 +205,7 @@
                   .filter(Boolean)
               )
             ];
-          return `<li><div class="tlh"><span class="n">${i + 1}</span><div><small>${A.wd(d.date)} ${A.dm(d.date)}${pl.length ? ' · ' + A.esc(pl.join(', ')) : ''}</small><b>${A.esc(plain(d.title || d.route))}</b></div></div>
+          return `<li><div class="tlh"><span class="n">${i + 1}</span><div><small>${A.wd(d.date)} ${A.dm(d.date)}${pl.length ? ' · ' + A.esc(pl.join(', ')) : ''}</small><b>${A.ar(A.esc(plain(d.title || d.route)))}</b></div></div>
           ${e.text ? `<p>${A.esc(e.text.length > 300 ? e.text.slice(0, 300) + '…' : e.text)}</p>` : ''}
           ${Object.entries(A.S.get('tc.jrx.' + A.curId, {})[d.date] || {})
             .filter(([, t]) => t)

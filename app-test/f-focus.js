@@ -48,8 +48,7 @@
       } catch (e) {}
       if (A.curId !== id || prep) return saved();
       const trains = (window.TCOnboard?.trains() || []).filter(x => x.w > TCClock.now() - 864e5),
-        S = A.S.get('tc.stops.' + id, {}),
-        noS = trains.filter(x => !S[x.d.date + '|' + x.ri]).length;
+        noS = trains.filter(x => TCOnboard.lacks(x)).length;
       const withC = [...T.stays.entries()].filter(([, s]) => s.lat != null),
         N = A.S.get('tc.near.' + id, {}),
         noN = withC.filter(([i]) => !N[i]).length;
@@ -90,8 +89,19 @@
           if (r.aborted) throw new Error(navigator.onLine ? tr('Σταμάτησε') : tr('Είσαι εκτός σύνδεσης.'));
           if (r.fail) throw new Error(`${r.fail} ${tr('από')} ${r.total} ${tr('δεν κατέβηκαν')}`);
         },
-        stops: () => window.TCOnboard?.prepAll((v, n) => part('stops', v, n)),
-        near: () => window.TCNear?.saveAll((v, n) => part('near', v, n))
+        near: () => window.TCNear?.saveAll((v, n) => part('near', v, n)),
+        // the sights are looked for along the lines, and the map is kept along them: when they are still being worked out, these wait
+        stops: async () => {
+          for (let i = 0; i < 240 && A.mapBusy && A.curId === id; i++) {
+            part('stops', 0, tr('Υπολογίζω διαδρομές…'));
+            await new Promise(z => setTimeout(z, 500));
+          }
+          await window.TCOnboard?.prepAll((v, n) => part('stops', v, n));
+        },
+        // (once more, only what the finished lines added)
+        map2: async () => {
+          if (!prep.fail.some(([k]) => k === 'map')) await TCMap.download(T);
+        }
       };
       try {
         await TCNet.run(
@@ -108,7 +118,7 @@
             try {
               for (const k of Object.keys(steps)) {
                 if (A.curId !== id) break;
-                prep.k = k;
+                prep.k = k === 'map2' ? 'map' : k;
                 prep.note = '';
                 paint();
                 tell();
@@ -116,7 +126,7 @@
                   await steps[k]();
                 } catch (e) {
                   window.TCLog?.log('prep', `${k}: ${e.message || e}`);
-                  prep.fail.push([k, TCNet.why(e)]);
+                  prep.fail.push([prep.k, TCNet.why(e)]);
                 }
               }
             } finally {
@@ -132,9 +142,40 @@
       await readiness();
       paint();
       if (A.view === 'today') A.renderToday();
+      if (A.view === 'map') window.TCNear?.dots?.();
       if (!failed.length) A.toast(`${tr('Έτοιμο χωρίς internet')}: ${ready?.pc ?? 0}%`);
     }
     let failed = [];
+    // the first time the map of a trip is opened: get it ready for offline, now that there is internet
+    let asking = false;
+    async function offer() {
+      const T = A.T,
+        id = A.curId,
+        key = 'tc.prepask.' + id;
+      if (asking || prep || !T || TCClock.on || navigator.onLine === false || A.S.get(key, false)) return;
+      if (T.days[T.days.length - 1]?.date < A.today()) return;
+      asking = true;
+      try {
+        const r = await readiness();
+        if (!r || r.pc >= 90 || A.view !== 'map' || A.curId !== id || A.$('.psheet')) return;
+        A.S.set(key, true);
+        const nm = NAMES(),
+          yes = await A.choose(
+            tr('Ετοίμασε το ταξίδι για χωρίς internet'),
+            `${tr('Κατεβαίνουν στο κινητό')}: ${Object.keys(W)
+              .map(k => nm[k])
+              .join(', ')}. ${tr('Καλύτερα με Wi-Fi. Μπορείς να συνεχίσεις να χρησιμοποιείς την εφαρμογή.')}`,
+            [
+              ['yes', tr('Ετοίμασε τα όλα') + (r.mb ? ` (~${r.mb} MB)` : '')],
+              ['', tr('Όχι τώρα')]
+            ]
+          );
+        if (yes === 'yes') prepareAll();
+        else A.toast(tr('Θα το βρεις στα Εργαλεία: «Έτοιμο χωρίς internet»'));
+      } finally {
+        asking = false;
+      }
+    }
     function paint() {
       const el = A.$('#prepbody');
       if (!el) return;
@@ -155,7 +196,7 @@
       <ul class="cats">${Object.keys(W)
         .map(k => {
           const f = bad.find(x => x[0] === k);
-          return `<li data-part="${k}"><div class="top"><b>${nm[k]}</b><span></span></div><div class="bar"><i></i></div>${f ? `<small class="err">${tr('Δεν ολοκληρώθηκε')}: ${A.esc(f[1])}</small>` : ''}</li>`;
+          return `<li data-part="${k}"><div class="top"><b>${nm[k]}</b><span></span></div><div class="bar"><i></i></div>${f ? `<small class="err">${tr('Δεν ολοκληρώθηκε')}: ${A.esc(f[1])}</small>` : ''}${k === 'stops' ? '<small class="muted" id="prepwait"></small>' : ''}</li>`;
         })
         .join('')}</ul>`;
       }
@@ -165,6 +206,14 @@
         li.querySelector('.top span').textContent = v + '%';
         li.querySelector('.bar i').style.width = v + '%';
       });
+      const wait = (window.TCOnboard?.trains() || []).filter(x => x.w > TCClock.now() && TCOnboard.waits(x)).length,
+        w = el.querySelector('#prepwait');
+      if (w)
+        w.textContent = wait
+          ? tr('Για {n} τρένα δεν έχουν βγει ακόμα τα δρομολόγια (υπάρχουν ως {d}). Οι στάσεις τους κατεβαίνουν λίγο πριν από κάθε τρένο, με Wi-Fi.')
+              .replace('{n}', wait)
+              .replace('{d}', A.dm(TCTimes.until()))
+          : '';
       const n = el.querySelector('#prepnote');
       if (n) n.textContent = [prep.note, prep.bytes ? TCFiles.size(prep.bytes) : ''].filter(Boolean).join(' · ');
     }
@@ -228,7 +277,7 @@
       if (x && x.d.date === today && h < 21) {
         const e = N.ends(x),
           left = Math.round((x.w - TCClock.now()) / 6e4);
-        return `<div class="focus train"><small>${tr('Το τρένο σου')}</small><div class="ftr"><span class="t">${A.esc(A.short(x.r.t))}</span><div><b>${A.esc(e.from || '')}</b>${e.to ? `<span>→ ${A.esc(e.to)}</span>` : ''}<em data-ncd="${x.w}">${left < 60 ? `${tr('σε')} ${Math.max(0, left)}′` : `${tr('σε')} ${Math.floor(left / 60)}${tr('ω')} ${String(left % 60).padStart(2, '0')}′`}</em></div></div>
+        return `<div class="focus train"><small>${tr('Το τρένο σου')}</small><div class="ftr"><span class="t">${A.esc(A.short(x.r.t))}</span><div>${A.od(e.from, e.to)}<em data-ncd="${x.w}">${left < 60 ? `${tr('σε')} ${Math.max(0, left)}′` : `${tr('σε')} ${Math.floor(left / 60)}${tr('ω')} ${String(left % 60).padStart(2, '0')}′`}</em></div></div>
         <div class="btns"><a class="btn small pri" href="#next">${tr('Πώς πάω')}</a><a class="btn small" href="#onboard">${tr('Μέσα στο τρένο')}</a><a class="btn small" href="#planb">${tr('Το έχασα')}</a></div></div>`;
       }
       if (h >= 19) {
@@ -271,6 +320,9 @@
           });
           remind();
         }, 3000);
+      },
+      route(v) {
+        if (v === 'map') setTimeout(offer, 1200);
       },
       views: {
         prep() {

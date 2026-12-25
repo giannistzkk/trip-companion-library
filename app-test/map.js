@@ -27,7 +27,7 @@ window.TCMap = (() => {
       }
       return o;
     },
-    dec(s) {
+    dec(s, f = 1e5) {
       const out = [];
       let i = 0,
         lat = 0,
@@ -41,12 +41,12 @@ window.TCMap = (() => {
           r |= (b & 0x1f) << sh;
           sh += 5;
         } while (b >= 0x20);
-        return r & 1 ? ~(r >> 1) : r >> 1;
+        return r & 1 ? ~(r >>> 1) : r >>> 1;
       };
       while (i < s.length) {
         lat += d();
         lon += d();
-        out.push([lon / 1e5, lat / 1e5]);
+        out.push([lon / f, lat / f]);
       }
       return out;
     }
@@ -170,18 +170,54 @@ window.TCMap = (() => {
   }
   // a routed line is accepted only if it is not a silly detour (wrong snap)
   const sane = (p, pts, k) => p && p.length > 1 && pathKm(p) < Math.max(1.5, pathKm(pts) * k);
-  const tryf = async (f, ...a) => {
+  // the line that the timetable itself has for this train, bus or ferry (Transitous): used when the router has none.
+  // On a day without a timetable yet, the same weekday soon: the rails are the same
+  async function ridden(r, date) {
+    const P = window.TCTimes;
+    if (!P?.ask || !date) return null;
+    const day = P.late(date) ? P.nearDay(date) : date,
+      get = d => P.ask(P.planUrl(r.from, r.to, P.moment(d, 540, window.TCTime?.tzAt?.(+r.from.lat, +r.from.lon) || undefined), 4));
+    let j;
     try {
-      return await f(...a);
+      j = await get(day);
     } catch (e) {
-      return null;
+      if (!e.unpub || day !== date) throw e;
+      j = await get(P.nearDay(date));
     }
-  };
-  async function routeLeg(r) {
+    const kind = {train: /RAIL|SUBURBAN/, bus: /BUS|COACH/, ferry: /FERRY/}[r.mode],
+      a = [+r.from.lon, +r.from.lat],
+      b = [+r.to.lon, +r.to.lat];
+    const L = (j.itineraries || [])
+      .map(I => (I.legs || []).filter(l => l.mode !== 'WALK'))
+      .filter(g => g.length && g.every(l => l.legGeometry?.points) && g.some(l => kind.test(l.mode)))
+      .map(g => g.filter((l, i) => kind.test(l.mode) || (i && i < g.length - 1)))
+      .map(g => g.flatMap(l => poly.dec(l.legGeometry.points, 10 ** (l.legGeometry.precision ?? 7))))
+      // from here to there, not from another station of the region
+      .filter(p => p.length > 1 && km(p[0], a) < 6 && km(p[p.length - 1], b) < 6)
+      .sort((p, q) => pathKm(p) - pathKm(q));
+    return L[0] ? [a, ...L[0], b] : null;
+  }
+  // → {path, approx, busy}: approx = a straight line for want of a better one; busy = a service did not answer, so it is worth asking again soon
+  async function routeLeg(r, date) {
+    let busy = false;
+    const tryf = async (f, ...a) => {
+      for (let n = 0; ; n++)
+        try {
+          return await f(...a);
+        } catch (e) {
+          // «no way between these points» is an answer (400); anything else is a service that did not answer
+          if (/^HTTP 4(?!29|08)/.test(e.message || '') || e.unpub) return null;
+          if (n || navigator.onLine === false || e.name === 'AbortError') {
+            busy = true;
+            return null;
+          }
+          await sleep(TCMap.pause ?? 1500);
+        }
+    };
     const pts = [[r.from.lon, r.from.lat], ...(r.via || []).filter(ok).map(v => [v.lon, v.lat]), [r.to.lon, r.to.lat]];
     const straight = pathKm(pts);
     let p = null;
-    if (r.mode === 'flight' || r.mode === 'ferry' || r.mode === 'cable') return {path: pts, approx: false};
+    if (r.mode === 'flight' || r.mode === 'cable') return {path: pts, approx: false};
     if (r.mode === 'train') {
       p = await tryf(rail, pts);
       if (!sane(p, pts, 2.2) && pts.length > 2) p = await tryf(rail, [pts[0], pts[pts.length - 1]]);
@@ -205,19 +241,31 @@ window.TCMap = (() => {
       p = await tryf(road, pts, 'car');
       if (!sane(p, pts, 3)) p = null;
     }
-    return p ? {path: simplify(p), approx: false} : {path: pts, approx: true};
+    if (!p && straight > 8 && ['train', 'bus', 'ferry'].includes(r.mode)) {
+      p = await tryf(ridden, r, date);
+      if (!sane(p, pts, r.mode === 'ferry' ? 3 : 2.6)) p = null;
+    }
+    return p ? {path: simplify(p), approx: false} : {path: pts, approx: true, busy};
   }
   // fills coordinates (geocoding by name) and geometry for every leg that lacks them; onStep(done,total)
-  async function compute(T, onStep, force) {
+  // o.again(row): is it time to look again for a line that is only approximate? o.tried(row, busy | null): how it went
+  async function compute(T, onStep, o = {}) {
     const todo = [];
     T.days.forEach(d =>
       d.rows.forEach(r => {
-        if (r.mode && r.from && r.to && (force || !r.geom)) todo.push(r);
+        if (r.mode && r.from && r.to && (!r.geom || (r.approx && o.again?.(r)))) todo.push([r, d]);
       })
     );
+    // where the day is spent, for a name without a place: the row before or after it, or the bed
+    const around = (r, d) => {
+      const i = d.rows.indexOf(r),
+        P = [...d.rows.slice(0, i).reverse(), ...d.rows.slice(i + 1)].flatMap(x => [x.to, x.from]).find(ok),
+        s = P || [T.stays[d.stay], T.stays[T.days[T.days.indexOf(d) - 1]?.stay]].find(ok);
+      return s ? [+s.lon, +s.lat] : null;
+    };
     let done = 0,
       fail = 0;
-    for (const r of todo) {
+    for (const [r, d] of todo) {
       if (navigator.onLine === false) break; // the rest when the internet is back
       onStep?.(done, todo.length);
       try {
@@ -225,19 +273,21 @@ window.TCMap = (() => {
           if (!ok(r[k])) {
             const other = ok(r[k === 'from' ? 'to' : 'from'])
               ? [r[k === 'from' ? 'to' : 'from'].lon, r[k === 'from' ? 'to' : 'from'].lat]
-              : null;
+              : around(r, d);
             const g = await geocode(r[k].name, other);
             if (g) Object.assign(r[k], g);
             await sleep(250);
           }
         if (ok(r.from) && ok(r.to)) {
-          const res = await routeLeg(r);
+          const res = await routeLeg(r, d.date);
           if (res.approx && navigator.onLine === false) break; // no answer is not «no way»
           r.geom = poly.enc(res.path);
           r.approx = res.approx;
+          o.tried?.(r, res.approx ? !!res.busy : null);
           if (res.approx) fail++;
         } else fail++;
       } catch (e) {
+        o.tried?.(r, true);
         fail++;
       }
       done++;
@@ -300,11 +350,12 @@ window.TCMap = (() => {
     return r;
   }
   // fresh copy when online (and keep it), the kept copy when offline
+  // (a net that says «on» and does not answer: a kept copy waits 5 seconds, not for ever)
   async function freshJson(key, url) {
     const c = await mcache();
     if (navigator.onLine) {
       try {
-        const r = await fetch(url);
+        const r = await (window.TCNet ? TCNet.fetch(url, {}, (await c.match(key)) ? 5000 : 20000) : fetch(url));
         if (r.ok) {
           await c.put(key, r.clone());
           return r.json();
@@ -350,7 +401,47 @@ window.TCMap = (() => {
       return {data: params.type === 'json' ? await r.json() : await r.arrayBuffer()};
     });
   }
+  // nothing was kept and there is no internet: the outlines of the countries (in the app), so that the routes still have a place
+  let bare = 0; // when such a map was drawn
+  function bareStyle(dark) {
+    return {
+      version: 8,
+      glyphs: 'tcm://g/{fontstack}/{range}.pbf',
+      sources: {
+        land: {
+          type: 'geojson',
+          data: {
+            type: 'FeatureCollection',
+            features: (window.TCLand?.rings?.() || []).map(p => ({
+              type: 'Feature',
+              properties: {},
+              geometry: {type: 'Polygon', coordinates: [p]}
+            }))
+          }
+        }
+      },
+      layers: [
+        {id: 'sea', type: 'background', paint: {'background-color': dark ? '#0b0b0b' : '#e6e6e6'}},
+        {id: 'land', type: 'fill', source: 'land', paint: {'fill-color': dark ? '#1f1f1f' : '#fafafa'}},
+        {
+          id: 'land-l',
+          type: 'line',
+          source: 'land',
+          paint: {'line-color': dark ? '#4a4a4a' : '#b5b5b5', 'line-width': 1}
+        }
+      ]
+    };
+  }
   async function styleFor(dark) {
+    bare = 0;
+    try {
+      return await fullStyle(dark);
+    } catch (e) {
+      bare = TCClock.real();
+      return bareStyle(dark);
+    }
+  }
+  async function fullStyle(dark) {
     const st = await freshJson('/style/' + (dark ? 'dark' : 'positron'), `${OFM}/styles/${dark ? 'dark' : 'positron'}`);
     const tj = await tilejson();
     st.sources.openmaptiles = {
@@ -374,7 +465,9 @@ window.TCMap = (() => {
   // where you sleep: street level (z14) ~0.6 km around and z10 8 km; every stop (stays, start/end of each ground leg):
   // z13 1.5 km, z12 3 km, z11 5 km; the route itself z5–8; the whole area z0–3 (~40 MB for a 15-day, 10-city trip).
   // Offline, a missing street tile falls back to the less detailed one (see protocol()).
-  function offlinePlan(T) {
+  // base: only the whole trip and its route on a small scale (z0, 3–6; ~6 MB for 14 days in 6 countries): kept by itself,
+  // so that the map always opens
+  function offlinePlan(T, base) {
     const keys = new Set(),
       add = (z, x, y) => keys.add(z + '/' + x + '/' + y);
     const box = (lon, lat, km, z) => {
@@ -394,17 +487,19 @@ window.TCMap = (() => {
         seen.add(k);
         return true;
       });
-    stays.forEach(([lon, lat]) => {
-      box(lon, lat, 0.6, 14);
-      box(lon, lat, 8, 10);
-    });
-    pts.forEach(([lon, lat]) => {
-      box(lon, lat, 1.5, 13);
-      box(lon, lat, 3, 12);
-      box(lon, lat, 5, 11);
-    });
+    if (!base)
+      stays.forEach(([lon, lat]) => {
+        box(lon, lat, 0.6, 14);
+        box(lon, lat, 8, 10);
+      });
+    if (!base)
+      pts.forEach(([lon, lat]) => {
+        box(lon, lat, 1.5, 13);
+        box(lon, lat, 3, 12);
+        box(lon, lat, 5, 11);
+      });
     ground.forEach(l => {
-      for (let z = 5; z <= 8; z++) l.path.forEach(([lon, lat]) => add(z, tx(lon, z), ty(lat, z)));
+      for (let z = 5; z <= (base ? 6 : 8); z++) l.path.forEach(([lon, lat]) => add(z, tx(lon, z), ty(lat, z)));
     });
     const all = pts.length ? pts : [[0, 0]];
     const b = [
@@ -413,15 +508,15 @@ window.TCMap = (() => {
       Math.max(...all.map(p => p[0])),
       Math.max(...all.map(p => p[1]))
     ];
-    for (let z = 0; z <= 3; z++)
+    for (const z of base ? [0, 3, 4] : [0, 1, 2, 3, 4])
       for (let x = tx(b[0], z); x <= tx(b[2], z); x++) for (let y = ty(b[3], z); y <= ty(b[1], z); y++) add(z, x, y);
     return [...keys];
   }
   // average KB per tile and zoom (measured), for the size shown before downloading
   const KB = [100, 200, 1700, 1250, 600, 450, 330, 300, 230, 195, 140, 90, 90, 75, 350];
   const estimate = keys => keys.reduce((s, k) => s + (KB[+k.split('/')[0]] || 100), 0) * 1000;
-  async function offlineStatus(T) {
-    const plan = offlinePlan(T),
+  async function offlineStatus(T, base) {
+    const plan = offlinePlan(T, base),
       c = await mcache();
     let have = 0;
     const ks = new Set((await c.keys()).map(r => new URL(r.url).pathname));
@@ -437,9 +532,17 @@ window.TCMap = (() => {
         (ks.has('/s/ofm_f384/ofm.png') || [...ks].some(k => k.startsWith('/g/')) ? 0 : 6e6)
     };
   }
-  let dlAbort = false;
-  async function download(T, onProgress) {
-    dlAbort = false;
+  let run = null; // the download that is going on; a new one takes its place (what came is kept)
+  async function download(T, onProgress, {base = false} = {}) {
+    if (run) run.stop = true;
+    const my = (run = {stop: false, base});
+    try {
+      return await fetchAll(T, onProgress, base, my);
+    } finally {
+      if (run === my) run = null;
+    }
+  }
+  async function fetchAll(T, onProgress, base, my) {
     const dark = document.documentElement.dataset.theme === 'dark';
     await freshJson('/style/dark', OFM + '/styles/dark');
     await freshJson('/style/positron', OFM + '/styles/positron');
@@ -461,7 +564,7 @@ window.TCMap = (() => {
       for (let x = 0; x < 2 ** z; x++)
         for (let y = 0; y < 2 ** z; y++)
           jobs.push([`/r/${z}/${x}/${y}`, `${OFM}/natural_earth/ne2sr/${z}/${x}/${y}.png`]);
-    offlinePlan(T).forEach(k => {
+    offlinePlan(T, base).forEach(k => {
       const [z, x, y] = k.split('/');
       jobs.push(['/t/' + k, TPL.replace('{z}', z).replace('{x}', x).replace('{y}', y)]);
     });
@@ -472,7 +575,7 @@ window.TCMap = (() => {
       i = 0;
     onProgress?.(done, jobs.length, bytes);
     const worker = async () => {
-      while (i < todo.length && !dlAbort) {
+      while (i < todo.length && !my.stop) {
         const [k, u] = todo[i++];
         try {
           const r = await TCNet.fetch(u, {}, 30000);
@@ -483,14 +586,142 @@ window.TCMap = (() => {
           } else fail++;
         } catch (e) {
           fail++;
-          if (!navigator.onLine) dlAbort = true;
+          if (!navigator.onLine) my.stop = true;
         }
         done++;
         if (done % 8 === 0 || done === jobs.length) onProgress?.(done, jobs.length, bytes);
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    return {done, total: jobs.length, bytes, fail, aborted: dlAbort};
+    return {done, total: jobs.length, bytes, fail, aborted: my.stop};
+  }
+  // ---------- what a kept tile of the map says about a place: the same OpenStreetMap, without asking any other server
+  // a small reader of vector tiles (protobuf): the points of one layer, x and y from 0 to 1 inside the tile
+  function tilePoints(buf, want) {
+    const B = new Uint8Array(buf),
+      D = new DataView(B.buffer, B.byteOffset, B.byteLength),
+      td = new TextDecoder(),
+      out = [];
+    const vint = c => {
+      let r = 0,
+        m = 1,
+        b;
+      do {
+        b = B[c.p++];
+        r += (b & 127) * m;
+        m *= 128;
+      } while (b > 127);
+      return r;
+    };
+    // each field of a message: on(number, value) or on(number, start, end)
+    const read = (p, end, on) => {
+      const c = {p};
+      while (c.p < end) {
+        const k = vint(c),
+          t = k & 7,
+          f = Math.floor(k / 8);
+        if (t === 2) {
+          const n = vint(c);
+          on(f, c.p, c.p + n);
+          c.p += n;
+        } else if (t === 0) on(f, vint(c));
+        else if (t === 5) {
+          on(f, D.getFloat32(c.p, true));
+          c.p += 4;
+        } else if (t === 1) {
+          on(f, D.getFloat64(c.p, true));
+          c.p += 8;
+        } else throw new Error('tile');
+      }
+    };
+    const str = (a, z) => td.decode(B.subarray(a, z)),
+      zig = n => (n % 2 ? -(n + 1) / 2 : n / 2);
+    read(0, B.length, (f, a, z) => {
+      if (f !== 3) return;
+      let name = '',
+        ext = 4096;
+      const keys = [],
+        vals = [],
+        F = [];
+      read(a, z, (g, x, y) => {
+        if (g === 1) name = str(x, y);
+        else if (g === 3) keys.push(str(x, y));
+        else if (g === 5) ext = x;
+        else if (g === 2) F.push([x, y]);
+        else if (g === 4) {
+          let v = null;
+          read(x, y, (h, p, q) => (v = h === 1 ? str(p, q) : p));
+          vals.push(v);
+        }
+      });
+      if (name !== want) return;
+      F.forEach(([x, y]) => {
+        const t = {};
+        let at = null;
+        read(x, y, (h, p, q) => {
+          const c = {p};
+          if (h === 2)
+            while (c.p < q) {
+              const k = vint(c);
+              t[keys[k]] = vals[vint(c)];
+            }
+          else if (h === 4) {
+            vint(c);
+            at = [zig(vint(c)) / ext, zig(vint(c)) / ext];
+          }
+        });
+        if (at) out.push({x: at[0], y: at[1], t});
+      });
+    });
+    return out;
+  }
+  // the places of the map around a point: [{lat, lon, n, cls, sub}]. Kept tiles are read without internet, missing ones are fetched
+  async function places(lat, lon, rad = 1200) {
+    const z = 14,
+      n = 2 ** z,
+      dLat = rad / 111000,
+      dLon = rad / (111000 * Math.cos((lat * Math.PI) / 180)),
+      seen = new Set(),
+      out = [],
+      jobs = [];
+    for (let x = tx(lon - dLon, z); x <= tx(lon + dLon, z); x++)
+      for (let y = ty(lat + dLat, z); y <= ty(lat - dLat, z); y++) jobs.push([x, y]);
+    let got = 0,
+      err;
+    for (const [x, y] of jobs) {
+      try {
+        const key = `/t/${z}/${x}/${y}`,
+          c = await mcache();
+        let r = await c.match(key);
+        if (!r) {
+          if (navigator.onLine === false) throw new Error('offline');
+          if (!TPL) await tilejson();
+          r = await TCNet.fetch(TPL.replace('{z}', z).replace('{x}', x).replace('{y}', y), {}, 20000);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          await c.put(key, r.clone()).catch(() => {});
+        }
+        tilePoints(await r.arrayBuffer(), 'poi').forEach(p => {
+          // the edge of a tile repeats places of the next one
+          if (p.x < 0 || p.x >= 1 || p.y < 0 || p.y >= 1) return;
+          const at = {
+            lon: +(((x + p.x) / n) * 360 - 180).toFixed(6),
+            lat: +((Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + p.y)) / n))) * 180) / Math.PI).toFixed(6),
+            n: p.t.name || '',
+            cls: p.t.class || '',
+            sub: p.t.subclass || ''
+          };
+          const k = [at.lat.toFixed(4), at.lon.toFixed(4), at.sub, at.n].join();
+          if (km([lon, lat], [at.lon, at.lat]) * 1000 > rad || seen.has(k)) return;
+          seen.add(k);
+          out.push(at);
+        });
+        got++;
+      } catch (e) {
+        err = e;
+      }
+    }
+    if (!got) throw err || new Error('tiles');
+    return out;
   }
   async function clearOffline() {
     await caches.delete(MC);
@@ -584,7 +815,7 @@ window.TCMap = (() => {
           mode: l.r.mode,
           local: l.local ? 1 : 0,
           focus: onlyDay != null ? 1 : 0,
-          approx: l.routed ? 0 : 1,
+          approx: l.routed || ['flight', 'cable'].includes(l.r.mode) ? 0 : 1,
           di: l.di,
           ri: l.ri
         },
@@ -649,6 +880,8 @@ window.TCMap = (() => {
   let built = null;
   async function show2(el, T, opts = {}) {
     while (built) await built.catch(() => {});
+    // drawn without its background: once more, now that there may be internet
+    if (map && bare && navigator.onLine !== false && TCClock.real() - bare > 15000) reset();
     if (map) return draw(el, T, opts);
     built = draw(el, T, opts);
     try {
@@ -723,7 +956,7 @@ window.TCMap = (() => {
           id: 'l-' + id,
           type: 'line',
           source: 'legs',
-          filter,
+          filter: ['all', filter, ['==', ['get', 'approx'], 0]],
           layout: {'line-cap': dash ? 'butt' : 'round', 'line-join': 'round'},
           paint: {
             'line-color': RED,
@@ -733,6 +966,19 @@ window.TCMap = (() => {
           }
         });
       }
+      // a line that is only approximate looks like it: thin, grey and dotted
+      map.addLayer({
+        id: 'l-approx',
+        type: 'line',
+        source: 'legs',
+        filter: ['==', ['get', 'approx'], 1],
+        paint: {
+          'line-color': dark ? '#9a9a9a' : '#6b6b6b',
+          'line-width': 2,
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 10.5, ['case', ['all', ['==', ['get', 'local'], 1], ['==', ['get', 'focus'], 0]], 0, 1], 12, 1],
+          'line-dasharray': [1, 2.5]
+        }
+      });
       // small arrows on the lines: which way it goes
       const ink = dark ? '#f2f2f2' : '#111111',
         paper = dark ? '#111111' : '#ffffff';
@@ -840,7 +1086,7 @@ window.TCMap = (() => {
             [e.point.x - 14, e.point.y - 14],
             [e.point.x + 14, e.point.y + 14]
           ],
-          {layers: ['nums', ...LAYERS.map(l => 'l-' + l[0])]}
+          {layers: ['nums', ...LAYERS.map(l => 'l-' + l[0]), 'l-approx']}
         )[0];
         if (!f) select(null);
         else select(f.properties.di + ':' + f.properties.ri);
@@ -1007,8 +1253,16 @@ window.TCMap = (() => {
     offlineStatus,
     offlinePlan,
     clearOffline,
+    places,
+    tilePoints,
     stopDownload: () => {
-      dlAbort = true;
+      if (run) run.stop = true;
+    },
+    get bare() {
+      return !!bare;
+    },
+    get downloading() {
+      return !!run;
     }
   };
 })();

@@ -146,11 +146,7 @@
       const A1 = a || (e.from && (await geo(e.from))),
         B1 = b || (e.to && (await geo(e.to)));
       if (!A1 || !B1) throw new Error(tr('Δεν βρέθηκε ο σταθμός στα δεδομένα δρομολογίων.'));
-      const r = await TCNet.fetch(
-        `${API_()}/plan?fromPlace=${A1.lat},${A1.lon}&toPlace=${B1.lat},${B1.lon}&time=${encodeURIComponent(new Date(x.w - 10 * 6e4).toISOString())}&numItineraries=5`
-      );
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json();
+const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
       const its = (j.itineraries || [])
         .map(I => ({I, legs: I.legs.filter(l => l.mode !== 'WALK')}))
         .filter(z => z.legs.length);
@@ -162,7 +158,7 @@
       const best = its[0];
       // another train of the day is not this one
       if (!best || Math.abs(new Date(best.legs[0].startTime) - x.w) > 90 * 6e4)
-        throw new Error(tr('Το δρομολόγιο αυτού του τρένου δεν υπάρχει ακόμα στα ανοιχτά δεδομένα.'));
+        throw Object.assign(new Error(tr('Το δρομολόγιο αυτού του τρένου δεν υπάρχει ακόμα στα ανοιχτά δεδομένα.')), {none: true});
       const stops = [];
       best.legs.forEach((l, li) => {
         const add = (s, arr, dep, change) =>
@@ -431,7 +427,7 @@
         doneK = W?.total ? P.frac * W.total : 0;
       const sights = (W?.list || []).filter(s => s.k >= doneK - 1).slice(0, 8);
       const notif = A.S.get('tc.offalarm', {})[KEY(x)];
-      el.innerHTML = `<div class="pad"><label class="fl"><span>${tr('Τρένο')}</span><select id="onsel">${L.map(y => `<option value="${KEY(y)}" ${KEY(y) === KEY(x) ? 'selected' : ''}>${A.dm(y.d.date)} ${A.short(y.r.t)} · ${A.esc((N().ends(y).from || '') + ' → ' + (N().ends(y).to || ''))}</option>`).join('')}</select></label></div>
+      el.innerHTML = `<div class="pad"><label class="fl"><span>${tr('Τρένο')}</span><select id="onsel">${L.map(y => `<option value="${KEY(y)}" ${KEY(y) === KEY(x) ? 'selected' : ''} ${A.opt({t: A.short(y.r.t), date: y.d.date, a: N().ends(y).from, b: N().ends(y).to})}>${A.dm(y.d.date)} ${A.short(y.r.t)} · ${A.esc((N().ends(y).from || '') + ' → ' + (N().ends(y).to || ''))}</option>`).join('')}</select></label></div>
       <div class="onh"><div class="onr"><span class="t">${A.esc(A.short(x.r.t).split(/[–-]/)[0])}</span><b>${A.esc(e.from)}</b></div><div class="ontrack"><i style="width:${(P.frac * 100).toFixed(1)}%"></i><em style="left:${(P.frac * 100).toFixed(1)}%"></em></div><div class="onr"><span class="t">${hm(P.arr, tz)}</span><b>${A.esc(e.to)}</b></div>
         <p class="muted">${P.how === 'gps' ? tr('Θέση από GPS πάνω στη διαδρομή') : tr('Θέση από το ρολόι')} · ${now < x.w ? tr('φεύγει') + ' ' + inMin(x.w - now) : now > P.arr ? tr('έφτασε') : tr('φτάνεις') + ' ' + inMin(P.arr - now)}</p>
         <div class="btns"><button class="btn small" type="button" data-act="ongps">${watch != null ? tr('GPS: ανοιχτό') : tr('Θέση με GPS')}</button><button class="btn small" type="button" data-act="onalarm" ${notif ? 'aria-pressed="true"' : ''}>${window.TCPlat.web ? (notif ? tr('Θα σου το θυμίσω 10′ πριν') : tr('Θύμισέ μου 10′ πριν κατέβω')) : notif ? tr('Θα σε ειδοποιήσω 10′ πριν') : tr('Ειδοποίησέ με 10′ πριν κατέβω')}</button></div>${window.TCPlat.web ? `<p class="muted" data-webrem>${ONLYOPEN()}</p>` : ''}</div>
@@ -485,7 +481,9 @@
             await prepare(x, tell);
             n++;
           } catch (e) {
-            fail++;
+            // a timetable that is not out yet, or a train that is not in it: nothing went wrong, and pressing again does not help
+            if (e.unpub || e.none) n++;
+            else fail++;
           }
           if (A.curId !== id) return;
         }
@@ -714,7 +712,15 @@
         } catch (e) {}
       }
     }
-    window.TCOnboard = {prepAll: step => prepAll(step), prepare: x => prepare(x), trains: () => trains()};
+    window.TCOnboard = {prepAll: step => prepAll(step), prepare: x => prepare(x), trains: () => trains(),
+      // what can be downloaded now for a train: 0 nothing, 1 something. A timetable that is not out yet does not count
+      lacks: x => {
+        const e = TCTimes.late(x.d.date),
+          k = KEY(x);
+        return !store('stops')[k] && !(e && (store('win')[k] || !path(x, true)));
+      },
+      waits: x => !store('stops')[KEY(x)] && TCTimes.late(x.d.date)
+    };
     return {
       init(api) {
         A = api;
