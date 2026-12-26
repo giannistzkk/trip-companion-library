@@ -138,7 +138,10 @@
   async function ask(url, o, n = 0) {
     const r = await TCNet.fetch(url, o);
     // «too many requests», or «too busy» that comes with HTTP 200: twice more after a while, then it is a failure, not an empty city
-    const j = r.ok || r.status === 429 || r.status >= 500 ? await r.json().catch(() => ({error: {code: 'HTTP ' + r.status}})) : null;
+    const j =
+      r.ok || r.status === 429 || r.status >= 500
+        ? await r.json().catch(() => ({error: {code: 'HTTP ' + r.status}}))
+        : null;
     if (!j) throw new Error('HTTP ' + r.status);
     if (j.error || !r.ok) {
       if (n > 1) throw new Error(j.error?.code || 'HTTP ' + r.status);
@@ -608,6 +611,7 @@
       const c = at[n] || last,
         prev = n ? at[n - 1] : null,
         moves = d.rows.filter(r => r.move),
+        day1 = T.days.length === 1 && !at[0] && moves.length > 1,
         rows = [];
       const place = x => {
         if (!x) return null;
@@ -646,7 +650,32 @@
           car: tr('Βενζίνη και χάρτης χωρίς internet πριν φύγεις.')
         }[go.mode];
         moves.forEach(r => (r.how = [r.how, tip].filter(Boolean).join(' ')));
-        rows.push(...moves);
+        if (day1) {
+          // out and back the same day: the sights go between the journeys
+          const from = moves.map(r => mins(r.t)),
+            to = moves.map(r => mins((r.what.match(/\d{1,2}:\d{2}/g) || []).pop())),
+            here = C.filter(x => x === c || x.pool.length),
+            step = (18 * 60 + 30 - 10 * 60 - 30) / (moves.length - 1);
+          moves.forEach((r, j) => {
+            rows.push(r);
+            if (j === moves.length - 1) return;
+            const x = C[Math.min(C.length - 1, j + (C.length > moves.length - 1 ? 1 : 0))] || c,
+              a =
+                to[j] != null && to[j] !== from[j]
+                  ? to[j] + 20
+                  : from[j] != null
+                    ? from[j] + 120
+                    : 10 * 60 + 30 + step * j;
+            walkAround(
+              here.includes(x) ? x : c,
+              Math.ceil(a / 5) * 5,
+              (from[j + 1] ?? 10 * 60 + 30 + step * (j + 1)) - 30,
+              has(r.to) ? {name: r.to.name, lat: r.to.lat, lon: r.to.lon} : place(x),
+              rows,
+              6
+            );
+          });
+        } else rows.push(...moves);
         // home at the end: nothing after it
         if (!at[n]) end = 0;
         else if (t != null) {
@@ -709,7 +738,11 @@
         : tr('Με τα πόδια');
       if (food) d.foodBudget = Math.round(food / T.days.length);
       d.meals = [
-        {h: tr('Πρωινό'), t: tr('στο κατάλυμα ή από φούρνο'), sub: d.wake ? hm(mins(d.wake) + 25) : ''},
+        {
+          h: tr('Πρωινό'),
+          t: T.days.length === 1 && !at[0] ? tr('στο σπίτι ή από φούρνο') : tr('στο κατάλυμα ή από φούρνο'),
+          sub: d.wake ? hm(mins(d.wake) + 25) : ''
+        },
         {
           h: tr('Μεσημέρι'),
           t:
@@ -1048,6 +1081,12 @@
         C.map(c => `${c.name}${c.land ? ' (' + c.land + ')' : ''} ${c.n} ${G ? 'νύχτες' : 'nights'}`).join(', ') +
         '.'
     );
+    if (T.days.length === 1 && !T.stays.length)
+      L.push(
+        G
+          ? 'Μονοήμερη εκδρομή: γυρίζω το ίδιο βράδυ και δεν μένω πουθενά.'
+          : 'A day trip: I go back the same evening and stay nowhere.'
+      );
     T.days.forEach(d => {
       const p = s => String(s || '').replace(/<[^>]*>/g, '');
       const R = d.rows.map(r =>

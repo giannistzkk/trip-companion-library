@@ -135,7 +135,8 @@
               ? /^(place|city|town|village|locality)/.test(x.category || 'place')
               : x.type === 'STOP' && /RAIL|LONG|HIGHSPEED/.test((x.modes || ['RAIL']).join())
           )
-          .filter(x => !cc || x.country === cc)
+          // (towns of Slovakia come without a country: they count when none is in the right one)
+          .filter((x, i, L) => !cc || x.country === cc || (!x.country && !L.some(y => y.country === cc)))
           .sort((a, b) => (a.type === 'STOP') - (b.type === 'STOP'))
           .map(x => {
             const area = (x.areas || []).find(a => a.adminLevel === 4)?.name || '';
@@ -268,13 +269,16 @@
               .join('')
           : `<p class="muted">${tr('Με μία πόλη και χωρίς αφετηρία δεν υπάρχει μετακίνηση. Συνέχισε.')}</p>`,
       () =>
-        kindHtml() +
-        real()
-          .map(c => {
-            const s = D.stays[c.name] || {};
-            return `<div class="wzleg"><div class="wzl"><b>${A.esc(c.name)}</b><small>${c.n} ${c.n === 1 ? tr('νύχτα') : tr('νύχτες')}</small></div>${inp('stay|' + c.name + '|name', tr('Κατάλυμα'), s.name, tr('π.χ. Hostel Centro'))}${inp('stay|' + c.name + '|addr', tr('Διεύθυνση'), s.addr)}${inp('stay|' + c.name + '|code', tr('Κωδικός κράτησης'), s.code)}</div>`;
-          })
-          .join(''),
+        // out and back the same day
+        !nights()
+          ? `<p class="muted">${tr('Γυρίζεις την ίδια μέρα: δεν χρειάζεσαι κατάλυμα.')}</p>`
+          : kindHtml() +
+            real()
+              .map(c => {
+                const s = D.stays[c.name] || {};
+                return `<div class="wzleg"><div class="wzl"><b>${A.esc(c.name)}</b><small>${c.n} ${c.n === 1 ? tr('νύχτα') : tr('νύχτες')}</small></div>${inp('stay|' + c.name + '|name', tr('Κατάλυμα'), s.name, tr('π.χ. Hostel Centro'))}${inp('stay|' + c.name + '|addr', tr('Διεύθυνση'), s.addr)}${inp('stay|' + c.name + '|code', tr('Κωδικός κράτησης'), s.code)}</div>`;
+              })
+              .join(''),
       () =>
         `${rails() ? `<label class="fl ck"><input type="checkbox" data-wz="pass" ${D.pass.on ? 'checked' : ''}><span>${tr('Έχω πάσο (Interrail, Eurail ή άλλο)')}</span></label>` : ''}
         ${rails() && D.pass.on ? inp('passname', tr('Όνομα πάσου'), D.pass.name, 'Interrail Global Pass') + inp('passdays', tr('Πόσες μέρες ταξιδιού έχει'), D.pass.days, '7', 'number', 'inputmode="numeric" min="1"') : ''}
@@ -383,7 +387,9 @@
     const sum = () => {
       const n = nights();
       return real().length && D.start
-        ? `${n} ${n === 1 ? tr('νύχτα') : tr('νύχτες')} · ${A.wd(D.start)} ${A.dm(D.start)} – ${A.wd(A.addDays(D.start, n))} ${A.dm(A.addDays(D.start, n))}`
+        ? !n
+          ? `${tr('Μονοήμερη εκδρομή')} · ${A.wd(D.start)} ${A.dm(D.start)}`
+          : `${n} ${n === 1 ? tr('νύχτα') : tr('νύχτες')} · ${A.wd(D.start)} ${A.dm(D.start)} – ${A.wd(A.addDays(D.start, n))} ${A.dm(A.addDays(D.start, n))}`
         : '';
     };
     function render() {

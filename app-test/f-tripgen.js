@@ -176,9 +176,10 @@
   const askPlan = (
     text,
     lang,
-    today
+    today,
+    one = false
   ) => `You are an expert planner of independent, budget-aware trips. Today is ${today}.
-From the traveller's words below make the PLAN of the whole trip. Keep everything they already decided (dates, bookings, times, places, codes) exactly; decide the rest yourself so that nothing is missing. If there are no dates, choose sensible ones in the future. A sensible route: no zigzag, no more than one long journey a day, at least one night per city.
+From the traveller's words below make the PLAN of the whole trip. Keep everything they already decided (dates, bookings, times, places, codes) exactly; decide the rest yourself so that nothing is missing. If there are no dates, choose sensible ones in the future. A sensible route: no zigzag, no more than one long journey a day, ${one ? 'and it is a DAY TRIP: exactly ONE day. They leave home in the morning and go back home the same evening: "stays" is [], "stay" is null, "night" is empty, and "legs" has the way there and the way back' : 'at least one night per city. On the day they go back home "stay" is null and "night" is empty; a trip of one single day has no place to stay and its "legs" include the way back'}.
 Reply ONLY with JSON:
 {"title":"","sub":"route in a few words","currency":"EUR","people":["only names they gave"],"home":"country they come from, or empty",
 "pass":null or {"name":"Interrail Global Pass…","ref":"","valid":"","days":7,"note":"","reminder":""},
@@ -202,7 +203,9 @@ ${text}`;
       return {
         ...d,
         wakesUpAt: p ? {name: p.name, city: p.city, lat: p.lat, lon: p.lon} : i ? undefined : 'home / arrives this day',
-        sleepsAt: s ? {name: s.name, city: s.city, lat: s.lat, lon: s.lon, checkin: s.checkin} : d.night || undefined,
+        sleepsAt: s
+          ? {name: s.name, city: s.city, lat: s.lat, lon: s.lon, checkin: s.checkin}
+          : d.night || (i === sk.days.length - 1 ? 'goes back home this day' : undefined),
         realDepartures: (d.legs || []).map((l, k) => times[d.date + '|' + k]).filter(Boolean)
       };
     });
@@ -224,6 +227,7 @@ Rules:
 - "what": the place in <b>bold</b>. "how": 1–3 practical sentences on EVERY row: how to get there and in how many minutes, what it is and why it is worth it, price, opening hours, a tip, what to do next.
 - Every row where one moves has "mode" (train, metro, tram, bus, walk, flight, ferry, car, cable) and "from"/"to" with name and lat/lon, continuing from where the previous row ended. "move": true for every means of transport except walking.
 - Journeys: use the times in "realDepartures" exactly (they are real timetables: "dep", "arr", "line"); plan the rest of the day around them. When "est" is set they are from another date: write them with "~". When there are none, never write a train number and leave "t" as your best guess with "~": the app removes it. Times given by the traveller ("fixed") are never changed. Be at the station 15–20 minutes before.
+- When they go back home this day: the way back is the last journey, and there is no check-in and no place to stay, unless they woke up in one.
 - "meals": breakfast, lunch, dinner and shopping, each with what, where and about how much, inside "foodBudget".
 - "wake", "leave", "sleep", "cost", and in "wrong" what to do in rain or if a journey is missed.
 - ${HONEST}
@@ -236,7 +240,7 @@ ${text.slice(0, 12000)}`;
     sk,
     text,
     lang
-  ) => `For this trip write the lists, tips and safety notes of a travel app. Reply ONLY with JSON:
+  ) => `For this trip${sk.stays?.length ? '' : ' (no nights away from home: nothing about places to sleep)'} write the lists, tips and safety notes of a travel app. Reply ONLY with JSON:
 {"lists":[{"name":"every evening","daily":true,"note":"","groups":[{"h":"","w":"","items":["7–9 items"]}]},{"name":"backpack","daily":false,"groups":[{"h":"documents|clothes|tech|toiletries|other","items":["30–40 items in all, for this weather and length"]}]},{"name":"preparation","daily":false,"groups":[{"h":"3 months before|1 month before|1 week before|the day before","items":["20–30 items in all: bookings, reservations, apps, insurance, money, documents for these countries"]}]}],
 "transport":[{"h":"before every train / journey","items":[],"note":""},{"h":"how it works in each country (boards, platforms, reservations, apps)","items":["<b>Country:</b> …"]},{"h":"good to know","items":[]}],
 "info":[{"h":"money|sim and internet|water and food|customs|saving money","items":["concrete, per country"]}],
@@ -265,7 +269,21 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
     d.setUTCDate(d.getUTCDate() + n);
     return d.toISOString().slice(0, 10);
   };
-  function goodPlan(j) {
+  // the traveller has booked it: its name is in their words
+  const booked = (s, text) =>
+    !!s?.given &&
+    String(s.name || '')
+      .toLowerCase()
+      .split(/[^\p{L}\d]+/u)
+      .some(
+        w =>
+          w.length > 3 &&
+          !String(s.city || '')
+            .toLowerCase()
+            .includes(w) &&
+          text.toLowerCase().includes(w)
+      );
+  function goodPlan(j, text = '', one = false) {
     j = j && Array.isArray(j.days) ? j : j?.trip || {};
     const D = arr(j.days).filter(d => ISO.test(d?.date));
     if (!D.length) throw new Error(tr('Το AI δεν έδωσε μέρες. Γράψε πόλεις και ημερομηνίες.'));
@@ -281,8 +299,22 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
       }
       out.push(d);
     });
-    j.days = out;
+    j.days = one ? out.slice(0, 1) : out;
     j.stays = arr(j.stays);
+    if (j.days.length === 1) {
+      // out and back the same day: nowhere to sleep, and a way back
+      const d = j.days[0],
+        L = (d.legs = arr(d.legs)),
+        a = L[0]?.from,
+        b = L[L.length - 1]?.to;
+      if (!j.stays.some(s => booked(s, text))) {
+        j.stays = [];
+        d.stay = null;
+        d.night = '';
+      }
+      if (d.stay == null && ll(a) && ll(b) && TCTimes.km(a, b) > 3)
+        L.push({mode: L[L.length - 1].mode, from: b, to: a, at: '18:30'});
+    }
     j.currency = /^[A-Z]{3}$/.test(j.currency) ? j.currency : 'EUR';
     return j;
   }
@@ -475,7 +507,7 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
           h: tr('Πριν βασιστείς στο πρόγραμμα'),
           items: [
             tr('Το έγραψε AI: έλεγξε τιμές, ωράρια και ώρες τρένων πριν κλείσεις κάτι.'),
-            tr('Τα καταλύματα με «πρόταση» δεν έχουν κλειστεί.')
+            ...(stays.length ? [tr('Τα καταλύματα με «πρόταση» δεν έχουν κλειστεί.')] : [])
           ],
           note: ''
         }
@@ -496,7 +528,8 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
     text = String(text).trim();
     const lang = langOf(text);
     if (!memo || memo.key !== text) memo = {key: text, sk: null, times: {}, timed: false, days: {}, extra: null};
-    const M = memo;
+    const M = memo,
+      one = !!window.TCWish?.oneDay(text);
     // a busy moment is not the end of a long job: three tries with a pause in between
     const q = async (prompt, o) => {
       for (let n = 0; ; n++) {
@@ -511,7 +544,9 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
     if (!M.sk) {
       on(0.02, tr('Χαράζω τη διαδρομή και τις διανυκτερεύσεις…'));
       M.sk = goodPlan(
-        await q(askPlan(text, lang, TCClock.realDate().toISOString().slice(0, 10)), {think: 'medium', solo: true})
+        await q(askPlan(text, lang, TCClock.realDate().toISOString().slice(0, 10), one), {think: 'medium', solo: true}),
+        text,
+        one
       );
     }
     const sk = M.sk,

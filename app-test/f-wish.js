@@ -76,12 +76,14 @@ Answer ONLY with JSON: {"likes":{"art":0,"history":0,"nature":0,"food":0,"night"
 Turn it into a draft with real cities in a sensible order.
 - "places": first copy every place the text names, in English. The cities must be in these places and nowhere else.
 - "country" of a city: its two-letter code.
-- "cities" must never be empty when the text names any place. A country, region or island: choose its best cities for what they like, 2 or 3 nights each. A city: use it. "nights" must add up to the length they gave (a week = 7, a weekend = 2); no length given: 2 or 3 nights per city.
+- "cities" must never be empty when the text names any place. A country, region or island: choose its best cities for what they like, 2 or 3 nights each. A city: use it. "nights" must add up to the length they gave (a week = 7, a weekend = 2); no length given: 2 or 3 nights per city. A day trip (out and back the same day): "nights" 0 and "return" true.
 - "start": the date they gave. Only a month: the 10th of it. No date at all: "".
-- "home" and "budget": only if the text says so, otherwise "".
+- "home": the town they leave from or live in, when the text says it ("from X", "from X to Y", "I live in X"), otherwise "". Then it is not one of the "cities".
+- "budget": only if the text says so, otherwise "".
 - "stay": where they want to sleep, if they say it: "hostel", "room" (guest house, apartment, Airbnb) or "hotel"; otherwise "".
 - "wish": what they want to see, do or eat, in their own words and language.
 Example: "4 days in Bavaria in June 2027, beer and lakes" → {"places":["Bavaria"],"title":"","start":"2027-06-10","home":"","return":false,"cities":[{"name":"Munich","country":"DE","nights":2},{"name":"Füssen","country":"DE","nights":2}],"budget":"","currency":"","mode":"train","stay":"","wish":"beer and lakes"}
+Example: "day trip from Lyon to Annecy on 5 June 2027" → {"places":["Lyon","Annecy"],"title":"","start":"2027-06-05","home":"Lyon","return":true,"cities":[{"name":"Annecy","country":"FR","nights":0}],"budget":"","currency":"","mode":"","stay":"","wish":""}
 Answer ONLY with JSON in exactly this form.`;
   // i18n-on
   // countries that a text names, in any of the five languages: ['IT', …]. The AI's answer is checked against them
@@ -233,6 +235,23 @@ Answer ONLY with JSON in exactly this form.`;
     // (in long notes there are dates of bookings too: there the AI's choice between them counts first)
     return ((String(text).length > 300 ? same || said : said || same) || C[0])?.iso || '';
   }
+  // a day trip: out and back the same day, nowhere to sleep. Not «a week in Rome with a day trip to Pisa»
+  // i18n-off
+  const DAY1 =
+      /μονοημερ|αυθημερ|ιδι[οα] (?:το )?(?:βραδυ|απογευμα|μερα)|day[ -]?trip|(?:one|single|1)[ -]day\b|same (?:day|evening|night)|excursion de un dia|(?:mismo|en el) dia|tagesausfl|tagestour|tagestrip|eintagig|(?:am selben|am gleichen) (?:tag|abend)|gita (?:di un giorno|giornaliera|in giornata)|(?:stesso giorno|in giornata)|(?:για|for|por|fur|per) (?:1|μι?α|one|a|un|einen|ein) (?:μερα|day|dia|tag|giorno)(?!\p{L})/u,
+    LONGER = new RegExp(
+      `(?<!\\p{L})(?:μερεσ|ημερεσ|νυχτ(?:α|εσ)|βραδια|days|nights?|dias|noches?|tagen?|nachte?|giorni|notti|notte|ε?βδομαδ\\p{L}*|weeks?|weekend|semanas?|wochen?|wochenende|settiman[ae]|σαββατοκυριακ\\p{L}*|μηνα|month|monat)(?!\\p{L})|\\d{1,2}\\s*(?:-|–|εωσ|ωσ|μεχρι|to|until|al|bis)\\s*\\d{1,2}\\.?\\s*(?:του |of |de )?(?:/|(?:${MONTH.join('|')})(?!\\p{L}))`,
+      'u'
+    );
+  // i18n-on
+  function oneDay(text) {
+    const f = flat(text).replace(/same night/g, 'same day');
+    return (
+      DAY1.test(f) &&
+      !LONGER.test(f) &&
+      new Set(dates(text, TCClock.date().toISOString().slice(0, 10)).map(x => x.iso)).size < 2
+    );
+  }
   const FREE = {json: true};
   // what C (cities with their texts) and wish mean: {by, prefs, cities: {name: {ideas, keep}}}
   async function understand(C, wish, on = () => {}) {
@@ -309,13 +328,14 @@ Answer ONLY with JSON in exactly this form.`;
       );
       if (off(j).length) return null; // better nothing than another country
     }
+    const one = oneDay(text);
     const C = (Array.isArray(j?.cities) ? j.cities : [])
       .map(c => ({
         name: String(c?.name || '')
           .replace(/[<>]/g, '')
           .trim()
           .slice(0, 60),
-        n: Math.max(0, Math.min(60, Math.round(+c?.nights) || 0)),
+        n: one ? 0 : Math.max(0, Math.min(60, Math.round(+c?.nights) || 0)),
         cc: /^[A-Z]{2}$/i.test(c?.country) ? c.country.toUpperCase() : '', // Amalfi is in Colombia too
         named: true // (the AI's spelling: replaced by the name in the traveller's language)
       }))
@@ -336,12 +356,15 @@ Answer ONLY with JSON in exactly this form.`;
         .replace(/[<>]/g, '')
         .trim()
         .slice(0, 200);
+    const home = s(j.home).slice(0, 60),
+      // the town they leave from is not a stop of a day trip as well
+      out = one ? C.filter(c => flat(c.name) !== flat(home)) : C;
     return {
       title: s(j.title).slice(0, 60),
       start,
-      home: {name: s(j.home).slice(0, 60)},
-      back: j.return !== false,
-      cities: C,
+      home: {name: home},
+      back: one || j.return !== false,
+      cities: out.length ? out : C,
       budget: +j.budget > 0 ? String(Math.round(+j.budget)) : '',
       cur: /^[A-Z]{3}$/.test(j.currency) ? j.currency : 'EUR',
       mode: ['train', 'bus', 'flight', 'ferry', 'car'].includes(j.mode) ? j.mode : '',
@@ -349,5 +372,5 @@ Answer ONLY with JSON in exactly this form.`;
       wish: s(j.wish)
     };
   }
-  return {understand, trip, read, date, _test: {obj, ASK, TRIP, lands}};
+  return {understand, trip, read, date, oneDay, _test: {obj, ASK, TRIP, lands}};
 })();
