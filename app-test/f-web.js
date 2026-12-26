@@ -144,25 +144,36 @@
   const SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',
     PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 8v8M8 12h8"/></svg>';
   // where the browser's own share button is: Safari 26 hides it behind ••• at the bottom right, older ones have it at the bottom in the middle,
-  // an iPad and Chrome at the top right; in any other browser we do not know
-  function spot(ua = navigator.userAgent, touch = navigator.maxTouchPoints) {
-    if (/CriOS/.test(ua)) return {at: 'tr'};
+  // an iPad at the top right. Chrome: left of the address on an upright iPhone, right of it on its side and in older versions (seen in Chromium's
+  // toolbar_view_controller.mm, Dec 2026); its bar may also be at the bottom, and no page can tell. In any other browser we do not know
+  function spot(ua = navigator.userAgent, touch = navigator.maxTouchPoints, wide = innerWidth > innerHeight) {
+    if (/CriOS/.test(ua)) return {at: /iPhone|iPod/.test(ua) && !wide ? 'tl' : 'tr', chrome: true};
     if (/FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\//.test(ua)) return {at: ''};
     if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1)) return {at: 'tr'};
     return +(/Version\/(\d+)/.exec(ua)?.[1] || 0) >= 26 ? {at: 'br', dots: true} : {at: 'bc'};
   }
+  // what to tap first, and where to look when it is not there
+  const FIRST = {
+    tl: () => tr('Πάτα το τετράγωνο με το βέλος, αριστερά από τη διεύθυνση.'),
+    tr: () => tr('Πάτα το τετράγωνο με το βέλος, πάνω δεξιά.'),
+    bc: () => tr('Πάτα το τετράγωνο με το βέλος, κάτω στη μέση.'),
+    '': () => tr('Πάτα «Κοινή χρήση» στο μενού του browser.')
+  };
+  const ELSE = {
+    tl: () => tr('Δεν είναι εκεί; Κοίτα δεξιά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.'),
+    tr: () => tr('Δεν είναι εκεί; Κοίτα αριστερά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.')
+  };
   const shut = () => document.querySelector('.iguide')?.remove();
   function guide() {
     shut();
-    const {at, dots} = spot(),
+    const {at, dots, chrome} = spot(),
       arrow = at ? `<div class="garr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div>` : '',
       first = dots
         ? tr('Πάτα ••• κάτω δεξιά και μετά «Κοινή χρήση».')
-        : {bc: tr('Πάτα το τετράγωνο με το βέλος, κάτω στη μέση.'), tr: tr('Πάτα το τετράγωνο με το βέλος, πάνω δεξιά.')}[at] ||
-          tr('Πάτα «Κοινή χρήση» στο μενού του browser.');
+        : FIRST[at]() + (chrome ? `<small>${ELSE[at]()}</small>` : '');
     const row = (n, pic, t) => `<li><b class="num">${n}</b><i aria-hidden="true">${pic}</i><span>${t}</span></li>`;
     const el = document.createElement('div');
-    el.className = `iguide ${at}`;
+    el.className = at ? `iguide g${at}` : 'iguide';
     el.innerHTML = `<div class="gbox" role="dialog" aria-label="${tr('Βάλ’ τη στην οθόνη Αφετηρίας')}">
       <div class="phead"><b>${tr('Τρία πατήματα')}</b><button type="button" class="px" data-act="instx" aria-label="${tr('Κλείσιμο')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <ol>${row(1, dots ? '•••' : SHARE, first)}${row(2, PLUS, tr('Κατέβα στη λίστα και πάτα «Προσθήκη στην οθόνη Αφετηρίας».'))}${row(3, '<img src="icons/apple-180.png" alt="">', tr('Άφησε ανοιχτό το «Άνοιγμα ως εφαρμογής Ιστού» και πάτα «Προσθήκη».'))}</ol>
@@ -192,7 +203,31 @@
       has = A.S.get('tc.trips', []).length;
     const step = (n, pic, t, s) =>
       `<li><div class="ipic" aria-hidden="true">${pic}</div><p><b class="num">${n}</b><span>${t}<small>${s}</small></span></p></li>`;
-    const why = `<p>${tr('Μέσα στο Safari τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.')}</p>
+    // the first step as it looks in the browser that is open
+    const {at, dots, chrome} = spot(),
+      known = /^(tl|tr)$/.test(at),
+      sq = `<i class="on">${SHARE}</i>`,
+      one = known
+        ? step(
+            1,
+            `<div class="ibar">${at === 'tl' ? sq : '<i>‹</i>'}<span>${host}</span>${at === 'tl' ? '<b>•••</b>' : sq}</div>`,
+            FIRST[at](),
+            chrome ? ELSE[at]() : ''
+          )
+        : at || dots || inApp()
+          ? step(
+              1,
+              `<div class="ibar"><i>‹</i><span>${host}</span><em>•••</em></div><div class="irow on">${SHARE}<span>${tr('Κοινή χρήση')}</span></div>`,
+              tr('Πάτα ••• και μετά «Κοινή χρήση».'),
+              tr('Αν βλέπεις κατευθείαν το τετράγωνο με το βέλος, πάτα αυτό.')
+            )
+          : step(
+              1,
+              `<div class="irow"><s></s></div><div class="irow on">${SHARE}<span>${tr('Κοινή χρήση')}</span></div><div class="irow"><s></s></div>`,
+              FIRST[''](),
+              tr('Αν βλέπεις κατευθείαν το τετράγωνο με το βέλος, πάτα αυτό.')
+            );
+    const why = `<p>${tr('Μέσα στον browser τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.')}</p>
       <p><b>${has ? tr('Όσα έγραψες εδώ δεν περνούν μόνα τους εκεί. Κράτα πρώτα αντίγραφο, και στη νέα εφαρμογή πάτα «Έχω αντίγραφο ασφαλείας».') : tr('Κάν’ το πριν φτιάξεις ταξίδι: όσα γράψεις εδώ δεν περνούν μόνα τους εκεί.')}</b></p>
       ${has ? `<div class="btns"><a class="btn" href="#backup">${tr('Κράτα αντίγραφο')}</a></div>` : ''}`;
     const cta = inApp() ? '' : `<div class="pad icta"><img src="icons/apple-180.png" alt=""><button class="btn pri wide" type="button" data-act="instgo">${tr('Βάλ’ τη στην οθόνη Αφετηρίας')}</button><button class="btn wide" type="button" data-act="instno">${tr('Όχι τώρα')}</button></div>`;
@@ -205,7 +240,7 @@
           : ''
       }
       <ol class="inst">
-      ${step(1, `<div class="ibar"><i>‹</i><span>${host}</span><em>•••</em></div><div class="irow on">${SHARE}<span>${tr('Κοινή χρήση')}</span></div>`, tr('Πάτα ••• και μετά «Κοινή χρήση».'), tr('Αν βλέπεις κατευθείαν το τετράγωνο με το βέλος, πάτα αυτό.'))}
+      ${one}
       ${step(2, `<div class="irow"><s></s></div><div class="irow on">${PLUS}<span>${tr('Προσθήκη στην οθόνη Αφετηρίας')}</span></div><div class="irow"><s></s></div>`, tr('Κατέβα στη λίστα και πάτα «Προσθήκη στην οθόνη Αφετηρίας».'), tr('Δεν το βλέπεις; Στο τέλος της λίστας πάτα «Επεξεργασία ενεργειών» και πρόσθεσέ το.'))}
       ${step(3, `<div class="iadd"><img src="icons/apple-180.png" alt=""><span>Trip Companion</span><em>${tr('Προσθήκη')}</em></div><div class="irow"><span>${tr('Άνοιγμα ως εφαρμογής Ιστού')}</span><u></u></div>`, tr('Άφησε ανοιχτό το «Άνοιγμα ως εφαρμογής Ιστού» και πάτα «Προσθήκη».'), tr('Μετά άνοιξέ τη από το νέο εικονίδιο. Την πρώτη φορά με internet, για να κατέβει ολόκληρη.'))}
       </ol>
@@ -231,7 +266,7 @@
         ? `<button class="golink" type="button" data-act="instgo" data-net><b>${tr('Έχεις Android; Κατέβασε την εφαρμογή')}</b><span>${tr('Με ειδοποιήσεις και widget.')}</span></button>`
         : '',
       first
-        ? `<button class="golink" type="button" data-act="bkrestore"><b>${tr('Έχω αντίγραφο ασφαλείας')}</b><span>${P.ios ? tr('Από άλλο κινητό ή από το Safari.') : tr('Από άλλο κινητό ή υπολογιστή.')}</span></button>`
+        ? `<button class="golink" type="button" data-act="bkrestore"><b>${tr('Έχω αντίγραφο ασφαλείας')}</b><span>${P.ios ? tr('Από άλλο κινητό ή από τον browser.') : tr('Από άλλο κινητό ή υπολογιστή.')}</span></button>`
         : '',
       first
         ? `<p class="muted">${tr('Τα ταξίδια μένουν μόνο σε αυτή τη συσκευή. Αν σβήσεις την εφαρμογή, χάνονται: κράτα αντίγραφο.')} ${st}</p>`
@@ -265,6 +300,8 @@
   (window.TCX = window.TCX || []).push({
     init(api) {
       A = api;
+      // no zoom of the whole page (style.css says it too): Safari ignores the viewport line for two fingers
+      document.addEventListener('gesturestart', e => e.preventDefault(), {passive: false});
       if (P.installed) document.documentElement.classList.add('pwa');
       // Safari would grey out our own kinds of files
       if (P.ios) A.$('#impfile')?.removeAttribute('accept');

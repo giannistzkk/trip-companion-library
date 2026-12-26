@@ -1290,8 +1290,8 @@
   'Ενημέρωση τώρα': 'Jetzt aktualisieren',
   'Δεν έγινε η ενημέρωση. Δοκίμασε ξανά.': 'Das Update hat nicht geklappt. Versuche es noch einmal.',
   'Η εφαρμογή είναι ήδη στην οθόνη Αφετηρίας.': 'Die App ist schon auf dem Home-Bildschirm.',
-  'Μέσα στο Safari τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.':
-    'In Safari können deine Reisen gelöscht werden, wenn du 7 Tage nicht zurückkommst. Vom Home-Bildschirm aus bleiben sie, und die App öffnet sich ohne Internet.',
+  'Μέσα στον browser τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.':
+    'Im Browser können deine Reisen gelöscht werden, wenn du 7 Tage nicht zurückkommst. Vom Home-Bildschirm aus bleiben sie, und die App öffnet sich ohne Internet.',
   'Όσα έγραψες εδώ δεν περνούν μόνα τους εκεί. Κράτα πρώτα αντίγραφο, και στη νέα εφαρμογή πάτα «Έχω αντίγραφο ασφαλείας».':
     'Was du hier geschrieben hast, wandert nicht von selbst dorthin. Mach zuerst eine Sicherung und tippe in der neuen App auf „Ich habe eine Sicherung“.',
   'Κάν’ το πριν φτιάξεις ταξίδι: όσα γράψεις εδώ δεν περνούν μόνα τους εκεί.':
@@ -1325,7 +1325,7 @@
   'Βάλ’ τη πρώτα στην οθόνη Αφετηρίας': 'Leg sie zuerst auf den Home-Bildschirm',
   'Τρία βήματα. Αλλιώς τα ταξίδια σου μπορεί να σβηστούν.': 'Drei Schritte. Sonst können deine Reisen gelöscht werden.',
   'Έχω αντίγραφο ασφαλείας': 'Ich habe eine Sicherung',
-  'Από άλλο κινητό ή από το Safari.': 'Von einem anderen Handy oder aus Safari.',
+  'Από άλλο κινητό ή από τον browser.': 'Von einem anderen Handy oder aus dem Browser.',
   'Τα ταξίδια μένουν μόνο σε αυτή τη συσκευή. Αν σβήσεις την εφαρμογή, χάνονται: κράτα αντίγραφο.':
     'Reisen bleiben nur auf diesem Gerät. Löschst du die App, sind sie weg: Mach eine Sicherung.',
   'Έχεις καινούργια πράγματα χωρίς αντίγραφο': 'Du hast Neues ohne Sicherung',
@@ -1667,6 +1667,9 @@
   'μετακίνηση μπήκε κατά προσέγγιση (ευθεία)': 'Fahrt wurde ungefähr gezeichnet (als gerade Linie)',
   'Σελίδα': 'Seite',
   'Το PDF δεν έγινε.': 'Das PDF wurde nicht erstellt.',
+  'Πάτα το τετράγωνο με το βέλος, αριστερά από τη διεύθυνση.': 'Tippe auf das Quadrat mit dem Pfeil, links neben der Adresse.',
+  'Δεν είναι εκεί; Κοίτα δεξιά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.': 'Nicht da? Schau rechts neben der Adresse, oder unten, wenn die Adresse dort steht.',
+  'Δεν είναι εκεί; Κοίτα αριστερά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.': 'Nicht da? Schau links neben der Adresse, oder unten, wenn die Adresse dort steht.',
   'Άνοιγμα ρυθμίσεων': 'Einstellungen öffnen',
   'Δοκιμαστική ειδοποίηση': 'Testmitteilung',
   'Οι ώρες είναι στην ώρα του κινητού σου τώρα· η εφαρμογή λογαριάζει τη διαφορά ώρας της χώρας κάθε μέρας.':

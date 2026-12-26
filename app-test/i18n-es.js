@@ -1284,8 +1284,8 @@
   'Ενημέρωση τώρα': 'Actualizar ahora',
   'Δεν έγινε η ενημέρωση. Δοκίμασε ξανά.': 'No se ha podido actualizar. Inténtalo otra vez.',
   'Η εφαρμογή είναι ήδη στην οθόνη Αφετηρίας.': 'La app ya está en la pantalla de inicio.',
-  'Μέσα στο Safari τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.':
-    'Dentro de Safari tus viajes pueden borrarse si no vuelves en 7 días. Desde la pantalla de inicio se quedan, y la app se abre sin internet.',
+  'Μέσα στον browser τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.':
+    'En el navegador, tus viajes pueden borrarse si no vuelves en 7 días. Desde la pantalla de inicio se quedan, y la app se abre sin internet.',
   'Όσα έγραψες εδώ δεν περνούν μόνα τους εκεί. Κράτα πρώτα αντίγραφο, και στη νέα εφαρμογή πάτα «Έχω αντίγραφο ασφαλείας».':
     'Lo que has escrito aquí no pasa allí solo. Haz primero una copia y en la nueva app toca «Tengo una copia de seguridad».',
   'Κάν’ το πριν φτιάξεις ταξίδι: όσα γράψεις εδώ δεν περνούν μόνα τους εκεί.':
@@ -1318,7 +1318,7 @@
   'Βάλ’ τη πρώτα στην οθόνη Αφετηρίας': 'Ponla primero en la pantalla de inicio',
   'Τρία βήματα. Αλλιώς τα ταξίδια σου μπορεί να σβηστούν.': 'Tres pasos. Si no, tus viajes pueden borrarse.',
   'Έχω αντίγραφο ασφαλείας': 'Tengo una copia de seguridad',
-  'Από άλλο κινητό ή από το Safari.': 'De otro móvil o de Safari.',
+  'Από άλλο κινητό ή από τον browser.': 'De otro móvil o del navegador.',
   'Τα ταξίδια μένουν μόνο σε αυτή τη συσκευή. Αν σβήσεις την εφαρμογή, χάνονται: κράτα αντίγραφο.':
     'Los viajes se quedan solo en este dispositivo. Si borras la app, se pierden: guarda una copia.',
   'Έχεις καινούργια πράγματα χωρίς αντίγραφο': 'Tienes cosas nuevas sin copia',
@@ -1659,6 +1659,9 @@
   'μετακίνηση μπήκε κατά προσέγγιση (ευθεία)': 'trayecto se dibujó de forma aproximada (en línea recta)',
   'Σελίδα': 'Página',
   'Το PDF δεν έγινε.': 'No se ha podido crear el PDF.',
+  'Πάτα το τετράγωνο με το βέλος, αριστερά από τη διεύθυνση.': 'Toca el cuadrado con la flecha, a la izquierda de la dirección.',
+  'Δεν είναι εκεί; Κοίτα δεξιά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.': '¿No está ahí? Mira a la derecha de la dirección, o abajo si tienes ahí la dirección.',
+  'Δεν είναι εκεί; Κοίτα αριστερά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.': '¿No está ahí? Mira a la izquierda de la dirección, o abajo si tienes ahí la dirección.',
   'Άνοιγμα ρυθμίσεων': 'Abrir ajustes',
   'Δοκιμαστική ειδοποίηση': 'Notificación de prueba',
   'Οι ώρες είναι στην ώρα του κινητού σου τώρα· η εφαρμογή λογαριάζει τη διαφορά ώρας της χώρας κάθε μέρας.':

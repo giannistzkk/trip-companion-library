@@ -222,7 +222,73 @@ window.TCFiles = (() => {
       ?.screen({on})
       .catch(() => {});
 
-  // ---------- full-screen viewer (images: pinch to zoom, double tap 2×; PDFs: every page)
+  // ---------- full-screen viewer (two fingers to zoom, double tap 2×; PDFs: every page)
+  // the page itself never zooms, so the picture or the PDF does: two fingers up to 5×, double tap 2× and back
+  function zoomable(body) {
+    let k = 1,
+      two = null,
+      from = null,
+      tap = null;
+    // [x, y] on the screen: where the fingers were, and where they are now; what was under them stays under them
+    const set = (n, from, to = from) => {
+      const all = [...body.querySelectorAll('img,canvas')],
+        el = all.find(c => c.getBoundingClientRect().bottom >= from[1]) || all.at(-1);
+      if (!el) return;
+      const a = el.getBoundingClientRect();
+      if (k === 1) body.style.setProperty('--w', el.clientWidth + 'px');
+      k = Math.min(5, Math.max(1, n));
+      body.style.setProperty('--z', k);
+      body.classList.toggle('zoomed', k > 1);
+      const b = el.getBoundingClientRect(),
+        q = body.clientWidth / body.getBoundingClientRect().width; // (large letters: the screen and the scroll count differently)
+      body.scrollLeft += (b.left + ((from[0] - a.left) / a.width) * b.width - to[0]) * q;
+      body.scrollTop += (b.top + ((from[1] - a.top) / a.height) * b.height - to[1]) * q;
+    };
+    const twice = p => set(k > 1 ? 1 : 2, p);
+    const read = t => ({
+      d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1,
+      p: [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2]
+    });
+    body.addEventListener(
+      'touchstart',
+      e => {
+        two = e.touches.length === 2 ? {...read(e.touches), k} : null;
+        if (two) tap = null;
+        from = two ? null : [e.touches[0].clientX, e.touches[0].clientY];
+      },
+      {passive: true}
+    );
+    body.addEventListener(
+      'touchmove',
+      e => {
+        if (!two || e.touches.length !== 2) return;
+        if (e.cancelable) e.preventDefault();
+        const n = read(e.touches);
+        set((two.k * n.d) / two.d, two.p, n.p);
+        two.p = n.p;
+      },
+      {passive: false}
+    );
+    body.addEventListener(
+      'touchend',
+      e => {
+        if (two) {
+          if (e.touches.length < 2) two = null;
+          return;
+        }
+        const t = e.changedTouches[0],
+          was = tap;
+        if (!from || Math.hypot(t.clientX - from[0], t.clientY - from[1]) > 12) return (tap = null); // it was a scroll
+        tap = {x: t.clientX, y: t.clientY, t: e.timeStamp};
+        if (!was || tap.t - was.t > 350 || Math.hypot(tap.x - was.x, tap.y - was.y) > 30) return;
+        tap = null;
+        if (e.cancelable) e.preventDefault();
+        twice([t.clientX, t.clientY]);
+      },
+      {passive: false}
+    );
+    body.addEventListener('dblclick', e => twice([e.clientX, e.clientY]));
+  }
   let ov;
   async function view(fid, title, ticket) {
     const r = await get(fid);
@@ -249,6 +315,7 @@ window.TCFiles = (() => {
         const pdf = await lib.getDocument({data: new Uint8Array(await r.blob.arrayBuffer())}).promise;
         body.innerHTML = '';
         body.classList.add('pdf');
+        zoomable(body);
         const w = Math.min(body.clientWidth || innerWidth, 900) * Math.min(2, devicePixelRatio || 1);
         for (let p = 1; p <= Math.min(pdf.numPages, 60); p++) {
           if (!ov?.isConnected) break;
@@ -270,7 +337,7 @@ window.TCFiles = (() => {
       img.src = await url(fid);
       body.appendChild(img);
       body.classList.add('img');
-      img.ondblclick = () => body.classList.toggle('z2');
+      zoomable(body);
     } else
       body.innerHTML = `<p class="vmsg">${tr('Δεν προβάλλεται εδώ. Πάτα κοινοποίηση για να το ανοίξεις με άλλη εφαρμογή.')}</p>`;
   }

@@ -1622,8 +1622,8 @@ window.I18N = (() => {
     'Ενημέρωση τώρα': 'Update now',
     'Δεν έγινε η ενημέρωση. Δοκίμασε ξανά.': 'The update did not work. Try again.',
     'Η εφαρμογή είναι ήδη στην οθόνη Αφετηρίας.': 'The app is already on the Home Screen.',
-    'Μέσα στο Safari τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.':
-      'Inside Safari your trips may be erased if you do not come back for 7 days. From the Home Screen they stay, and the app opens without internet.',
+    'Μέσα στον browser τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.':
+      'In the browser your trips may be erased if you do not come back for 7 days. From the Home Screen they stay, and the app opens without internet.',
     'Όσα έγραψες εδώ δεν περνούν μόνα τους εκεί. Κράτα πρώτα αντίγραφο, και στη νέα εφαρμογή πάτα «Έχω αντίγραφο ασφαλείας».':
       'What you wrote here does not move there by itself. Make a backup first, and in the new app tap “I have a backup”.',
     'Κάν’ το πριν φτιάξεις ταξίδι: όσα γράψεις εδώ δεν περνούν μόνα τους εκεί.':
@@ -1655,7 +1655,7 @@ window.I18N = (() => {
     'Βάλ’ τη πρώτα στην οθόνη Αφετηρίας': 'Put it on the Home Screen first',
     'Τρία βήματα. Αλλιώς τα ταξίδια σου μπορεί να σβηστούν.': 'Three steps. Otherwise your trips may be erased.',
     'Έχω αντίγραφο ασφαλείας': 'I have a backup',
-    'Από άλλο κινητό ή από το Safari.': 'From another phone or from Safari.',
+    'Από άλλο κινητό ή από τον browser.': 'From another phone or from the browser.',
     'Τα ταξίδια μένουν μόνο σε αυτή τη συσκευή. Αν σβήσεις την εφαρμογή, χάνονται: κράτα αντίγραφο.':
       'Trips stay only on this device. If you delete the app they are lost: keep a backup.',
     'Έχεις καινούργια πράγματα χωρίς αντίγραφο': 'You have new things without a backup',
@@ -1995,6 +1995,9 @@ window.I18N = (() => {
     'μετακίνηση μπήκε κατά προσέγγιση (ευθεία)': 'journey was drawn approximately (straight)',
     'Σελίδα': 'Page',
     'Το PDF δεν έγινε.': 'The PDF was not made.',
+    'Πάτα το τετράγωνο με το βέλος, αριστερά από τη διεύθυνση.': 'Tap the square with the arrow, left of the address.',
+    'Δεν είναι εκεί; Κοίτα δεξιά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.': 'Not there? Look right of the address, or at the bottom if your address bar is there.',
+    'Δεν είναι εκεί; Κοίτα αριστερά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.': 'Not there? Look left of the address, or at the bottom if your address bar is there.',
     'Άνοιγμα ρυθμίσεων': 'Open settings',
     'Δοκιμαστική ειδοποίηση': 'Test notification',
     'Οι επόμενες': 'Coming up',

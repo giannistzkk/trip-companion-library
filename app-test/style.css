@@ -65,6 +65,10 @@ html,
 body {
   height: 100%;
 }
+/* fingers scroll, they never zoom the page (letters: Settings; tickets and photos zoom inside their own screen, the map by itself) */
+html {
+  touch-action: pan-x pan-y;
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -2245,7 +2249,7 @@ textarea.scrolls {
   flex: 1;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pan-y pinch-zoom;
+  touch-action: pan-x pan-y;
 }
 .vbody.img {
   display: flex;
@@ -2257,22 +2261,30 @@ textarea.scrolls {
   max-height: 100%;
   object-fit: contain;
 }
-.vbody.img.z2 img {
+.vbody.img.zoomed {
+  align-items: normal;
+  justify-content: normal;
+}
+.vbody.img.zoomed img {
+  flex: none;
   max-width: none;
   max-height: none;
-  width: 200%;
+  width: calc(var(--w) * var(--z));
+  height: auto;
+  margin: auto;
 }
 .vbody.pdf {
   padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  align-items: center;
+  align-items: flex-start;
   background: #222;
 }
 .vbody.pdf canvas {
-  width: 100%;
-  max-width: 900px;
+  flex: none;
+  width: calc(min(100%, 900px) * var(--z, 1));
+  margin: 0 auto;
   height: auto;
   background: #fff;
 }
@@ -8010,6 +8022,7 @@ html.ios .vq textarea {
   font-weight: 700;
 }
 .ibar em,
+.ibar .on,
 .irow.on,
 .iadd em {
   outline: 2px solid var(--ink);
@@ -8024,6 +8037,11 @@ html.ios .vq textarea {
   height: 8px;
   background: var(--line);
 }
+.ibar .on {
+  display: grid;
+  padding: 4px 6px;
+}
+.ibar svg,
 .irow svg {
   flex: none;
   width: 24px;
@@ -8498,12 +8516,15 @@ table.mini.chr td:first-child {
   justify-content: flex-end;
   background: rgba(0, 0, 0, 0.6);
 }
-.iguide.tr {
+.iguide.gtr,
+.iguide.gtl {
   justify-content: flex-start;
 }
 .gbox {
   display: flex;
   flex-direction: column;
+  max-height: 100%;
+  overflow: auto;
   background: var(--bg);
   color: var(--ink);
   border-top: 3px solid var(--rule);
@@ -8524,6 +8545,12 @@ table.mini.chr td:first-child {
   border-bottom: 1px solid var(--line);
   font-size: 16px;
   font-weight: 700;
+}
+.iguide li small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mut);
 }
 .iguide li .num {
   font-size: 24px;
@@ -8558,8 +8585,8 @@ table.mini.chr td:first-child {
   justify-content: center;
   padding: 0 22px 10px;
 }
-.br .garr,
-.tr .garr {
+.gbr .garr,
+.gtr .garr {
   justify-content: flex-end;
 }
 .garr svg {
@@ -8570,11 +8597,16 @@ table.mini.chr td:first-child {
   stroke-width: 3;
   animation: gpoint 0.9s ease-in-out infinite alternate;
 }
-.tr .garr {
+.gtl .garr {
+  justify-content: flex-start;
+}
+.gtr .garr,
+.gtl .garr {
   order: -1;
   padding: 10px 22px 0;
 }
-.tr .garr svg {
+.gtr .garr svg,
+.gtl .garr svg {
   transform: rotate(180deg);
   animation-name: gpointup;
 }
