@@ -65,7 +65,7 @@
           from =
             from ||
             m[1]
-              .replace(/^.*\b(?:τρένο|train|bus|λεωφορείο|πτήση|flight|πλοίο|ferry)\b/i, '')
+              .replace(/^(?:.*(?<!\p{L}))?(?:τρένο|train|bus|λεωφορείο|πτήση|flight|πλοίο|ferry)(?!\p{L})/iu, '')
               .replace(/^[^\p{L}]+/u, '')
               .trim();
           to = to || m[2].trim();
@@ -88,12 +88,10 @@
         ? tr('Επόμενο τρένο')
         : {bus: tr('Επόμενο λεωφορείο'), flight: tr('Επόμενη πτήση'), ferry: tr('Επόμενο πλοίο')}[mode] ||
           tr('Επόμενη μετακίνηση');
-    const dayWord = x =>
-      x.d.date === A.today()
-        ? tr('Σήμερα')
-        : x.d.date === A.addDays(A.today(), 1)
-          ? tr('Αύριο')
-          : `${A.wd(x.d.date)} ${A.dm(x.d.date)}`;
+    const dayWord = x => {
+      const date = window.TCTime?.dateOf(x.di, x.ri) || x.d.date;
+      return date === A.today() ? tr('Σήμερα') : date === A.addDays(A.today(), 1) ? tr('Αύριο') : `${A.wd(date)} ${A.dm(date)}`;
+    };
     function dirs(x, e) {
       const c = coords(x.r.from),
         q = c || (e.from ? e.from + (x.d.country ? ', ' + plain(x.d.country).split(/[→,]/)[0] : '') : '');
@@ -174,7 +172,7 @@
         const {x, trains} = next();
         if (!x || (d.date !== A.today() && A.T.days.some(y => y.date === A.today()))) return '';
         const e = ends(x);
-        return `<a class="nxline" href="#next"><small>${label(x.mode, trains)}</small><span class="t">${A.esc(A.short(x.r.t))}</span><span class="w">${e.from && e.to ? A.od(e.from, e.to) : A.esc(plain(x.r.what).slice(0, 60))}${x.d.date !== A.today() ? `<em>${dayWord(x)}</em>` : ''}</span><b data-ncd="${x.w}">${dur(x.w - TCClock.now())}</b></a>`;
+        return `<a class="nxline" href="#next"><small>${label(x.mode, trains)}</small><span class="t">${A.esc(A.short(x.r.t))}</span><span class="w">${e.from && e.to ? A.od(e.from, e.to) : A.esc(plain(x.r.what).slice(0, 60))}${dayWord(x) !== tr('Σήμερα') ? `<em>${dayWord(x)}</em>` : ''}</span><b data-ncd="${x.w}">${dur(x.w - TCClock.now())}</b></a>`;
       },
       _test: {list, next, ends, card}
     };

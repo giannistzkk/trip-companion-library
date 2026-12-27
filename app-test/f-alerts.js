@@ -302,6 +302,29 @@
       for (let i = 0; i < ri; i++) if ((A.mins(R[i].t) ?? 0) >= 18 * 60) return m + 1440;
       return m;
     }
+    // the day on which a row really is: 00:40 at the end of a day is already the next one
+    const dateOf = (di, ri) => A.addDays(A.T.days[di].date, Math.floor((minute(di, ri) ?? 0) / 1440));
+    // where the trip is now, or null when no day of it is today: the clock of the app goes by it (TCClock.date)
+    let zn = {};
+    function zoneNow() {
+      const now = TCClock.now(),
+        k = Math.floor(now / 2e4);
+      if (zn.k === k && zn.T === A.T) return zn.z;
+      zn = {k, T: A.T, z: null}; // (also stops a question inside the question)
+      const near = TCClock.day(new Date(now));
+      (A.T?.days || []).some((d, di) => {
+        if (!d.date || Math.abs(A.dayDiff(near, d.date)) > 1) return false;
+        let z = tzOf(di);
+        d.rows.forEach((r, ri) => {
+          const w = when(di, ri);
+          if (w && +w <= now && minute(di, ri) < 1440) z = (isMove(r) && zp(r.to)) || zone(di, ri) || z;
+        });
+        if (!z || +at(d.date, 0, z) > now || +at(A.addDays(d.date, 1), 0, z) <= now) return false;
+        zn.z = z;
+        return true;
+      });
+      return zn.z;
+    }
     // the real moment of a row, or null when it has no time
     function when(di, ri) {
       const m = minute(di, ri);
@@ -542,25 +565,47 @@
           if (+n.at > now + 30e3) out.push({...n, id: hash(A.curId + n.key), extra: {view: n.view}});
         })
       );
-      return out.sort((a, b) => a.at - b.at).slice(0, 60);
+      return out.sort((a, b) => a.at - b.at).slice(0, MOST);
     }
     let schedT = 0;
-    window.TCAlerts = {plan: () => (A.T && cfg().on ? plan() : []), reschedule: () => reschedule(), on: () => cfg().on, can: () => !!LN(), turnOn: () => setOn()};
+    window.TCAlerts = {plan: () => (cfg().on ? planAll() : []), render: () => renderView(), reschedule: () => reschedule(), on: () => cfg().on, can: () => !!LN(), turnOn: () => setOn()};
     const reschedule = () => {
       clearTimeout(schedT);
       schedT = setTimeout(schedule, 800);
     };
+    // Android keeps up to 500 alarms of an app: 60 here, and f-depart.js + f-times.js set up to about 230 more. The soonest win
+    const MOST = 60;
+    const planAll = () =>
+      window.TCTurn.each(plan)
+        .sort((a, b) => a.at - b.at)
+        .slice(0, MOST);
+    // 7000–9999: «get off in 10′», sights, the preparation (f-onboard.js, f-focus.js, f-live.js). They are not written again from here, so
+    // they are not thrown away either, unless there is no trip left
+    const foreign = id => id >= 7000 && id < 10000;
+    let doing = null,
+      again = false;
     async function schedule() {
+      if (doing) return void (again = true); // (two together would leave the reminders of both)
+      doing = write();
+      await doing;
+      doing = null;
+      if (again) {
+        again = false;
+        schedule();
+      }
+    }
+    async function write() {
       const P = LN();
-      if (!P || !A.T) return;
+      if (!P) return;
       try {
-        const pend = await P.getPending();
-        if (pend.notifications?.length) await P.cancel({notifications: pend.notifications.map(n => ({id: n.id}))});
-        if (!cfg().on) return;
+        const pend = (await P.getPending()).notifications || [],
+          gone = pend.filter(n => !A.trips.length || !foreign(n.id));
+        if (gone.length) await P.cancel({notifications: gone.map(n => ({id: n.id}))});
+        if (!cfg().on || !A.trips.length) return;
         const perm = await P.checkPermissions();
         if (perm.display !== 'granted') return;
         await ensureChannel();
-        const L = plan();
+        const L = planAll();
         if (L.length)
           await P.schedule({
             notifications: L.map(n => ({
@@ -569,7 +614,7 @@
               body: n.body,
               channelId: 'trip',
               schedule: {at: n.at, allowWhileIdle: true},
-              extra: n.extra,
+              extra: {...n.extra, trip: n.trip},
               smallIcon: 'ic_stat_trip'
             }))
           });
@@ -614,7 +659,8 @@
       try {
         exact = (await P?.checkExactNotificationSetting?.())?.exact_alarm;
       } catch (e) {}
-      const L = A.T ? plan() : [];
+      const L = planAll(),
+        names = window.TCTurn.real();
       const sw = (k, label, sub) =>
         `<label class="sw"><input type="checkbox" data-nf="${k}" ${c[k] ? 'checked' : ''} ${k !== 'on' && !c.on ? 'disabled' : ''}><span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></label>`;
       el.innerHTML = `<div class="sec">${sw('on', tr('Ειδοποιήσεις ταξιδιού'), tr('Δουλεύουν χωρίς internet. Προγραμματίζονται για τις επόμενες 10 μέρες κάθε φορά που ανοίγεις την εφαρμογή.'))}
@@ -627,9 +673,10 @@
       ${sw('rain', tr('Βροχή'), tr('Το πρωί, αν η πρόγνωση δίνει βροχή 50% ή πάνω, με το «Αν κάτι πάει στραβά» της μέρας.'))}
       ${P && exact === 'denied' && c.on ? `<div class="note urgent">${tr('Για να έρχονται στο λεπτό, επίτρεψε «Ξυπνητήρια και υπενθυμίσεις» στην εφαρμογή.')}<div class="btns"><button class="btn small" type="button" data-act="nfexact">${tr('Άνοιγμα ρυθμίσεων')}</button></div></div>` : ''}
       ${c.on ? `<div class="btns"><button class="btn small" type="button" data-act="nftest">${tr('Δοκιμαστική ειδοποίηση')}</button></div>` : ''}</div>
+      ${c.on ? window.TCTurn.box() : ''}
       ${
         c.on && L.length
-          ? `<div class="sec"><h3>${tr('Οι επόμενες')}</h3><ul class="nlist">${L.slice(0, 12)
+          ? `<div class="sec"><h3>${tr('Οι επόμενες')}</h3>${names.length > 1 || (names[0] && !names[0].open) ? `<p class="muted">${tr('Για τα ταξίδια')}: ${A.esc(names.map(x => x.title).join(' · '))}</p>` : ''}<ul class="nlist">${L.slice(0, 12)
               .map(
                 n =>
                   `<li><span class="t">${A.wd(A.ymd(n.at))} ${A.pad(n.at.getHours())}:${A.pad(n.at.getMinutes())}</span><span>${A.esc(n.title)}</span></li>`
@@ -644,17 +691,23 @@
     // ---------- widget + alarm (native)
     function pushWidget() {
       const N = NAT();
-      if (!N?.widget || !A.T) return;
+      if (!N?.widget) return;
+      if (!A.trips.length) return void N.widget({data: ''}).catch(() => {});
+      const id = window.TCTurn.main() || A.curId;
+      if (id) A.as(id, () => widgetOf(N));
+    }
+    function widgetOf(N) {
       const i0 = Math.max(
         0,
-        A.T.days.findIndex(d => d.date >= A.today())
+        A.T.days.findIndex(d => d.date >= A.addDays(A.today(), -1)) // (a train after midnight belongs to the day before)
       );
       const days = A.T.days.slice(i0, i0 + 4).map((d, k) => ({
         date: d.date,
         n: i0 + k + 1,
         title: plain(d.title || d.route).slice(0, 60),
+        tz: tzOf(i0 + k) || '',
         rows: d.rows
-          .map(r => ({t: A.short(r.t), m: A.mins(r.t), text: plain(r.what).slice(0, 80), move: isMove(r)}))
+          .map((r, ri) => ({at: +(when(i0 + k, ri) || 0), t: A.short(r.t), m: A.mins(r.t), text: plain(r.what).slice(0, 80), move: isMove(r)}))
           .filter(r => r.m != null)
       }));
       const before = A.T.days[0] && A.T.days[0].date > A.today() ? A.dayDiff(A.today(), A.T.days[0].date) : 0;
@@ -662,10 +715,11 @@
         data: JSON.stringify({title: A.T.title, before, total: A.T.days.length, lang: I18N.ui || A.LANG, days})
       }).catch(() => {});
     }
-    window.TCTime = {at: (...x) => at(...x), tzOf: di => tzOf(di), tzAt: (a, o) => tzAt(a, o), zone, when, lands}; // shared with f-next.js (next train)
+    window.TCTime = {at: (...x) => at(...x), tzOf: di => tzOf(di), tzAt: (a, o) => tzAt(a, o), zone, when, dateOf, lands}; // shared with f-next.js (next train)
     return {
       init(api) {
         A = api;
+        TCClock.zone(zoneNow);
         ensureChannel(); // (a notification for a channel that does not exist is dropped by Android without a word)
         clearInterval(tick);
         tick = setInterval(() => {
@@ -675,6 +729,7 @@
         LN()?.addListener?.('localNotificationActionPerformed', a => {
           const d = +a?.notification?.extra?.day,
             v = a?.notification?.extra?.view;
+          if (a?.notification?.extra?.trip && !A.switchTo(a.notification.extra.trip)) return; // (deleted meanwhile)
           if (v) location.hash = '#' + v;
           if (d && A.T) {
             A.sel = d;
@@ -725,11 +780,18 @@
         const N = NAT(),
           wk = A.mins(d.wake),
           clock = A.$('#today .clock');
-        if (!N?.alarm || wk == null || !clock || d.date < A.today()) return;
+        if (!N?.alarm || wk == null || !clock) return;
+        // the clock of the phone knows an hour, not a day: only what rings within 24 hours, in the phone's own hour
+        const w = +at(d.date, wk, tzOf(di));
+        if (w <= TCClock.now() || w > TCClock.now() + 864e5) return;
         clock.insertAdjacentHTML(
           'afterend',
-          `<div class="pad" style="padding-top:0"><button class="btn small" type="button" data-alarm="${wk}" data-alabel="${A.esc(plain(d.title || d.route).slice(0, 40))}">${tr('Βάλε ξυπνητήρι')} ${A.pad(Math.floor(wk / 60))}:${A.pad(wk % 60)}</button></div>`
+          `<div class="pad" style="padding-top:0"><button class="btn small" type="button" data-alarm="${w}" data-alabel="${A.esc(plain(d.title || d.route).slice(0, 40))}">${tr('Βάλε ξυπνητήρι')} ${A.pad(Math.floor(wk / 60))}:${A.pad(wk % 60)}</button></div>`
         );
+      },
+      renew() {
+        reschedule();
+        pushWidget();
       },
       all() {
         reschedule();
@@ -741,10 +803,11 @@
       },
       click(t, ds) {
         if (ds.alarm) {
-          const m = +ds.alarm;
+          const w = new Date(+ds.alarm),
+            m = w.getHours() * 60 + w.getMinutes();
           NAT()
             .alarm({hour: Math.floor(m / 60), minute: m % 60, message: `${tr('Ταξίδι')}: ${ds.alabel || ''}`})
-            .then(() => A.toast(tr('Το ξυπνητήρι μπήκε στο ρολόι')))
+            .then(() => A.done(tr('Το ξυπνητήρι μπήκε στο ρολόι')))
             .catch(e => A.toast(e.message || tr('Δεν μπήκε το ξυπνητήρι')));
           return true;
         }
@@ -775,7 +838,7 @@
         }
         return false;
       },
-      _test: {at, tzOf, zone, when, evening, plan, upcoming, nowNext}
+      _test: {at, tzOf, zone, when, evening, plan, planAll, schedule, pushWidget, upcoming, nowNext}
     };
   })()
 );

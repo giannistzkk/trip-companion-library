@@ -1,7 +1,7 @@
 /* Trip Companion — a whole trip from a few words, as detailed as one planned by hand. One single question to the AI gave a
    short skeleton, so the work is split (window.TCGen.make):
    1 the plan: dates, cities, places to stay, journeys, budget, what to see each day
-   2 real departures for its journeys from Transitous (open timetables), so that the AI does not guess train times
+   2 real departures for its journeys from the open timetables (f-server.js), so that the AI does not guess train times
    3 the days, two at a time, hour by hour with practical advice, meals, map points
    4 the lists, tips, country notes and SOS
    5 a check: days that came out thin are asked for again, once, saying what was missing
@@ -12,6 +12,22 @@
   const BATCH = 2,
     PAR = 2;
   let memo = null; // {key, sk, times, days: {date: day}, extra}
+
+  // the work so far is kept on the phone too: the app may be closed before the last day is written
+  const KEPT = 'tc.gen';
+  const store = () => {
+    try {
+      memo ? localStorage.setItem(KEPT, JSON.stringify({...memo, at: TCClock.real()})) : localStorage.removeItem(KEPT);
+    } catch (e) {} // (no room: only until the app closes)
+  };
+  function stored() {
+    try {
+      const m = JSON.parse(localStorage.getItem(KEPT));
+      return m?.key && m.sk && TCClock.real() - m.at < 3 * 864e5 ? m : null;
+    } catch (e) {
+      return null;
+    }
+  }
 
   // i18n-off
   const LANGS = {el: 'Greek', en: 'English', es: 'Spanish', de: 'German', it: 'Italian'};
@@ -177,7 +193,9 @@
     text,
     lang,
     today,
-    one = false
+    one = false,
+    want = 0,
+    had = ''
   ) => `You are an expert planner of independent, budget-aware trips. Today is ${today}.
 From the traveller's words below make the PLAN of the whole trip. Keep everything they already decided (dates, bookings, times, places, codes) exactly; decide the rest yourself so that nothing is missing. If there are no dates, choose sensible ones in the future. A sensible route: no zigzag, no more than one long journey a day, ${one ? 'and it is a DAY TRIP: exactly ONE day. They leave home in the morning and go back home the same evening: "stays" is [], "stay" is null, "night" is empty, and "legs" has the way there and the way back' : 'at least one night per city. On the day they go back home "stay" is null and "night" is empty; a trip of one single day has no place to stay and its "legs" include the way back'}.
 Reply ONLY with JSON:
@@ -189,7 +207,7 @@ Reply ONLY with JSON:
  "legs":[{"mode":"train|bus|flight|ferry|car","from":{"name":"main station, local name","lat":0,"lon":0},"to":{"name":"","lat":0,"lon":0},"at":"HH:MM wanted departure","fixed":true if the traveller gave this time}],
  "see":["6–9 real sights, neighbourhoods, viewpoints or experiences for this day, in walking order"],"foodBudget":20}],
 "budget":{"reserve":50,"note":"","cats":[{"id":"food","name":"","plan":0},{"id":"move","name":"","plan":0},{"id":"stay","name":"","plan":0},{"id":"see","name":"","plan":0},{"id":"misc","name":"","plan":0}]}}
-Rules: one entry in "days" for EVERY day from the first to the last, with consecutive dates. The budget adds up to what they said, or to a realistic amount. Places to stay: the kind they ask for (hostel, room or apartment, hotel, camping); if they do not say, choose it from their budget per person and night: hostel when it is tight, a guest house or apartment in the middle, a hotel when it is comfortable. ${HONEST}
+Rules: one entry in "days" for EVERY day from the first to the last, with consecutive dates.${want ? ` They ask for ${want} days: "days" has ${want} entries.` : ''}${had ? ` Your previous answer was wrong: ${had}. Correct exactly this.` : ''} The town they leave from is not a stop: never a night there, unless they ask for it. If there is probably no direct flight from their town, the connection is two flights in "legs" on the same day, never a night where they change planes. The budget adds up to what they said, or to a realistic amount. Places to stay: the kind they ask for (hostel, room or apartment, hotel, camping); if they do not say, choose it from their budget per person and night: hostel when it is tight, a guest house or apartment in the middle, a hotel when it is comfortable. ${HONEST}
 Write every text in ${LANGS[lang]}.
 
 THE TRAVELLER'S WORDS:
@@ -283,9 +301,22 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
             .includes(w) &&
           text.toLowerCase().includes(w)
       );
-  function goodPlan(j, text = '', one = false) {
+  // want: the days the traveller asked for; when the AI gave fewer, days in the same city come before the last one
+  // a night in the town they leave from (its name is in their words, once)
+  function atHome(j, text) {
+    const F = window.TCWish?.from(text);
+    return F?.name && !F.again ? arr(j?.stays).filter(s => TCWish.like(s?.city, F.name) && !booked(s, text)) : [];
+  }
+  function goodPlan(j, text = '', one = false, want = 0, exact = false) {
     j = j && Array.isArray(j.days) ? j : j?.trip || {};
-    const D = arr(j.days).filter(d => ISO.test(d?.date));
+    let D = arr(j.days).filter(d => ISO.test(d?.date));
+    const no = atHome(j, text),
+      away = D.filter(d => !no.includes(j.stays?.[d.stay]));
+    if (away.length && away.length < D.length && away.some(d => d.stay != null)) {
+      const first = D.map(d => d.date).sort()[0],
+        off = Math.round((Date.parse(away.map(d => d.date).sort()[0]) - Date.parse(first)) / 864e5);
+      D = away.map(d => ({...d, date: plus(d.date, -off)}));
+    }
     if (!D.length) throw new Error(tr('Το AI δεν έδωσε μέρες. Γράψε πόλεις και ημερομηνίες.'));
     D.sort((a, b) => a.date.localeCompare(b.date));
     // no day may be missing in the middle
@@ -299,6 +330,21 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
       }
       out.push(d);
     });
+    if (!one && out.length < want) {
+      const last = out.length > 1 ? out.pop() : null;
+      while (out.length < want - (last ? 1 : 0)) {
+        const p = out[out.length - 1];
+        out.push({date: plus(p.date, 1), title: p.title, country: p.country, stay: p.stay, see: [], legs: []});
+      }
+      if (last) out.push({...last, date: plus(out[out.length - 1].date, 1)});
+    }
+    // more days than they asked for: first the ones that only repeat the city of the day before
+    while (!one && exact && want && out.length > want) {
+      let k = -1;
+      for (let i = out.length - 2; i > 0 && k < 0; i--) if (out[i].stay != null && out[i].stay === out[i - 1].stay && !arr(out[i].legs).length) k = i;
+      out.splice(k < 0 ? out.length - 2 : k, 1);
+      out.forEach((d, i) => i && (d.date = plus(out[0].date, i)));
+    }
     j.days = one ? out.slice(0, 1) : out;
     j.stays = arr(j.stays);
     if (j.days.length === 1) {
@@ -527,7 +573,8 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
   async function make(text, {ask, on = () => {}, onModel, pause = 15000} = {}) {
     text = String(text).trim();
     const lang = langOf(text);
-    if (!memo || memo.key !== text) memo = {key: text, sk: null, times: {}, timed: false, days: {}, extra: null};
+    if (memo?.key !== text) memo = stored();
+    if (memo?.key !== text) memo = {key: text, sk: null, times: {}, timed: false, days: {}, extra: null};
     const M = memo,
       one = !!window.TCWish?.oneDay(text);
     // a busy moment is not the end of a long job: three tries with a pause in between
@@ -543,11 +590,23 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
     };
     if (!M.sk) {
       on(0.02, tr('Χαράζω τη διαδρομή και τις διανυκτερεύσεις…'));
-      M.sk = goodPlan(
-        await q(askPlan(text, lang, TCClock.realDate().toISOString().slice(0, 10), one), {think: 'medium', solo: true}),
-        text,
-        one
-      );
+      const {n: want, exact} = one || text.length > 3000 || !window.TCWish ? {n: 0, exact: false} : TCWish.total(text), // (a long text is a plan with its own dates)
+        fault = j => {
+          const n = arr((j?.days ? j : j?.trip)?.days).length;
+          return [
+            n && want && (n < want || (exact && n > want)) ? `it had ${n} days and they ask for ${want}` : '',
+            !one && atHome(j?.days ? j : j?.trip, text).length ? 'it had nights in the town they leave from' : ''
+          ].filter(Boolean).join('; ');
+        },
+        plan = (had = '') => q(askPlan(text, lang, TCClock.day(TCClock.realDate()), one, want, had), {think: 'medium', solo: true});
+      let j = await plan();
+      const bad = fault(j);
+      if (bad) {
+        const j2 = await plan(bad).catch(() => null);
+        if (j2 && fault(j2).length < bad.length) j = j2;
+      }
+      M.sk = goodPlan(j, text, one, want, exact);
+      store();
     }
     const sk = M.sk,
       D = sk.days;
@@ -557,6 +616,7 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
         on(0.15 + (0.1 * d) / n, tr('Βρίσκω πραγματικές ώρες τρένων…'), `${d}/${n}`)
       ).catch(() => {});
       M.timed = true;
+      store();
     }
     const jobs = [],
       left = D.filter(d => !M.days[d.date]);
@@ -600,6 +660,7 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
           err = e;
           window.TCLog?.log('ai', 'trip: ' + (e.message || e));
         }
+        if (memo === M) store();
         tell();
       }
     };
@@ -607,11 +668,13 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
     const missing = D.filter(d => !M.days[d.date]).map(d => d.date);
     if (missing.length === D.length && err) throw err;
     on(1, tr('Ελέγχω ότι όλα ταιριάζουν…'));
-    return {trip: build(sk, M.days, M.extra, text, M.times), missing, extra: !!M.extra};
+    return {trip: build(sk, M.days, M.extra, text, M.times), missing, extra: !!M.extra, why: err?.kind || ''};
   }
   window.TCGen = {
     make,
-    forget: () => (memo = null),
+    forget: () => ((memo = null), store()),
+    // a trip that was not finished when the app closed
+    left: () => (memo ? null : (m => m && {wish: m.key})(stored())),
     days: () => (memo?.sk ? memo.sk.days.length : 0),
     _test: {goodPlan, thin, build, stamp, plainDay, askDays, askPlan, langOf, SAMPLE}
   };

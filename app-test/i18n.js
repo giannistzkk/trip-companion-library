@@ -156,9 +156,6 @@ window.I18N = (() => {
       'Say in your own words where and when you want to go, even in one sentence. The AI turns it into a trip, free of charge.',
     'Χωρίς AI μπορώ να φτιάξω ένα πρόχειρο από όσα έγραψες, ή φτιάξ’ το βήμα βήμα.':
       'Without AI I can make a draft from what you wrote, or you can build it step by step.',
-    'Δεν κατάλαβα πού θέλεις να πας. Γράψε τουλάχιστον μία πόλη.':
-      'I did not understand where you want to go. Write at least one city.',
-    'Δες αν κατάλαβα σωστά και συνέχισε.': 'Check that I got it right, then continue.',
     'Διάλεξε μέρα αναχώρησης και συνέχισε.': 'Choose the day you leave, then continue.',
     'Βοηθώ μόνο με το ταξίδι σου: πρόγραμμα, μετακινήσεις, φαγητό, καιρό, έξοδα και ό,τι χρειαστείς στον δρόμο.':
       'I only help with your trip: plan, transport, food, weather, expenses and whatever you need on the road.',
@@ -653,8 +650,6 @@ window.I18N = (() => {
     'Διάλεξε για κάθε τρένο. Τίποτα δεν αλλάζει πριν την αποθήκευση.':
       'Choose for each train. Nothing changes before you save.',
     'Δεν υπάρχουν τρένα με ώρα στο υπόλοιπο ταξίδι.': 'There are no trains with a time in the rest of the trip.',
-    'Οι ώρες έρχονται από το Transitous, που μαζεύει τα δρομολόγια που δημοσιεύουν οι σιδηρόδρομοι. Δεν τις γράφει AI. Ελέγχονται μία φορά την εβδομάδα, και κάθε μέρα τις τελευταίες 14.':
-      'The times come from Transitous, which collects the timetables that the railways publish. No AI writes them. They are checked once a week, and every day in the last 14.',
     'Με κλειστή εφαρμογή το Android μπορεί να καθυστερήσει ή να παραλείψει έναν έλεγχο, ειδικά με εξοικονόμηση μπαταρίας. Γι’ αυτό ελέγχω και κάθε φορά που ανοίγεις την εφαρμογή.':
       'With the app closed, Android may delay or skip a check, especially with battery saving. That is why I also check every time you open the app.',
     'Άλλαξε η ώρα σε τρένο με κράτηση. Έλεγξε με τον σιδηρόδρομο.':
@@ -1266,8 +1261,6 @@ window.I18N = (() => {
     'Δεν έχουν δημοσιευτεί ακόμα τα δρομολόγια για αυτή την ημερομηνία — έλεγξε ξανά αργότερα.':
       'The timetables for this date have not been published yet — check again later.',
     'Η πηγή έχει σήμερα δρομολόγια ως': 'Today the source has timetables until',
-    'Οι ώρες έρχονται από το Transitous, που μαζεύει τα δρομολόγια που δημοσιεύουν οι σιδηρόδρομοι. Δεν τις γράφει AI. Ελέγχονται μία φορά την εβδομάδα, και κάθε μέρα την τελευταία εβδομάδα· δεν αλλάζει τίποτα χωρίς να σε ρωτήσω.':
-      'The times come from Transitous, which collects the timetables that railways publish. No AI writes them. They are checked once a week, and every day in the last week; nothing changes without asking you.',
     'Μια πρόταση εμφανίζεται μόνο αν το τρένο σταματά και στους δύο σταθμούς και η διάρκεια είναι λογική. «Εκτίμηση» σημαίνει ότι τα στοιχεία δεν τα δίνει ο ίδιος ο σιδηρόδρομος, ή ότι είναι από άλλη μέρα.':
       'A suggestion appears only if the train stops at both stations and the duration makes sense. “Estimate” means that the data does not come from the railway itself, or that it is from another day.',
     'Η ώρα δεν επιβεβαιώθηκε από δρομολόγιο: δες την στο ÖBB Scotty ή στο DB Navigator.':
@@ -2500,8 +2493,6 @@ window.I18N = (() => {
     'Ψάχνω…': 'Searching…',
     'Βρες τα επόμενα τρένα': 'Find the next trains',
     απευθείας: 'direct',
-    'Δρομολόγια: Transitous (δωρεάν, ανοιχτά δεδομένα). Επιβεβαίωσε στον πίνακα του σταθμού.':
-      'Timetables: Transitous (free, open data). Confirm on the station board.',
     'Ή γράψε την ώρα του τρένου που θα πάρεις': "Or type the time of the train you'll take",
     'Νέο πρόγραμμα της μέρας': 'New plan for the day',
     ήταν: 'was',
@@ -2737,7 +2728,6 @@ window.I18N = (() => {
     'Ανανέωση στάσεων': 'Refresh stops',
     'Κατέβασε στάσεις και αξιοθέατα': 'Download stops and sights',
     'Για όλα τα τρένα του ταξιδιού': "For all the trip's trains",
-    'Δρομολόγια: Transitous (ανοιχτά δεδομένα).': 'Timetables: Transitous (open data).',
     Έτοιμα: 'Ready',
     'Φτάνεις σε λιγότερο από 10′.': 'You arrive in less than 10′.',
     'Σε 10′ κατεβαίνεις': 'Your stop in 10′',
@@ -3053,8 +3043,6 @@ window.I18N = (() => {
     'Τι έκανες όταν έγινε το σφάλμα;': 'What were you doing when the error happened?',
     'Οι ρυθμίσεις ανανεώθηκαν': 'Settings refreshed',
     'Νέα έκδοση': 'New version',
-    'Πάτα για λήψη· άνοιξε το αρχείο για να ενημερωθεί η εφαρμογή. Τα δεδομένα σου μένουν.':
-      'Tap to download; open the file to update the app. Your data stays.',
     'Κατάσταση υπηρεσιών': 'Service status',
     'Ποιες δωρεάν υπηρεσίες απαντούν τώρα.': 'Which free services answer now.',
     'Δοκιμή λειτουργιών': 'Function test',
@@ -3081,13 +3069,192 @@ window.I18N = (() => {
     'Όλα όσα χρειάζεσαι χωρίς σήμα, με ένα κουμπί.': 'Everything you need without signal, with one button.',
     'Οι δωρεάν υπηρεσίες που χρησιμοποιεί η εφαρμογή.': 'The free services the app uses.',
     'Για να δεις τι δουλεύει σε αυτό το κινητό.': 'To see what works on this phone.',
-    'Έτοιμο χωρίς internet ': 'Ready offline '
+    'Έτοιμο χωρίς internet ': 'Ready offline ',
+    'Πηγές': 'Sources',
+    'Πηγές δρομολογίων': 'Timetable sources',
+    'Από πού έρχονται οι ώρες, με ποια άδεια και τι λείπει.': 'Where the times come from, under which licence, and what is missing.',
+    'Ώρες από τα ανοιχτά δεδομένα των σιδηροδρόμων.': 'Times from the open data of the railways.',
+    'Ώρες από ανοιχτά δεδομένα των σιδηροδρόμων. Επιβεβαίωσε στον πίνακα του σταθμού.': 'Times from open data of the railways. Confirm on the station board.',
+    'Οι σταθμοί, η μέρα και η ώρα. Δεν γράφονται σε κανένα αρχείο.': 'The stations, the day and the time. They are not written to any file.',
+    'Ο server μας, στην Oracle, στο Μιλάνο της Ιταλίας': 'Our server, hosted by Oracle in Milan, Italy',
+    'Δεν υπάρχει λογαριασμός, διαφήμιση ή μέτρηση χρήσης. Ο μόνος δικός μας server απαντά για δρομολόγια. Κρατά τη διεύθυνση IP σου στη μνήμη το πολύ 24 ώρες, μόνο για να μετρά πόσες ερωτήσεις κάνει.': 'There is no account, advertising or usage tracking. The only server of ours answers about timetables. It holds your IP address in memory for at most 24 hours, only to count how many questions it asks.',
+    'Τα δρομολόγια δεν απαντούν τώρα.': 'The timetables are not answering now.',
+    'Τα δρομολόγια δεν απαντούν τώρα. Αυτές οι ώρες είναι αποθηκευμένες από τις {d}.': 'The timetables are not answering now. These times were saved on {d}.',
+    'Δες τις ώρες στην εταιρεία ή στο Google Maps.': 'See the times at the company or on Google Maps.',
+    'Λείπουν τα δρομολόγια από': 'The timetables are missing for',
+    'Δεν έχουμε δρομολόγια για αυτή την περιοχή.': 'We have no timetables for this area.',
+    'Μπορεί να υπάρχει πιο γρήγορο τρένο από αυτά εδώ.': 'There may be a faster train than these.',
+    'Δες τις ώρες στην επίσημη σελίδα.': 'See the times on the official page.',
+    'Αυτές οι διαδρομές είναι αργές. Ίσως υπάρχει πιο γρήγορη που δεν την έχουμε.': 'These journeys are slow. There may be a faster one that we do not have.',
+    'Οι ώρες έρχονται από ανοιχτά δεδομένα που δημοσιεύουν οι σιδηρόδρομοι και οι χώρες.': 'The times come from open data that the railways and the countries publish.',
+    'Σελίδα της πηγής': 'Page of the source',
+    'Άδεια χρήσης': 'Licence',
+    'Τα δρομολόγια τα δημοσιεύουν οι σιδηρόδρομοι και οι χώρες. Ο server μας τα ενώνει και βρίσκει τη διαδρομή: μια ώρα μπορεί να έχει αλλάξει μετά την ημερομηνία της πηγής.': 'The timetables are published by the railways and the countries. Our server joins them and finds the journey: a time may have changed after the date of the source.',
+    '«Εκτίμηση» γράφουμε όταν το αρχείο το έφτιαξε κάποιος άλλος από τα στοιχεία του σιδηρόδρομου.': 'We write “estimate” when someone else put the file together from the data of the railway.',
+    'Τι λείπει': 'What is missing',
+    'Σε πολλές χώρες': 'In many countries',
+    'δεν έχουμε αυτόν τον σιδηρόδρομο': 'we do not have this railway',
+    'Οι ώρες έρχονται από τα δρομολόγια που δημοσιεύουν οι σιδηρόδρομοι. Δεν τις γράφει AI. Ελέγχονται μία φορά την εβδομάδα, και κάθε μέρα τις τελευταίες 14.': 'The times come from the timetables that the railways publish. No AI writes them. They are checked once a week, and every day in the last 14.',
+    'Δες τι αλλάζει και κατέβασέ τη. Τα δεδομένα σου μένουν.': 'See what changes and download it. Your data stay.',
+    'Οι ώρες των τρένων ενημερώνονται.': 'Train times are being updated.',
+    'Βλέπεις τις τελευταίες αποθηκευμένες.': 'You see the last saved ones.',
+    'Τελειώνει περίπου:': 'Ends around:',
+    'Τώρα έχεις την': 'You now have',
+    'Κατέβασε την ενημέρωση': 'Download the update',
+    'Πώς μπαίνει': 'How to install it',
+    'Πάτα «Ξεκίνα τη λήψη». Ανοίγει ο browser και κατεβαίνει ένα αρχείο': 'Tap “Start the download”. Your browser opens and downloads one file',
+    'Μόλις κατέβει, πάτα πάνω του: στην ειδοποίηση ή στις «Λήψεις».': 'When it is done, tap the file: in the notification or in “Downloads”.',
+    'Αν το Android ρωτήσει για εγκατάσταση από αυτή την πηγή, πάτα «Ρυθμίσεις», άναψε τον διακόπτη και γύρνα πίσω. Το ζητά μία φορά.': 'If Android asks about installing from this source, tap “Settings”, turn the switch on and go back. It asks once.',
+    'Πάτα «Ενημέρωση». Αν το Android θέλει να ελέγξει πρώτα την εφαρμογή, άφησέ το.': 'Tap “Update”. If Android wants to check the app first, let it.',
+    'Ξεκίνα τη λήψη': 'Start the download',
+    'Πληροφορία': 'Information',
+    'Πρόσεξε': 'Careful',
+    'Ό,τι έχεις μένει όπως είναι: ταξίδια, έξοδα, έγγραφα.': 'Everything you have stays as it is: trips, expenses, documents.',
+    'μέσα στο budget': 'within budget',
+    'Ίσως χρειαστεί ανταπόκριση: έλεγξέ το πριν κλείσεις εισιτήριο.': 'You may need a connection: check it before you book a ticket.',
+    'Ό,τι κατέβηκε έμεινε· πάτα ξανά «Κατέβασε» όταν συνδεθείς και συνεχίζει από εκεί.': 'What was downloaded is kept; tap “Download” again when you are connected and it goes on from there.',
+    'Αν συνεχίσεις, θα λείπουν. Ό,τι έχεις τώρα δεν άλλαξε ακόμα.': 'If you go on, they will be missing. Nothing you have now has changed yet.',
+    'Από την ειδοποίηση δεν γράφτηκε, γιατί δεν βρέθηκε ποσό:': 'Not saved from the notification, because no amount was found:',
+    'Γράψε ένα ποσό μεγαλύτερο από το 0.': 'Enter an amount greater than 0.',
+    'Δεν αποθηκεύτηκε: γέμισε η μνήμη της εφαρμογής. Σβήσε ένα παλιό ταξίδι για να κάνεις χώρο.': 'Not saved: the app’s storage is full. Delete an old trip to make room.',
+    'Δεν μπήκαν {n} φωτογραφίες': '{n} photos were not added',
+    'Δεν μπήκε {n} φωτογραφία': '{n} photo was not added',
+    'Διάλεξε άλλη, ή φωτογράφισε ξανά.': 'Choose another one, or take it again.',
+    'Η απάντηση κόπηκε στη μέση ή δεν διαβάζεται. Δοκίμασε ξανά.': 'The answer was cut off or cannot be read. Try again.',
+    'Η επαναφορά δεν έγινε. Όλα είναι όπως πριν.': 'The restore was not done. Everything is as before.',
+    'Η φωτογραφία δεν διαβάζεται.': 'The photo cannot be read.',
+    'Η φωτογραφία είναι σε μορφή HEIC (iPhone) και δεν ανοίγει σε αυτό το κινητό.': 'The photo is in HEIC format (iPhone) and does not open on this phone.',
+    'Κόπηκε το internet στο': 'The internet was cut off at',
+    'Κόπηκε το internet· όταν ξανασυνδεθείς, συνέχισε από εκεί που σταμάτησε.': 'The internet was cut off; when you are connected again, go on from where it stopped.',
+    'Στο iPhone άνοιξέ την και κάνε στιγμιότυπο οθόνης, ή στείλ’ την ως JPEG, και διάλεξε εκείνη.': 'On the iPhone, open it and take a screenshot, or send it as JPEG, and choose that one.',
+    'Συνέχισε χωρίς αυτά': 'Go on without them',
+    'Το AI δεν πρόλαβε να τελειώσει το ταξίδι. Πάτα «Φτιάξε το ταξίδι» και συνεχίζει από εκεί που έμεινε.': 'The AI did not finish the trip. Tap “Make the trip” and it goes on from where it stopped.',
+    'Το αρχείο είναι κομμένο: λείπει το τέλος του. Κατέβασέ το ή ζήτησέ το ξανά. Δεν άλλαξε τίποτα.': 'The file is cut off: its end is missing. Download it or ask for it again. Nothing has changed.',
+    'Το ποσό είναι πολύ μεγάλο. Έλεγξέ το.': 'The amount is too large. Check it.',
+    'Δες αν κατάλαβα σωστά και συνέχισε.': 'See if I understood correctly and go on.',
+    'Δεν κατάλαβα πού θέλεις να πας. Γράψε τουλάχιστον μία πόλη.': 'I did not understand where you want to go. Write at least one town.',
+    'Το ταξίδι σβήστηκε σε άλλη καρτέλα.': 'The trip was deleted in another tab.',
+    'Αυτή η αλλαγή δεν αναιρείται πια.': 'This change can no longer be undone.',
+    'Κάποια έξοδα ήταν χαλασμένα. Κράτησα όσα διαβάζονται, και αντίγραφο από όλα.': 'Some expenses were damaged. I kept those that can be read, and a copy of all of them.',
+    'Το έξοδο σβήστηκε': 'Expense deleted',
+    'Γλώσσα · Language': 'Language',
+    'Άλλο νόμισμα για το ταξίδι;': 'Another currency for the trip?',
+    'Έχεις ήδη ένα έξοδο σε {c}.': 'You already have one expense in {c}.',
+    'Έχεις ήδη {n} έξοδα σε {c}.': 'You already have {n} expenses in {c}.',
+    'Μετατρέπονται με την ισοτιμία {r}, μαζί με το budget.': 'They are converted at the rate {r}, together with the budget.',
+    'Δεν υπάρχει αποθηκευμένη ισοτιμία, άρα δεν μπορώ να τα μετατρέψω. Συνδέσου μία φορά στο internet.': 'There is no saved exchange rate, so I cannot convert them. Connect to the internet once.',
+    'Μετέτρεψέ τα': 'Convert them',
+    'Τα ποσά είναι ήδη σε {c}': 'The amounts are already in {c}',
+    'Μένει {c}': 'Keep {c}',
+    'Το νόμισμα άλλαξε': 'Currency changed',
+    'Ποιες μέρες αλλάζουν;': 'Which days change?',
+    'Αυτή και οι επόμενες': 'This day and the next ones',
+    'Μόνο αυτή η μέρα': 'Only this day',
+    'Αλλαγή ημερομηνίας': 'Change of date',
+    'μέρα ημερολογίου': 'journal day',
+    'μέρες ημερολογίου': 'journal days',
+    'Να μετακινηθούν μαζί;': 'Move them too?',
+    'Στις μέρες που αλλάζουν υπάρχουν': 'On the days that change there are',
+    'Ναι, μαζί με τις μέρες': 'Yes, together with the days',
+    'Όχι, μένουν στις ημερομηνίες τους': 'No, they stay on their dates',
+    'Οι ημερομηνίες άλλαξαν.': 'The dates have changed.',
+    'Για τα ταξίδια': 'For the trips',
+    'Δύο διαδρομές την ίδια ώρα': 'Two journeys at the same time',
+    'Η δεύτερη φεύγει {n}′ μετά την πρώτη, {k} χλμ μακριά από εκεί που σε αφήνει η πρώτη: δεν προλαβαίνεις.': 'The second one leaves {n}′ after the first, {k} km away from where the first one leaves you: you cannot make it.',
+    'Η δεύτερη φεύγει {n}′ μετά την πρώτη, και η πρώτη είναι {k} χλμ σε ευθεία: δεν προλαβαίνεις.': 'The second one leaves {n}′ after the first, and the first is {k} km in a straight line: you cannot make it.',
+    'Δεν γίνεται να πάρεις και τις δύο.': 'You cannot take both.',
+    'Διόρθωσε την ώρα στη μία, ή σβήσε όποια δεν ισχύει.': 'Correct the time of one of them, or delete the one that does not apply.',
+    'Το ταξίδι τελείωσε. Δεν υπάρχει κάτι να ελέγξεις.': 'The trip is over. There is nothing to check.',
+    'ονόματα': 'names',
+    'ένα τηλέφωνο': 'one phone number',
+    '{n} τηλέφωνα': '{n} phone numbers',
+    'διευθύνσεις καταλυμάτων': 'addresses of your places to stay',
+    'τα στοιχεία επικοινωνίας που έγραψες στο SOS': 'the contact details you wrote in SOS',
+    'Πριν το δώσεις': 'Before you share it',
+    'Στο αρχείο ταξιδιού μπαίνουν και': 'The trip file also contains',
+    'Στο PDF μπαίνουν τα τηλέφωνα και οι διευθύνσεις των καταλυμάτων, στο κείμενο μόνο οι διευθύνσεις.': 'The PDF has the phone numbers and addresses of your places to stay, the text only the addresses.',
+    'Μαζί οι κωδικοί: κρατήσεων, πάσου, PIN, Wi-Fi, πόρτας': 'Include the codes: bookings, pass, PIN, Wi-Fi, door',
+    'Τα έξοδά σου δεν μπαίνουν ποτέ. Χωρίς το τικ, οι κωδικοί κρατήσεων, τα PIN, οι κωδικοί Wi-Fi και πόρτας και ο αριθμός του πάσου μένουν μόνο στο κινητό σου.': 'Your expenses are never included. Without the tick, booking codes, PINs, Wi-Fi and door codes and the pass number stay only on your phone.',
+    'Το ταξίδι τελείωσε. Δεν χρειάζεται να ετοιμάσεις τίποτα.': 'The trip is over. You do not need to prepare anything.',
+    'Δεν μετρήθηκαν, γιατί δεν υπάρχει αποθηκευμένη ισοτιμία:': 'Not counted, because there is no saved exchange rate:',
+    'Το αρχείο της παρέας είναι χαλασμένο. Δεν άλλαξε τίποτα. Ζήτα να σου το ξαναστείλουν.': 'The group’s file is damaged. Nothing changed. Ask them to send it again.',
+    'Δες': 'View',
+    'Ο ένας έσβησε κάτι που ο άλλος άλλαξε. Κρατήθηκε.': 'One of you deleted something the other changed. It was kept.',
+    'Αλλάξατε και οι δύο την ίδια γραμμή. Κρατήθηκαν και οι δύο.': 'You both changed the same line. Both were kept.',
+    'Η παρέα άλλαξε ή έσβησε κάτι από το πρόγραμμα.': 'The group changed or deleted something in the plan.',
+    'Ένα έξοδο του αρχείου είναι λάθος και δεν μπήκε.': 'One expense in the file is wrong and was not added.',
+    '{n} έξοδα του αρχείου είναι λάθος και δεν μπήκαν.': '{n} expenses in the file are wrong and were not added.',
+    'Αλλάξατε και οι δύο το ίδιο': 'You both changed the same thing',
+    'Ο ένας το έσβησε και ο άλλος το άλλαξε. Μένει;': 'One deleted it and the other changed it. Does it stay?',
+    'Κράτα το': 'Keep it',
+    'Σβήσ’ το': 'Delete it',
+    'Κρατήθηκαν όλες οι εκδοχές. Διάλεξε ποια ισχύει.': 'All versions were kept. Choose the one that applies.',
+    'Κράτα αυτή': 'Keep this one',
+    'Κράτα όλες': 'Keep all',
+    'Εκτός ταξιδιού': 'Outside the trip',
+    'Μέσα στο πρόγραμμα υπάρχει ακόμα': 'The plan still mentions',
+    'Αν δεν θέλεις να φαίνεται, σβήσ’ το πρώτα.': 'If you do not want it to show, delete it first.',
+    'Υπάρχουν έξοδα με το όνομα «{b}», που δεν είναι στην παρέα.': 'There are expenses with the name “{b}”, who is not in the group.',
+    'Πες ποιο άτομο είναι': 'Say who it is',
+    'δεν είναι πια στην παρέα': 'no longer in the group',
+    'Το ταξίδι τελείωσε. Δεν υπάρχει τρένο μπροστά σου.': 'The trip is over. There is no train ahead of you.',
+    'Ένα έξοδο': 'One expense',
+    '{n} έξοδα': '{n} expenses',
+    'Ποιο άτομο είναι το όνομα «{b}»;': 'Who is “{b}”?',
+    'Το όνομα «{a}» βγήκε από την παρέα': '“{a}” was taken out of the group',
+    'Ένα έξοδο έχει το όνομα {p}.': 'One expense has the name {p}.',
+    '{n} έξοδα έχουν το όνομα {p}.': '{n} expenses have the name {p}.',
+    'Το ίδιο άτομο, άλλαξε το όνομα': 'The same person, the name changed',
+    'Έφυγε. Τα παλιά έξοδα μένουν όπως ήταν': 'They left. The old expenses stay as they were',
+    'Δεν ήταν ποτέ στην παρέα. Μοίρασέ τα στους άλλους': 'They were never in the group. Share them among the others',
+    'Βάλε το όνομα πίσω': 'Put the name back',
+    'Τα έξοδα μοιράστηκαν ξανά': 'The expenses were split again',
+    'Το όνομα υπάρχει σε έξοδα, αλλά όχι στην παρέα.': 'The name is in expenses, but not in the group.',
+    'Είναι': 'It is',
+    'Όσα γράφεις, και το πρόγραμμα: μέρες, πόλεις, στάσεις και ώρες. Τηλέφωνα, email, σύνδεσμοι, κωδικοί, PIN και κωδικοί Wi-Fi σβήνονται πριν φύγουν. Σε ρωτάμε την πρώτη φορά.': 'What you write, and the plan: days, cities, stops and times. Phone numbers, emails, links, codes, PINs and Wi-Fi codes are removed before anything is sent. We ask you the first time.',
+    'Περιμένει ισοτιμία, θα μπει όταν έχεις internet': 'Waiting for an exchange rate, it will be added when you have internet',
+    'Πόσο ήταν;': 'How much was it?',
+    'Άλλο ποσό': 'Another amount',
+    'Μην το γράψεις': 'Do not add it',
+    'Έξοδο από την ειδοποίηση': 'Expense from the notification',
+    'Αυτό είναι έτοιμο ταξίδι που άνοιξες για να το δεις. Δεν στέλνει ειδοποιήσεις και δεν μπαίνει στο widget.': 'This is a ready trip that you opened to look at. It sends no notifications and does not appear in the widget.',
+    'Θα το κάνω': 'I will do this trip',
+    'Από εδώ και πέρα στέλνει ειδοποιήσεις': 'From now on it sends notifications',
+    'Διάλεξε με τι θα πας.': 'Choose how you will go.',
+    'Σε': 'In',
+    'Ένα έξοδο είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκε.': 'Without an exchange rate for {c}, one expense was not added.',
+    '{n} έξοδα είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκαν.': 'Without an exchange rate for {c}, {n} expenses were not added.'
   };
   const has = (o, s) => o && Object.prototype.hasOwnProperty.call(o, s);
   const t = s => (has(MORE, s) ? MORE[s] : lang === 'en' && has(EN, s) ? EN[s] : s);
   // a text with a number: the one for 1 or the one for the rest, whole, because the verb changes too; {n} is the number
   // trn(n, tr('Μένει {n} νύχτα'), tr('Μένουν {n} νύχτες'), {x: …})
   window.trn = (n, one, many, o) => Object.entries({...o, n}).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), Math.abs(+n) === 1 ? one : many);
+  // an amount as people write it, in any language: 12,50 · 12.50 · 1.234,50 · 1,234.50 · 1 234,5 · 7€. null: not a number.
+  // One point or comma with three digits after it is a thousand (1.234), because money has two
+  window.TCNum = x => {
+    if (typeof x === 'number') return isFinite(x) ? x : null;
+    const m = /^(?:[A-Za-z]{3})?(-?)(\d[\d.,]*|[.,]\d+)/.exec(
+      String(x ?? '')
+        .replace(/[\s'’€$£¥]/g, '')
+        .replace('−', '-')
+    );
+    if (!m) return null;
+    let s = m[2].replace(/[.,]+$/, ''),
+      dec = '';
+    const seps = s.match(/[.,]/g) || [],
+      last = seps[seps.length - 1];
+    if (new Set(seps).size === 2 || (seps.length === 1 && !/^[1-9]\d{0,2}[.,]\d{3}$/.test(s))) {
+      const i = s.lastIndexOf(last);
+      dec = s.slice(i + 1);
+      s = s.slice(0, i);
+      if (s.includes(last)) return null;
+    }
+    if (/[.,]/.test(s) && !/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(s)) return null;
+    return +(m[1] + (s.replace(/[.,]/g, '') || '0') + '.' + (dec || '0'));
+  };
+  // and the same amount in a box, as this language writes it
+  window.TCNumText = n => (n == null || n === '' || !isFinite(n) ? '' : String(n).replace('.', ui === 'en' ? '.' : ','));
   // static page: text nodes and placeholder / aria-label / title attributes
   function apply(root) {
     if (ui === 'el') return;

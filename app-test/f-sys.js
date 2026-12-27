@@ -34,7 +34,6 @@ window.TCPlat = (() => {
 (() => {
   const LIB = 'https://raw.githubusercontent.com/tripcompanion-app/trip-library/main/';
   const DEF = {
-    transitous: ['https://api.transitous.org/api/v1'],
     overpass: [
       'https://overpass-api.de/api/interpreter',
       'https://overpass.kumi.systems/api/interpreter',
@@ -55,7 +54,7 @@ window.TCPlat = (() => {
   };
   // a tiny probe per service for the status page (GET, small answer)
   const PROBE = {
-    transitous: u => `${u}/geocode?text=Wien`,
+    times: u => `${u}/geocode?text=Wien`,
     overpass: u => `${u}?data=${encodeURIComponent('[out:json][timeout:5];node(48.2,16.37,48.201,16.371);out 1;')}`,
     wikipedia: u => u.replace('{lang}', 'en') + '?action=query&meta=siteinfo&format=json&origin=*',
     weather: u => `${u}?latitude=48.2&longitude=16.37&daily=temperature_2m_max&forecast_days=1`,
@@ -92,6 +91,8 @@ window.TCPlat = (() => {
       const c = moved() && /^(library|releases)$/.test(name) ? null : cfg()?.services?.[name];
       return Array.isArray(c) && c.length ? [...new Set([...c, ...(DEF[name] || [])])] : DEF[name] || [];
     },
+    // the settings now, when they are missing (one question at a time, not again for a minute)
+    load: () => going || (Math.abs(TCClock.real() - get('tc.cfgts', 0)) < 60e3 ? Promise.resolve() : refresh(true)),
     first(name) {
       return this.list(name)[0];
     },
@@ -113,7 +114,9 @@ window.TCPlat = (() => {
       set('tc.svc', s);
     }
   };
-  async function refresh(force) {
+  let going = null;
+  const refresh = force => (going ??= fresh(force).finally(() => (going = null)));
+  async function fresh(force) {
     if (!navigator.onLine) return;
     const last = get('tc.cfgts', 0);
     if (!force && !moved() && TCClock.real() - last < 12 * 3600e3) return;
@@ -158,7 +161,7 @@ window.TCPlat = (() => {
     dg = {},
     upd = null;
   async function probe(name) {
-    const L = window.TCCfg.list(name),
+    const L = name === 'times' ? [window.TCServer.base()].filter(Boolean) : window.TCCfg.list(name),
       out = [];
     for (const u of L) {
       const t0 = performance.now(),
@@ -184,7 +187,7 @@ window.TCPlat = (() => {
   function renderStatus() {
     const el = A.$('#statusbody');
     if (!el) return;
-    const names = Object.keys(DEF).filter(n => !['gemini', 'groq'].includes(n)),
+    const names = ['times', ...Object.keys(DEF)].filter(n => !['gemini', 'groq'].includes(n)),
       last = get('tc.svc', {}),
       C = cfg(),
       R = rules();
@@ -392,7 +395,7 @@ window.TCPlat = (() => {
       const j = await r.json();
       const v = String(j.tag_name || '').replace(/^v/, ''),
         apk = (j.assets || []).find(a => /\.apk$/i.test(a.name));
-      upd = vnum(v) > vnum(window.TC_VERSION) && apk ? {v, url: apk.browser_download_url, page: j.html_url} : null;
+      upd = vnum(v) > vnum(window.TC_VERSION) && apk ? {v, url: apk.browser_download_url, page: j.html_url, size: apk.size || 0} : null;
       set('tc.upd', upd);
     } catch (e) {}
   }
@@ -405,8 +408,11 @@ window.TCPlat = (() => {
         refresh();
         checkUpdate().then(() => {
           if (upd) A.renderTrips?.();
+          window.TCNews?.look();
         });
       }, 2500);
+      // an app that stays open for days looks again when it comes back to the front (at most twice a day)
+      document.addEventListener('visibilitychange', () => document.hidden || Promise.all([refresh(), checkUpdate()]).then(() => window.TCNews?.look()));
     },
     views: {
       status: Object.assign(() => renderStatus(), {noTrip: true}),
@@ -415,7 +421,7 @@ window.TCPlat = (() => {
     click(t, ds) {
       if (ds.act === 'svcall') {
         Object.keys(DEF)
-          .filter(n => !['gemini', 'groq'].includes(n))
+          .filter(n => !['gemini', 'groq'].includes(n) && st[n] !== 'busy') // (one question each, however often it is tapped)
           .forEach(n => {
             st[n] = 'busy';
             probe(n).then(r => {
@@ -430,7 +436,7 @@ window.TCPlat = (() => {
         set('tc.cfgts', 0);
         refresh(true).then(() => {
           renderStatus();
-          A.toast(tr('Οι ρυθμίσεις ανανεώθηκαν'));
+          A.done(tr('Οι ρυθμίσεις ανανεώθηκαν'));
         });
         return true;
       }

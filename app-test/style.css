@@ -152,8 +152,8 @@ summary.cap {
 
 /* frame */
 #app {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  display: flex; /* header, the lines that come and go, the screen, the tabs: in the order of the page */
+  flex-direction: column;
   height: 100%;
   max-width: 760px;
   margin: 0 auto;
@@ -1022,18 +1022,10 @@ form.add .btn {
   background: transparent;
 }
 .chk input:checked {
-  background: var(--ink);
+  background: var(--ok);
+  border-color: var(--ok);
 }
-.chk input:checked::after {
-  content: '';
-  width: 9px;
-  height: 5px;
-  border: 2px solid var(--bg);
-  border-top: 0;
-  border-right: 0;
-  transform: translateY(-1px) rotate(-45deg);
-}
-.chk input:checked + span {
+.chk input:checked ~ span {
   color: var(--mut);
   text-decoration: line-through;
 }
@@ -1316,20 +1308,6 @@ textarea.big {
   border-top: 2px solid var(--rule);
   color: var(--ink);
 }
-.toast {
-  position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-  max-width: 728px;
-  margin: 0 auto;
-  background: var(--ink);
-  color: var(--bg);
-  padding: 12px 14px;
-  font-weight: 700;
-  font-size: 14px;
-  z-index: 9;
-}
 
 /* ---------- motion: quiet, mechanical, like a departure board ---------- */
 .btn,
@@ -1447,33 +1425,9 @@ main[data-dir='back'] .view.on.enter {
 .dots button.flap {
   animation: flap 0.4s var(--ease);
 }
-/* checkbox tick */
-.chk input:checked::after {
-  animation: tick 0.2s var(--ease);
-}
-@keyframes tick {
-  from {
-    transform: translateY(-1px) rotate(-45deg) scale(0.2);
-    opacity: 0;
-  }
-}
 /* details */
 details[open] > div {
   animation: rise 0.26s var(--ease);
-}
-/* toast slides up */
-.toast {
-  animation: toastIn 0.24s var(--ease);
-}
-@keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /* ---------- map */
@@ -2328,6 +2282,33 @@ form.add .xrow select {
   border: 0;
   padding: 0 4px;
 }
+.fxline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-height: 46px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.fxline[hidden] {
+  display: none;
+}
+.fxline span {
+  flex: 1;
+  min-width: 0;
+}
+.fxline .err {
+  color: var(--redink);
+}
+form.add .fxline .btn {
+  margin: 0;
+  flex: none;
+}
+#addmore small.on {
+  color: var(--ink);
+  font-weight: 700;
+}
 .xconv {
   flex: 1;
   text-align: right;
@@ -2369,6 +2350,27 @@ form.add .xrow select {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.gtw {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gtw li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.gtw p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gtw .btn {
+  flex: none;
 }
 .settle li {
   display: flex;
@@ -2634,6 +2636,8 @@ table.mini td:first-child {
   position: sticky;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap; /* (narrow phone, very big letters: the box takes a line of its own) */
+  justify-content: flex-end;
   gap: 8px;
   align-items: flex-end;
   padding: 10px 16px;
@@ -2641,7 +2645,8 @@ table.mini td:first-child {
   border-top: 1px solid var(--rule);
 }
 #askq {
-  flex: 1;
+  flex: 1 1 120px;
+  min-width: 0;
   min-height: 44px;
   max-height: 160px;
   border: 1px solid var(--line);
@@ -2837,80 +2842,6 @@ form.add .xrow .pick {
 #v-alerts .xrow .pick {
   min-height: 40px;
   font-weight: 700;
-}
-.psheet {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-}
-.pback {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  opacity: 0;
-  transition: opacity 0.22s;
-}
-.pbox {
-  position: relative;
-  max-height: 72vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  border-top: 2px solid var(--rule);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  transform: translateY(100%);
-  transition: transform 0.26s var(--ease);
-  max-width: 760px;
-  width: 100%;
-  margin: 0 auto;
-}
-.psheet.on .pback {
-  opacity: 1;
-}
-.psheet.on .pbox {
-  transform: none;
-}
-.psheet.off .pback {
-  opacity: 0;
-  transition-duration: 0.18s;
-}
-.psheet.off .pbox {
-  transform: translateY(100%);
-  transition-duration: 0.2s;
-}
-.phead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 8px 8px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.phead b {
-  flex: 1;
-  font-size: calc(12px + var(--capfs));
-  font-weight: 700;
-  letter-spacing: var(--capls, 0.08em);
-  text-transform: var(--caps);
-  color: var(--mut);
-}
-.px {
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.px svg {
-  width: 20px;
-  height: 20px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.8;
 }
 .psearch {
   padding: 8px 16px;
@@ -4820,27 +4751,6 @@ button.tool {
   color: inherit;
 }
 /* tour */
-.tour {
-  position: fixed;
-  inset: 0;
-  z-index: 95;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.6);
-  animation: fade 0.25s both;
-}
-.tour.out {
-  animation: fade 0.3s reverse forwards;
-}
-.tbox {
-  width: 100%;
-  max-width: 560px;
-  background: var(--bg);
-  border-top: 3px solid var(--red);
-  padding: 22px 20px calc(18px + env(safe-area-inset-bottom, 0px));
-  animation: rise 0.35s var(--ease) both;
-}
 .tbox svg {
   width: 44px;
   height: 44px;
@@ -4852,14 +4762,6 @@ button.tool {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation: draw 0.8s var(--ease) forwards;
-}
-.tbox small {
-  display: block;
-  margin-top: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--mut);
 }
 .tbox h2 {
   margin: 4px 0 8px;
@@ -5170,6 +5072,7 @@ button.tool {
 }
 .readybig {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 10px;
 }
@@ -5291,45 +5194,6 @@ html[lang='en'] .rows > li.approx .t::after {
 }
 .snap small {
   color: var(--mut);
-}
-.pinbox {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.6);
-  animation: fade 0.2s both;
-}
-.pinbox form {
-  width: min(340px, 90vw);
-  background: var(--bg);
-  border-top: 3px solid var(--red);
-  padding: 18px;
-}
-.pinbox b {
-  display: block;
-  font-size: 20px;
-}
-.pinbox small {
-  display: block;
-  color: var(--mut);
-  margin-top: 4px;
-}
-.pinbox input {
-  width: 100%;
-  min-height: 52px;
-  margin-top: 12px;
-  border: 0;
-  border-bottom: 2px solid var(--ink);
-  background: transparent;
-  font-size: 28px;
-  letter-spacing: 0.3em;
-  text-align: center;
-}
-.pinbox input:focus {
-  outline: 0;
 }
 .bkremind {
   display: grid;
@@ -5621,15 +5485,6 @@ h3.cap {
 .bkremind {
   margin-top: 12px;
 }
-.choose .pad {
-  display: grid;
-  gap: 10px;
-  padding-top: 14px;
-  padding-bottom: 18px;
-}
-.choose p {
-  margin: 0 0 4px;
-}
 
 /* five tabs, one label size: the longest («Μετακινήσεις») fits */
 nav.tabs a {
@@ -5639,7 +5494,6 @@ nav.tabs a {
 
 /* v3.0 — waiting for the network: one line under the header */
 #netbar {
-  grid-row: 2;
   position: relative;
   display: flex;
   align-items: center;
@@ -5736,11 +5590,12 @@ nav.tabs a {
 #netbar.err {
   border-left: 4px solid var(--red);
 }
-#app > main {
-  grid-row: 3;
+#app > * {
+  flex: none;
 }
-#app > nav.tabs {
-  grid-row: 4;
+#app > main {
+  flex: 1 1 0;
+  min-height: 0;
 }
 .prepnow b,
 .prepnow span {
@@ -6127,23 +5982,6 @@ body.kb #tabs {
 .cklist .ck.bad {
   color: var(--redink);
 }
-.toast {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.toast button {
-  margin-left: auto;
-  flex: none;
-  white-space: nowrap;
-  padding: 8px 0 8px 12px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 800;
-  border-left: 1px solid currentColor;
-}
 /* ---------- step by step */
 #v-wizard.on {
   display: flex;
@@ -6378,62 +6216,11 @@ body.kb #tabs {
   color: var(--mut);
   font-size: 14px;
 }
-.wzpop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: flex-end;
-  background: rgb(0 0 0 / 0.55);
-  animation: fade 0.2s both;
-}
-.wzpop > div {
-  width: 100%;
-  padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-  border-top: 3px solid var(--red);
-  background: var(--bg);
-  animation: wzpop 0.34s var(--ease) both;
-}
-.wzpop small {
-  color: var(--mut);
-}
-.wzpop b {
-  display: block;
-  margin: 2px 0 8px;
-  font-size: 24px;
-  font-stretch: 120%;
-  line-height: 1.15;
-}
-.wzpop p {
-  margin: 0 0 18px;
-}
-.wzpop .btn {
-  width: 100%;
-  margin: 0;
-}
-.wzpop.off {
-  opacity: 0;
-  transition: opacity 0.18s;
-}
-.wzpop.off > div {
-  transform: translateY(100%);
-  transition: transform 0.2s var(--ease);
-}
-@keyframes wzpop {
-  from {
-    transform: translateY(100%);
-  }
-}
 /* motion where it was missing */
-.chk label > span {
-  background: linear-gradient(currentColor, currentColor) no-repeat 0 52% / 0 1px;
-  transition:
-    background-size 0.28s var(--ease),
-    color 0.2s;
-}
-.chk input:checked + span {
-  text-decoration: none;
-  background-size: 100% 1px;
+.chk input:checked ~ span {
+  color: var(--mut);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
 }
 .photos img {
   animation: photoin 0.5s var(--ease) both;
@@ -6467,8 +6254,6 @@ body.kb #tabs {
   animation-delay: 0.12s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .wzpop,
-  .wzpop > div,
   #wzb,
   .photos img,
   .view.enter .tls > *,
@@ -6611,13 +6396,6 @@ input.picked {
   font-weight: 800;
   color: var(--ink);
 }
-.pbox:has(.cal) {
-  height: 78vh;
-  max-height: 78vh;
-}
-.pbox:has(.clk) {
-  max-height: 88vh;
-}
 /* the app's own tick box */
 .fl.ck input {
   appearance: none;
@@ -6679,15 +6457,6 @@ p.pad {
 .stf .g2 {
   margin-top: 14px;
 }
-body.reh nav.tabs {
-  grid-row: 5;
-}
-body.reh main {
-  grid-row: 4;
-}
-body.reh #netbar {
-  grid-row: 3;
-}
 .rhb {
   scrollbar-width: none;
 }
@@ -6703,9 +6472,6 @@ body.reh #netbar {
   display: block;
   height: 10px;
   background: repeating-linear-gradient(135deg, #111 0 10px, #fff 10px 20px);
-}
-body.reh #app {
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
 }
 .rhl,
 .rhb {
@@ -7874,11 +7640,6 @@ html:is([data-fs='l'], [data-fs='xl']) .glance > :nth-child(n + 3) {
   font-size: 20px;
   font-weight: 800;
 }
-.sheetb {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 4px 16px 20px;
-}
 .sheetb h4 {
   margin: 20px 0 4px;
   font-size: 15px;
@@ -8507,29 +8268,6 @@ table.mini.chr td:first-child {
   stroke: currentColor;
   stroke-width: 1.8;
 }
-.iguide {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  background: rgba(0, 0, 0, 0.6);
-}
-.iguide.gtr,
-.iguide.gtl {
-  justify-content: flex-start;
-}
-.gbox {
-  display: flex;
-  flex-direction: column;
-  max-height: 100%;
-  overflow: auto;
-  background: var(--bg);
-  color: var(--ink);
-  border-top: 3px solid var(--rule);
-  animation: rise 0.25s var(--ease) both;
-}
 .iguide ol {
   list-style: none;
   margin: 0;
@@ -8573,12 +8311,6 @@ table.mini.chr td:first-child {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.gbtn {
-  padding: 14px 16px;
-}
-.gbtn .btn {
-  margin: 0;
 }
 .garr {
   display: flex;
@@ -8666,4 +8398,466 @@ table.mini.chr td:first-child {
   padding: 0 2px;
   border: 0;
   font-size: 13px;
+}
+
+/* what the timetables do not have, with buttons for the official pages (f-server.js) */
+.gapn {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ink);
+  padding: 10px 12px;
+  margin: 10px 0;
+}
+.gapn p {
+  margin: 0;
+}
+.gapn .btns {
+  margin: 10px 0 0;
+}
+
+/* ---------- windows (f-win.js): one family, three kinds. A ticket (ask), a departure board (info), a red line (danger) */
+:root {
+  --okinv: #3ccf7a; /* the green on a surface of the other theme (small messages) */
+}
+:root[data-theme='dark'] {
+  --okinv: #0a7a3d;
+}
+.psheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.psheet.tour {
+  z-index: 95;
+}
+.psheet.aside {
+  display: none;
+}
+.psheet.off {
+  pointer-events: none;
+}
+.pback {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
+.pbox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 620px;
+  max-height: calc(100% - 32px);
+  margin: 0 auto;
+  background: var(--bg);
+  color: var(--ink);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  will-change: transform;
+}
+.pbox:focus {
+  outline: 0;
+}
+:root[data-theme='dark'] .pbox {
+  box-shadow: 0 0 0 1px var(--line);
+}
+.phead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 4px 4px 16px;
+  transform-origin: 50% 0;
+}
+.phead b {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 800;
+  font-stretch: 108%;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.wic {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.wic svg,
+.px svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+.px {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  background: none;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.px svg {
+  width: 20px;
+  height: 20px;
+}
+/* a ticket: the strip tears off along the dashes */
+.wnd.ask .pbox {
+  border-top: 4px solid var(--ink);
+}
+.wnd.ask .phead {
+  border-bottom: 2px dashed var(--mut);
+}
+/* a departure board: white letters on a black strip, with the slit of its leaves */
+.wnd.info .phead {
+  position: relative;
+  isolation: isolate;
+  background: #111;
+  color: #fff;
+}
+:root[data-theme='dark'] .wnd.info .phead {
+  background: #262626;
+}
+.wnd.info .phead::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.09);
+  z-index: -1; /* the slit is behind the words */
+  pointer-events: none;
+}
+/* something is lost: red */
+.wred {
+  display: none;
+}
+.wnd.danger .wred {
+  display: block;
+  flex: none;
+  height: 6px;
+  background: var(--red);
+  transform-origin: 0 50%;
+}
+.wnd.danger .phead {
+  color: var(--redink);
+  border-bottom: 1px solid var(--line);
+}
+.wnd.danger .px {
+  color: var(--ink);
+}
+.wnd.danger .wact .btn.pri {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.wbody {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.wtxt.pad {
+  padding: 18px 16px 6px;
+}
+.wtxt h2 {
+  margin: 0 0 8px;
+  font-size: 23px;
+  font-weight: 800;
+  font-stretch: 108%;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.wtxt p {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.wtxt .fl {
+  margin: 4px 0 10px;
+}
+.wtxt input {
+  width: 100%;
+  min-height: 48px;
+  font-size: 18px;
+}
+.pinbox .wtxt input {
+  font-size: 22px;
+  letter-spacing: 0.2em;
+}
+/* the buttons never leave the screen, however long the words above them are */
+.wact {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  display: grid;
+  gap: 10px;
+  padding: 10px 16px 16px;
+  background: var(--bg);
+}
+.wact .btn {
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.sheetb {
+  padding: 4px 16px 20px;
+}
+.pbox:has(.cal) {
+  height: 82%;
+}
+.tbox {
+  overflow: hidden;
+  padding: 20px 20px 18px;
+}
+.iguide .garr {
+  flex: none;
+}
+.iguide.gtl,
+.iguide.gtr {
+  justify-content: flex-start;
+}
+/* small messages: in from the right, out to the right */
+.toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 588px;
+  min-height: 48px;
+  margin: 0 auto;
+  padding: 6px 14px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.toast.up {
+  z-index: 96;
+}
+.toast > span {
+  flex: 1;
+  padding: 7px 0;
+  overflow-wrap: anywhere;
+}
+.toast .tk {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--okinv);
+  stroke-width: 3;
+}
+.toast button {
+  flex: none;
+  min-height: 48px;
+  max-width: 45%;
+  margin: -6px -14px -6px 0;
+  padding: 4px 16px;
+  border: 0;
+  border-left: 1px solid currentColor;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+}
+.toast .left {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.45;
+  transform-origin: 0 50%;
+}
+
+/* the new version: its number as on a station board */
+.upv {
+  display: flex;
+  gap: 3px;
+  margin: 2px 0 6px;
+}
+.upv i {
+  display: grid;
+  place-items: center;
+  flex: 0 1 46px; /* narrower on a small phone with big letters: the number is never cut */
+  min-width: 0;
+  height: 64px;
+  background: #111;
+  color: #fff;
+  font-size: 44px;
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1;
+}
+:root[data-theme='dark'] .upv i {
+  background: #262626;
+}
+.upv i.dot {
+  flex-basis: 16px;
+  background: none;
+  color: var(--ink);
+}
+.upwas {
+  display: block;
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.updl,
+.uph {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.updl li {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.uph {
+  margin: 0;
+  padding: 0 16px;
+}
+.uph li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 60px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.uph .num {
+  font-size: 24px;
+  font-weight: 800;
+}
+.golink.upd {
+  width: 100%;
+}
+/* the timetables are being updated */
+#mntbar {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--soft);
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+  line-height: 1.35;
+}
+#mntbar svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+#mntbar .till {
+  display: block;
+  color: var(--mut);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    stroke-dashoffset: 0 !important; /* drawings that draw themselves are simply there */
+  }
+}
+
+/* green means one thing only: ready, booked, on time. Small, never alone: always with a tick or a word */
+.okt,
+.ck.ok.live,
+.stl .done,
+.svc i.ok {
+  color: var(--ok);
+}
+.ck.ok::before {
+  border-color: var(--ok);
+}
+.gtk {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0 0.3em 0 0;
+  vertical-align: -0.16em;
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 3.2;
+}
+.grp small .gtk,
+[data-ready] + .gtk {
+  margin: 0 0 0 0.35em;
+}
+.readybig .gtk {
+  align-self: center;
+  width: 40px;
+  height: 40px;
+}
+.full .bar i {
+  background: var(--ok);
+  transition:
+    width 0.6s var(--ease),
+    background-color 0.25s 0.5s;
+}
+.chk .tk {
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0 2px;
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 3.4;
+  visibility: hidden;
+  pointer-events: none;
+}
+.chk input {
+  grid-area: 1 / 1;
+}
+.chk input:checked + .tk {
+  visibility: visible;
+}
+
+.okb {
+  background: var(--ok) !important;
+}
+#tripof .in {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  font-stretch: 100%;
+}
+.readybig b {
+  flex: none;
+  white-space: nowrap;
+}
+.readybig .okt {
+  color: inherit; /* a number this big stays black or white: only its tick is green */
+}
+.readybig .gtk {
+  flex: none;
 }

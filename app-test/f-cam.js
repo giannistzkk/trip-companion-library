@@ -217,7 +217,9 @@
           const f = await window.TCFiles.pick({accept: 'image/*', multiple: s.multi});
           if (!f.length || st !== s) return;
           if (mode !== 'qr') return close([...s.files, ...f]);
-          const t = await fromImage(f[0]);
+          let bad = '';
+          const t = await fromImage(f[0]).catch(e => ((bad = window.TCNet.why(e)), ''));
+          if (bad) return msg(bad);
           if (!t) return msg(tr('Δεν βρέθηκε κωδικός στη φωτογραφία.'));
           const r = await s.onCode(t);
           if (r?.done) close([]);
@@ -245,7 +247,7 @@
   }
   async function fromImage(f) {
     await lib();
-    const b = await createImageBitmap(f, {imageOrientation: 'from-image'});
+    const b = await createImageBitmap(await window.TCFiles.shrink(f, 2400, 0.92), {imageOrientation: 'from-image'});
     for (const max of [1400, 900, 2000]) {
       const k = Math.min(1, max / Math.max(b.width, b.height)),
         c = document.createElement('canvas');

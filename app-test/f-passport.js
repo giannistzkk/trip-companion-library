@@ -351,14 +351,16 @@
         if (ds.act === 'bgcam') {
           TCFiles.pick({accept: 'image/*', camera: true}).then(async f => {
             if (!f[0]) return;
-            const fid = await TCFiles.put(await TCFiles.shrink(f[0], 1600, 0.82), 'bingo.jpg');
+            const b = await TCFiles.shrink(f[0], 1600, 0.82).catch(e => TCFiles.sorry([[f[0], e]]));
+            const fid = b && (await TCFiles.put(b, 'bingo.jpg').catch(() => null));
+            if (!fid) return;
             const city = cities().find(c => c.name === bcity),
               date = A.today() >= city.date && A.today() <= city.to ? A.today() : city.date;
             const jr = A.S.get('tc.jr.' + A.curId, {}),
               e = jr[date] || {text: '', photos: []};
             e.photos = [...(e.photos || []), fid];
             jr[date] = {...e, ts: TCClock.real()};
-            A.S.set('tc.jr.' + A.curId, jr);
+            if (!A.S.set('tc.jr.' + A.curId, jr)) return TCFiles.del(fid);
             setCell(fid);
           });
           return true;

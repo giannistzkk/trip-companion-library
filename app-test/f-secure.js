@@ -169,8 +169,7 @@
   }
   // ---------- PIN lock for ID documents
   let docKey = null,
-    until = 0,
-    ask = null;
+    until = 0;
   const pin = () => get('tc.pin', null);
   async function checkPin(p) {
     const P = pin();
@@ -208,27 +207,15 @@
     until = TCClock.real() + 5 * 60e3;
     return docKey;
   }
-  function askPin(reason, title, text) {
-    return new Promise(res => {
-      ask?.remove();
-      ask = document.createElement('div');
-      ask.className = 'pinbox';
-      ask.setAttribute('role', 'dialog');
-      ask.innerHTML = `<form><b>${title || tr('PIN εγγράφων')}</b>${reason ? `<small>${reason}</small>` : ''}<input type="password" ${text ? '' : 'inputmode="numeric" maxlength="12"'} autocomplete="off" aria-label="${text ? tr('Κωδικός') : 'PIN'}"><div class="btns"><button class="btn pri" type="submit">${tr('Εντάξει')}</button><button class="btn" type="button" data-x>${tr('Άκυρο')}</button></div></form>`;
-      const done = v => {
-        ask.remove();
-        ask = null;
-        res(v);
-      };
-      ask.querySelector('form').onsubmit = e => {
-        e.preventDefault();
-        done(ask.querySelector('input').value.trim());
-      };
-      ask.querySelector('[data-x]').onclick = () => done(null);
-      document.body.appendChild(ask);
-      setTimeout(() => ask?.querySelector('input')?.focus(), 50);
-    });
-  }
+  // null = closed without an answer
+  const askPin = (reason, title, text) =>
+    window.TCWin.askText(title || tr('PIN εγγράφων'), 'password', {
+      text: reason,
+      label: text ? tr('Κωδικός') : 'PIN',
+      attr: text ? '' : 'inputmode="numeric" maxlength="12"',
+      yes: tr('Εντάξει'),
+      cls: 'pinbox'
+    }).then(v => v.trim() || null);
   async function open(rec) {
     const key = await unlock(rec.name);
     return new Blob([await unseal(new Uint8Array(await rec.blob.arrayBuffer()), rec.enc.iv, key)], {
@@ -375,7 +362,7 @@
       // a copy that left the phone (shared / saved elsewhere) in the last 3 days?
       const cur = get('tc.cur', null),
         T = cur && get('tc.trip.' + cur, null),
-        td = TCClock.realDate().toISOString().slice(0, 10);
+        td = TCClock.day(TCClock.realDate());
       if (!T?.days?.length || td < T.days[0].date || td > T.days[T.days.length - 1].date) return ''; // only while travelling
       const last = get('tc.lastbackup', 0),
         trips = 1;

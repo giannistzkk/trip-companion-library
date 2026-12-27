@@ -37,22 +37,7 @@
       return L.join('\n');
     }
     async function sendText(text) {
-      if (NATIVE()) {
-        try {
-          await window.Capacitor.Plugins.Share.share({text, dialogTitle: tr('Στείλε σε')});
-          return;
-        } catch (e) {
-          if (/cancel/i.test(e?.message || '')) return;
-        }
-      }
-      if (navigator.share) {
-        try {
-          await navigator.share({text});
-          return;
-        } catch (e) {
-          if (e.name === 'AbortError') return;
-        }
-      }
+      if (await TCFiles.shareText(text, tr('Στείλε σε'))) return;
       location.href = 'sms:?body=' + encodeURIComponent(text);
     }
     const appText = () =>
@@ -82,7 +67,7 @@
     }
 
     // ---------- backup / restore
-    const SKIP = /^tc\.(gemini|openrouter|groq|bkpass|pin|aicool|aimodels|inst|bkw|bksnooze)$/; // the AI keys stay on this phone only
+    const SKIP = /^tc\.(gemini|openrouter|groq|bkpass|pin|gen|restored|aicool|aimodels|plans|sources|inst|bkw|bksnooze)$/; // the AI keys stay on this phone only
     async function backup(opts) {
       const ls = {};
       for (let i = 0; i < localStorage.length; i++) {
@@ -116,6 +101,26 @@
       A.S.set('tc.lastbackup', TCClock.real());
       window.TCWeb?.saved();
       return {size: json.length, files: Object.keys(files).length};
+    }
+    // the files of a copy that is being restored wait under this name
+    const NEW = 'r~';
+    const sweep = async () => {
+      for (const k of await TCFiles.keys(true)) if (String(k).startsWith(NEW)) await TCFiles.del(k);
+    };
+    // the texts are in place: the new files take their names, the old ones go. Can be done again from any point
+    async function settle() {
+      let L = null;
+      try {
+        L = JSON.parse(localStorage.getItem('tc.restored'));
+      } catch (e) {}
+      if (!Array.isArray(L)) return sweep();
+      for (const k of await TCFiles.keys(true)) {
+        if (!String(k).startsWith(NEW)) continue;
+        await TCFiles.putRec(k.slice(NEW.length), await TCFiles.getRaw(k));
+        await TCFiles.del(k);
+      }
+      for (const k of await TCFiles.keys()) if (!L.includes(k)) await TCFiles.del(k);
+      localStorage.removeItem('tc.restored');
     }
     async function restore() {
       const f = (await TCFiles.pick({accept: 'application/json,.json,text/plain,application/octet-stream,.tcbak'}))[0];
@@ -155,6 +160,28 @@
         ))
       )
         return;
+      // first the files, next to the old ones; until all are written nothing of what is there changes
+      const names = [];
+      let bad = 0;
+      await sweep();
+      for (const [k, r] of Object.entries(j.files || {}))
+        try {
+          await TCFiles.putRec(NEW + k, {blob: TCFiles.unb64(r.data, r.type), name: r.name, type: r.type, ts: r.ts, ...(r.enc ? {enc: r.enc} : {})});
+          names.push(k);
+        } catch (e) {
+          bad++;
+        }
+      if (
+        bad &&
+        !(await A.sure(
+          `${tr('Αρχεία που δεν χώρεσαν:')} ${bad}. ${tr('Αν συνεχίσεις, θα λείπουν. Ό,τι έχεις τώρα δεν άλλαξε ακόμα.')}`,
+          tr('Συνέχισε χωρίς αυτά')
+        ))
+      ) {
+        await sweep();
+        A.toast(tr('Η επαναφορά δεν έγινε. Όλα είναι όπως πριν.'));
+        return;
+      }
       const keep = {};
       ['tc.gemini', 'tc.openrouter', 'tc.groq', 'tc.lang', 'tc.theme', 'tc.inst'].forEach(k => {
         const v = localStorage.getItem(k);
@@ -166,26 +193,18 @@
       try {
         for (const [k, v] of Object.entries(j.ls))
           if (/^tc\./.test(k) && !SKIP.test(k) && typeof v === 'string') localStorage.setItem(k, v);
+        Object.entries(keep).forEach(([k, v]) => localStorage.setItem(k, v));
+        localStorage.setItem('tc.restored', JSON.stringify(names));
       } catch (e) {
         // it does not fit: everything goes back as it was, and nothing is lost
         mine().forEach(k => localStorage.removeItem(k));
         old.forEach(([k, v]) => localStorage.setItem(k, v));
-        A.toast(tr('Δεν χωράει στο κινητό') + ': ' + e.message);
+        await sweep();
+        A.toast(`${tr('Δεν χωράει στο κινητό')}. ${tr('Η επαναφορά δεν έγινε. Όλα είναι όπως πριν.')}`);
         return;
       }
-      Object.entries(keep).forEach(([k, v]) => localStorage.setItem(k, v));
+      await settle().catch(() => {}); // (if it is closed here, the next opening finishes it)
       window.TCWeb?.saved();
-      let bad = 0;
-      for (const k of await TCFiles.keys()) await TCFiles.del(k);
-      for (const [k, r] of Object.entries(j.files || {})) {
-        try {
-          const blob = TCFiles.unb64(r.data, r.type);
-          if (r.enc) await TCFiles.putRec(k, {blob, name: r.name, type: r.type, ts: r.ts, enc: r.enc});
-          else await TCFiles.put(blob, r.name, k);
-        } catch (e) {
-          bad++;
-        }
-      }
       A.toast(bad ? `${tr('Έγινε η επαναφορά')} · ${tr('Αρχεία που δεν χώρεσαν:')} ${bad}` : tr('Έγινε η επαναφορά'));
       setTimeout(() => location.reload(), bad ? 4000 : 600);
     }
@@ -417,7 +436,9 @@
         });
         dl = null;
         A.toast(
-          r.aborted
+          r.cut
+            ? `${tr('Κόπηκε το internet στο')} ${Math.floor(((r.done - r.fail) / Math.max(1, r.total)) * 100)}%. ${tr('Ό,τι κατέβηκε έμεινε· πάτα ξανά «Κατέβασε» όταν συνδεθείς και συνεχίζει από εκεί.')}`
+            : r.aborted
             ? tr('Σταμάτησε') + ` (${r.done}/${r.total})`
             : r.fail
               ? `${tr('Έτοιμο, με')} ${r.fail} ${tr('αποτυχίες· πάτα ξανά Κατέβασε')}`
@@ -432,6 +453,7 @@
     return {
       init(api) {
         A = api;
+        if (!TCClock.on) settle().catch(() => {}); // a restore that was interrupted
         addEventListener('online', () => keepBase());
         keepBase(9000);
       },
@@ -502,7 +524,7 @@
         if (ds.act === 'bkup') {
           t.disabled = true;
           backup()
-            .then(r => r && A.toast(`${tr('Έτοιμο')} · ${TCFiles.size(r.size)}`))
+            .then(r => r && A.done(`${tr('Έτοιμο')} · ${TCFiles.size(r.size)}`))
             .catch(e => A.toast(e.message || String(e)))
             .finally(() => {
               t.disabled = false;

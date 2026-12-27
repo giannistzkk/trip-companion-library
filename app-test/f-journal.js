@@ -11,9 +11,16 @@
       const J = all();
       if (!e.text && !(e.photos || []).length) delete J[date];
       else J[date] = {...e, ts: TCClock.real()};
-      A.S.set('tc.jr.' + A.curId, J);
+      return A.S.set('tc.jr.' + A.curId, J);
     };
     const entry = date => all()[date] || {text: '', photos: []};
+    // the days of the trip, and those that are not in it any more but have something written (the dates of the trip changed)
+    const pages = () => {
+      const D = A.T.days.map((d, i) => ({date: d.date, title: d.title || d.route, n: i + 1}));
+      Object.keys(all()).forEach(date => /^\d{4}-\d\d-\d\d$/.test(date) && !D.some(x => x.date === date) && D.push({date, title: '', n: 0}));
+      return D.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.n - b.n));
+    };
+    const pageName = p => (p.n ? `${tr('Μέρα')} ${p.n}` : tr('Εκτός ταξιδιού'));
     const plain = s => A.txt(s).replace(/\s+/g, ' ').trim();
     async function thumbs(el) {
       for (const im of el.querySelectorAll('img[data-fid]')) {
@@ -27,22 +34,24 @@
       if (!el || !A.T) return;
       if (A.$('#jrtext')) flushText(); // keep what is being typed when the view is drawn again
       if (jday == null) {
-        const i = A.T.days.findIndex(d => d.date === A.today());
-        jday = i >= 0 ? i : Math.max(0, A.curDay());
+        const P = pages(),
+          i = P.findIndex(d => d.date === A.today());
+        jday = i >= 0 ? i : Math.max(0, P.findIndex(d => d.date === A.T.days[Math.max(0, A.curDay())]?.date));
       }
-      jday = Math.min(Math.max(0, jday), A.T.days.length - 1);
-      const d = A.T.days[jday],
+      const P = pages();
+      jday = Math.min(Math.max(0, jday), P.length - 1);
+      const d = P[jday],
         e = entry(d.date),
         J = all(),
         count = Object.keys(J).length;
-      el.innerHTML = `<div class="mnav"><button type="button" data-jd="-1" aria-label="${tr('Προηγούμενη μέρα')}" ${jday ? '' : 'disabled'}>‹</button><div id="jrday"><small>${tr('Μέρα')} ${jday + 1} · ${A.wd(d.date)} ${A.dm(d.date)}</small><b>${A.esc(plain(d.title || d.route) || '—')}</b></div><button type="button" data-jd="1" aria-label="${tr('Επόμενη μέρα')}" ${jday < A.T.days.length - 1 ? '' : 'disabled'}>›</button></div>
+      el.innerHTML = `<div class="mnav"><button type="button" data-jd="-1" aria-label="${tr('Προηγούμενη μέρα')}" ${jday ? '' : 'disabled'}>‹</button><div id="jrday"><small>${pageName(d)} · ${A.wd(d.date)} ${A.dm(d.date)}</small><b>${A.esc(plain(d.title) || '—')}</b></div><button type="button" data-jd="1" aria-label="${tr('Επόμενη μέρα')}" ${jday < P.length - 1 ? '' : 'disabled'}>›</button></div>
       <div class="pad"><textarea id="jrtext" data-date="${d.date}" rows="5" maxlength="4000" placeholder="${tr('Τι έγινε σήμερα; Τι είδες, τι έφαγες, ποιον γνώρισες…')}">${A.esc(e.text || '')}</textarea></div>
       ${others(d.date)}
       <div class="jrph">${(e.photos || []).map(f => `<button type="button" data-jrph="${A.esc(f)}"><img data-fid="${A.esc(f)}" alt=""></button>`).join('')}<button type="button" class="jradd" data-act="jrcam" aria-label="${tr('Φωτογράφισε')}">${tr('+ Κάμερα')}</button><button type="button" class="jradd" data-act="jrpick">${tr('+ Από τη συλλογή')}</button></div>
-      <div class="sec"><h3>${tr('Όλο το ταξίδι')}</h3><ul class="jrlist">${A.T.days
+      <div class="sec"><h3>${tr('Όλο το ταξίδι')}</h3><ul class="jrlist">${P
         .map((x, i) => {
           const y = J[x.date];
-          return `<li class="${i === jday ? 'on' : ''}"><button type="button" data-jgo="${i}"><span class="t">${A.dm(x.date)}</span><span>${A.esc(y?.text ? y.text.slice(0, 70) : plain(x.title || x.route).slice(0, 40))}</span><i>${y ? (y.photos?.length ? `${y.photos.length} ${trn(y.photos.length, tr('φωτογρ.'), tr('φωτ.'))}` : '✓') : ''}</i></button></li>`;
+          return `<li class="${i === jday ? 'on' : ''}"><button type="button" data-jgo="${i}"><span class="t">${A.dm(x.date)}</span><span>${A.esc(y?.text ? y.text.slice(0, 70) : (plain(x.title) || (x.n ? '' : pageName(x))).slice(0, 40))}</span><i>${y ? (y.photos?.length ? `${y.photos.length} ${trn(y.photos.length, tr('φωτογρ.'), tr('φωτ.'))}` : '✓') : ''}</i></button></li>`;
         })
         .join('')}</ul></div>
       <div class="btns pad"><a class="btn pri" href="#card">${tr('Κάρτα ταξιδιού')}</a><a class="btn" href="#timeline">${tr('Από φωτογραφίες')}</a><button class="btn" type="button" data-act="jrtxt" ${count ? '' : 'disabled'}>${tr('Κοινοποίηση κειμένου')}</button></div>`;
@@ -60,13 +69,22 @@
     async function addPhotos(camera) {
       const files = await TCFiles.pick({accept: 'image/*', multiple: !camera, camera, many: true});
       if (!files.length) return;
-      const d = A.T.days[jday],
-        e = entry(d.date);
-      e.photos = e.photos || [];
-      for (const f of files.slice(0, 12))
-        e.photos.push(await TCFiles.put(await TCFiles.shrink(f, 1600, 0.82), f.name || 'photo.jpg'));
-      if (A.$('#jrtext')?.dataset.date === d.date) e.text = A.$('#jrtext').value;
-      put(d.date, e);
+      const d = pages()[jday],
+        no = [];
+      for (const f of files.slice(0, 12)) {
+        const b = await TCFiles.shrink(f, 1600, 0.82).catch(x => no.push([f, x]) && null);
+        const fid = b && (await TCFiles.put(b, f.name || 'photo.jpg').catch(() => ''));
+        if (fid === '') break; // (no room: said by TCFiles)
+        if (!fid) continue;
+        // each photo is in the journal as soon as it is kept
+        const e = entry(d.date);
+        if (A.$('#jrtext')?.dataset.date === d.date) e.text = A.$('#jrtext').value;
+        if (!put(d.date, {...e, photos: [...(e.photos || []), fid]})) {
+          TCFiles.del(fid);
+          break;
+        }
+      }
+      TCFiles.sorry(no);
       renderView();
     }
     // ---------- summary picture
@@ -102,13 +120,13 @@
         S = window.TCX.find(x => x._test?.stats)?._test.stats();
       // photos: up to 6 from the journal (prefer one per day)
       const ph = [];
-      for (const d of T.days) {
+      for (const d of pages()) {
         const e = J[d.date];
         if (e?.photos?.[0]) ph.push(e.photos[0]);
         if (ph.length >= 6) break;
       }
       if (ph.length < 6)
-        for (const d of T.days)
+        for (const d of pages())
           for (const f of (J[d.date]?.photos || []).slice(1)) if (ph.length < 6 && !ph.includes(f)) ph.push(f);
       const M = 64;
       g.fillStyle = red;
@@ -128,7 +146,7 @@
       );
       g.fillStyle = ink;
       g.font = '800 68px Archivo, sans-serif';
-      const words = plain(T.title).split(' ');
+      const words = TCFiles.words(g, plain(T.title), W - 2 * M);
       let line = '',
         y = 170;
       for (const w of words) {
@@ -204,7 +222,9 @@
       let rl = '',
         ry = y + 40;
       const maxY = H - 150;
-      for (const [i, s] of stops.entries()) {
+      for (const [i, s0] of stops.entries()) {
+        // (a name longer than the whole line)
+        const s = g.measureText(s0).width > W - 2 * M ? TCFiles.words(g, s0.replace(/ /g, '\u00a0'), W - 2 * M - 40)[0] + '…' : s0;
         const piece = (i ? ' → ' : '') + s;
         if (g.measureText(rl + piece).width > W - 2 * M) {
           g.fillText(rl, M, ry);
@@ -237,12 +257,11 @@
       return [
         T.title,
         '',
-        ...T.days
+        ...pages()
           .filter(d => J[d.date])
           .map(d => {
-            const i = T.days.indexOf(d);
             return (
-              `${tr('Μέρα')} ${i + 1} · ${A.wd(d.date)} ${A.dm(d.date)} · ${plain(d.title || d.route)}\n${J[d.date].text || ''}`.trim() +
+              `${pageName(d)} · ${A.wd(d.date)} ${A.dm(d.date)} · ${plain(d.title)}\n${J[d.date].text || ''}`.trim() +
               '\n'
             );
           })
@@ -254,14 +273,10 @@
         document.addEventListener('input', e => {
           if (e.target.id !== 'jrtext') return;
           clearTimeout(saveT);
-          const v = e.target.value,
-            date = e.target.dataset.date;
-          saveT = setTimeout(() => {
-            const x = entry(date);
-            x.text = v.trim() ? v : '';
-            put(date, x);
-          }, 500);
+          saveT = setTimeout(flushText, 500, e.target);
         });
+        // the phone may close the app as soon as it is not on the screen
+        document.addEventListener('visibilitychange', () => document.hidden && saveT && flushText());
       },
       views: {
         journal() {
@@ -296,11 +311,13 @@
         }
         if (ds.jgo != null) {
           flushText();
-          jday = +ds.jgo;
+          // (from Today it is the day of the trip, here it is the page)
+          const at = ds.jopen ? pages().findIndex(p => p.n === +ds.jgo + 1) : +ds.jgo;
+          jday = at;
           if (ds.jopen) {
             location.hash = '#journal';
             setTimeout(() => {
-              jday = +ds.jgo;
+              jday = at;
               renderView();
             }, 0);
           } else renderView();
@@ -325,7 +342,7 @@
             ]).then(v => {
               if (v === 'see') see();
               if (v !== 'rm') return;
-              const d = A.T.days[jday],
+              const d = pages()[jday],
                 e = entry(d.date);
               e.photos = (e.photos || []).filter(f => f !== id);
               TCFiles.del(id);
@@ -346,9 +363,7 @@
         }
         if (ds.act === 'jrtxt') {
           const s = text();
-          if (window.Capacitor?.isNativePlatform?.()) window.Capacitor.Plugins.Share.share({text: s}).catch(() => {});
-          else if (navigator.share) navigator.share({text: s}).catch(() => {});
-          else A.copyText(s).then(ok => A.toast(ok ? tr('Αντιγράφηκε') : ''));
+          TCFiles.shareText(s).then(y => y || A.copyText(s).then(ok => ok && A.toast(tr('Αντιγράφηκε'))));
           return true;
         }
         return false;
@@ -356,10 +371,10 @@
       files: id => Object.values(A.S.get('tc.jr.' + id, {})).flatMap(e => e.photos || []),
       _test: {card, text}
     };
-    function flushText() {
-      const ta = A.$('#jrtext');
+    function flushText(ta = A.$('#jrtext')) {
       if (!ta || !ta.dataset.date) return;
       clearTimeout(saveT);
+      saveT = 0;
       const date = ta.dataset.date,
         x = entry(date);
       x.text = ta.value.trim() ? ta.value : '';

@@ -229,37 +229,29 @@ window.TCDocs = (() => {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/ς/g, 'σ');
-  const MON = [
-    ['ιαν', 1],
-    ['φεβ', 2],
-    ['μαρ', 3],
-    ['απρ', 4],
-    ['μαι', 5],
-    ['ιουν', 6],
-    ['ιουλ', 7],
-    ['αυγ', 8],
-    ['σεπ', 9],
-    ['οκτ', 10],
-    ['νοε', 11],
-    ['δεκ', 12],
-    ['jan', 1],
-    ['feb', 2],
-    ['mar', 3],
-    ['apr', 4],
-    ['may', 5],
-    ['jun', 6],
-    ['jul', 7],
-    ['aug', 8],
-    ['sep', 9],
-    ['oct', 10],
-    ['nov', 11],
-    ['dec', 12]
-  ];
-  const monOf = w => {
-    w = fold(w);
-    for (const [k, m] of MON) if (w.startsWith(k)) return m;
-    return 0;
-  };
+  // the names of the months in the languages that a plan or a ticket comes in. A word is a month when it is one of them or its beginning
+  // («Jul», «sept», «Ιουλ»); «Marseille» and «Augustiner» only look like one, and so do the short «set», «out»
+  let MONTHS = null;
+  function monOf(w) {
+    if (!MONTHS) {
+      MONTHS = [];
+      ['el', 'en', 'es', 'de', 'it', 'fr', 'pt', 'nl'].forEach(l =>
+        [{month: 'long'}, {month: 'long', day: 'numeric'}].forEach(o => {
+          const f = new Intl.DateTimeFormat(l, {...o, timeZone: 'UTC'});
+          for (let m = 0; m < 12; m++) {
+            const x = f.formatToParts(new Date(Date.UTC(2027, m, 9))).find(p => p.type === 'month')?.value;
+            if (x && /\p{L}/u.test(x)) MONTHS.push([fold(x), m + 1]);
+          }
+        })
+      );
+      // i18n-off
+      'γεναρη φλεβαρη μαρτη απριλη μαη ιουνη ιουλη αυγουστο σεπτεμβρη οκτωβρη νοεμβρη δεκεμβρη'.split(' ').forEach((x, i) => MONTHS.push([x, i + 1], [x + 'σ', i + 1]));
+      MONTHS.push(['maerz', 3], ['mrz', 3], ['ιανουαρη', 1], ['φεβρουαρη', 2], ['setiembre', 9]);
+      // i18n-on
+    }
+    w = fold(w).replace(/[^\p{L}]/gu, '');
+    return w.length < 3 || w === 'set' || w === 'out' ? 0 : MONTHS.find(([x]) => x.startsWith(w))?.[1] || 0;
+  }
   const WDAY = /^(κυρ|δευ|τρι|τετ|πεμ|παρ|σαβ|mon|tue|wed|thu|fri|sat|sun)[a-zα-ω]*\.?,?\s+/;
   const pad = n => String(n).padStart(2, '0');
   // a date at the START of s (after weekday). returns {d, m, y, rest} or null
@@ -322,6 +314,7 @@ window.TCDocs = (() => {
       .map(c => c.trim());
 
   function textToTrip(text, opts = {}) {
+    text = TCClock.h24(text);
     const lines = String(text).replace(/\r/g, '').split('\n'),
       now = TCClock.realDate();
     const yMatch = /\b(20\d{2})\b/.exec(text),
@@ -487,7 +480,7 @@ window.TCDocs = (() => {
   const txtOnly = s => String(s).replace(/<[^>]+>/g, '');
   const lastWords = s =>
     s
-      .replace(/^.*\b(στο|στη|στον|από|from|to)\s+/i, '')
+      .replace(/^(?:.*(?<!\p{L}))?(στο|στη|στον|από|from|to)\s+/iu, '')
       .replace(/^(τρένο|train|μετρό|metro|λεωφορείο|bus|[A-Z]{1,4}\s?\d{1,5})\s+/i, '')
       .trim();
   const addD = (s, n) => {
@@ -581,7 +574,7 @@ window.TCDocs = (() => {
         name.push(w.replace(/[.!?]+$/, ''));
       });
     close(0);
-    if (!start) start = addD(TCClock.realDate().toISOString().slice(0, 10), 30);
+    if (!start) start = addD(TCClock.day(TCClock.realDate()), 30);
     const total = end ? diff(start, end) + 1 : Math.max(cities.reduce((n, c) => n + (c.nights || 1), 0) + 1, 1);
     const known = cities.reduce((n, c) => n + (c.nights || 0), 0),
       unknown = cities.filter(c => !c.nights).length;
@@ -641,5 +634,5 @@ window.TCDocs = (() => {
       info: a.extra ? [{h: tr('Σημειώσεις'), items: [a.extra.trim()]}] : []
     };
   }
-  return {extract, textToTrip, voiceToTrip, leadDate, fold};
+  return {extract, textToTrip, voiceToTrip, leadDate, monOf, fold};
 })();

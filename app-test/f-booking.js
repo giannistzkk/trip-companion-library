@@ -2,7 +2,7 @@
    it here, and the booking is read — offline with rules (times, stations, train, coach, seat, booking code, price) or,
    with the user's Gemini key, by the AI (also photos of tickets). Check it, then «Πρόσθεσε»: the file goes to the
    documents wallet on that day, the train row of the plan gets the seat and the code (or a new row is added), and the
-   ticket list gets an entry. Undo with tc.undo.<id>. Also receives shared trip files (.json) and group sync files. */
+   ticket list gets an entry. Undo with A.undo. Also receives shared trip files (.json) and group sync files. */
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
@@ -19,71 +19,42 @@
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/ς/g, 'σ');
     const pad = n => String(n).padStart(2, '0');
-    const MON = {
-      jan: 1,
-      feb: 2,
-      mar: 3,
-      apr: 4,
-      may: 5,
-      jun: 6,
-      jul: 7,
-      aug: 8,
-      sep: 9,
-      oct: 10,
-      nov: 11,
-      dec: 12,
-      ene: 1,
-      abr: 4,
-      ago: 8,
-      dic: 12,
-      janv: 1,
-      fevr: 2,
-      mars: 3,
-      avr: 4,
-      mai: 5,
-      juin: 6,
-      juil: 7,
-      aout: 8,
-      sept: 9,
-      okt: 10,
-      dez: 12,
-      maerz: 3,
-      marz: 3,
-      gen: 1,
-      mag: 5,
-      giu: 6,
-      lug: 7,
-      set: 9,
-      ott: 10,
-      ιαν: 1,
-      φεβ: 2,
-      μαρ: 3,
-      απρ: 4,
-      μαι: 5,
-      ιουν: 6,
-      ιουλ: 7,
-      αυγ: 8,
-      σεπ: 9,
-      οκτ: 10,
-      νοε: 11,
-      δεκ: 12
-    };
-    const monOf = w => {
-      w = fold(w).replace(/[^a-zα-ω]/g, '');
-      for (let n = Math.min(5, w.length); n >= 3; n--) if (MON[w.slice(0, n)]) return MON[w.slice(0, n)];
-      return 0;
-    };
+    // («12 set 2027», «3 out 2027»: with the year they are months)
+    const monOf = (w, y) => window.TCDocs.monOf(w) || (y && {set: 9, out: 10}[w.toLowerCase()]) || 0;
     const TRAIN =
       /\b(AVE|ALVIA|AVLO|IRYO|OUIGO|TGV(?:\s?INOUI|\s?LYRIA)?|INOUI|ICE|IC|EC|EN|RJX?|NJ|FR|FA|FB|ITALO|EST?|TER|REX?|RB|SJ|X2000|EUROSTAR|THALYS|FRECCIAROSSA|FRECCIARGENTO|RAILJET|NIGHTJET|EUROCITY|INTERCITY|EUROMED|AVANT)\s*0*(\d{2,5})\b/i;
-    const CODE =
-      /(?:booking\s*(?:reference|code|number|ref\.?)|reference\s*(?:number)?|confirmation\s*(?:code|number)|\bPNR\b|buchungs(?:nummer|code)|auftragsnummer|localizador|c[oó]digo\s*de\s*reserva|r[ée]f[ée]rence(?:\s*de\s*(?:r[ée]servation|dossier))?|code\s*(?:de\s*)?r[ée]servation|num[ée]ro\s*de\s*dossier|codice\s*(?:prenotazione|biglietto|PNR)|κωδικ[όο]σ?\s*κρ[άα]τησης)\s*[:#.]?\s*([A-Z0-9]{5,14})/i;
+    // the word that says «this is the code», what may stand between («(PNR)», «number»), and the code: digits and capitals, or capitals only
+    const CODE = new RegExp(
+      `(?<![\\p{L}\\p{N}])(?:booking\\s*(?:reference|code|number|ref\\.?|id)?|reference(?:\\s*(?:number|code))?|reservation(?:\\s*(?:number|code|id))?|confirmation(?:\\s*(?:code|number|no\\.?))?|PNR|record\\s*locator|ticket\\s*(?:code|number|no\\.?)|order\\s*(?:number|no\\.?|id)|buchungs(?:nummer|code|nr\\.?)|auftrags(?:nummer|nr\\.?)|reservierungs(?:nummer|code|nr\\.?)|localizador|c[oó]digo\\s*de\\s*(?:la\\s*)?reserva|(?:n[uú]mero|n[º°])\\s*de\\s*reserva|reserva|r[ée]f[ée]rence(?:\\s*de\\s*(?:r[ée]servation|dossier))?|code\\s*(?:de\\s*)?r[ée]servation|(?:num[ée]ro\\s*de\\s*)?dossier|codice(?:\\s*(?:di\\s*)?(?:prenotazione|biglietto|PNR|cliente))?|(?:numero\\s*(?:di\\s*)?)?prenotazione|κωδικ[όο][σς]?(?:\\s*(?:κρ[άα]τησης|επιβεβα[ίι]ωσης))?|(?:αριθμ[όο]ς|αρ\\.)\\s*(?:κρ[άα]τησης|επιβεβα[ίι]ωσης)|κρ[άα]τηση)(?![\\p{L}\\p{N}])\\s*(?:\\([^()\\n]{1,24}\\)|PNR(?!\\p{L}))?\\s*(?:is|είναι|ist|es|è)?\\s*[:#.]?\\s*#?\\s*([\\p{L}\\p{N}]{5,14})(?![\\p{L}\\p{N}])`,
+      'giu'
+    );
+    // (a small word after «reservation» is not a code; a number needs the sign or the word «number» before it)
+    const codeIn = s => {
+      for (const m of s.matchAll(CODE)) {
+        const c = m[1];
+        if (/^[A-Z0-9]+$/.test(c) && (/\d/.test(c) ? !/^\d{5,14}$/.test(c) || /[:#]|num|nummer|αριθμ|no\.|nr|n[º°]/i.test(m[0].slice(0, -c.length)) : /^[A-Z]+$/.test(c)) && !/^(?:FROM|TRAIN|DATE|TICKET|NUMBER|CODE|DETAILS|DEPART\w*|ARRIV\w*)$/.test(c)) return c;
+      }
+      return '';
+    };
     const COACH =
       /(?:coach|car\b|wagen|voiture|coche|carrozza|vagone|βαγ[όο]νι)\s*(?:no\.?|nr\.?|n[º°]|:)?\s*(\d{1,3})/i;
     const SEAT =
       /(?:seat|sitzplatz|platz|place|plaza|asiento|posto|θ[έε]ση)\s*(?:no\.?|nr\.?|n[º°]|:)?\s*(\d{1,3}[A-F]?)\b/i;
-    const PRICE = /(?:€\s?(\d{1,4}[.,]\d{2})|(\d{1,4}[.,]\d{2})\s?(?:€|EUR\b))/;
-    const KEYW =
-      /\b(dep(?:art(?:ure|s)?)?|arr(?:iv(?:al|e|ée)?)?|abfahrt|ankunft|ab|an|salida|llegada|d[ée]part|arriv[ée]e|partenza|arrivo|from|to|von|nach|de|desde|hasta|da|per|αναχ[ώω]ρηση|[άα]φιξη|από|προς|gleis|platform|track|v[ií]a|voie|binario|time|ora|hora|heure)\b\.?:?/gi;
+    const PRICE = /(?:€\s?(\d[\d.,]*[.,]\d{2})|(\d[\d.,]*[.,]\d{2})\s?(?:€|EUR\b))/;
+    // words around a station that are not its name. At its start: also «from», «de», «von»; inside it they belong to it («Gare de Lyon»)
+    const L0 = '(?<![\\p{L}\\p{N}])',
+      L1 = '(?![\\p{L}\\p{N}])',
+      LABEL =
+        'dep(?:art(?:ure|s|ing)?)?|arr(?:iv(?:al|es?|ing))?|abfahrt|abreise|ankunft|ab|an|salida|llegada|sale|llega|d[ée]part|arriv[ée]e|partenza|arrivo|αναχ[ώω]ρηση|[άα]φιξη|time|hora|or[ae]|heure|ώρα|uhr|date|datum|fecha|data|ημερομην[ίι]α',
+      LEAD = new RegExp(`^(?:[\\s.,:;|•·→>–—*()-]+|(?:${LABEL}|station(?=\\s*:)|σταθμ[όο]ς|from|to|at|von|nach|um|desde|hasta|de(?!\\s+panne)|da(?!\\s+nang)|per|alle|από|προς|στις)${L1}\\.?:?)+`, 'iu'),
+      TAIL = new RegExp(`(?:[\\s.,:;|•·→>–—*(-]+|${L0}(?:${LABEL}|at|um|στις|alle)${L1}\\.?:?)+$`, 'iu'),
+      PLAT = new RegExp(`[,(]?\\s*${L0}(?:gl(?:eis)?|bahnsteig|platform|plat|plt|track|voie|v[ií]a|and[ée]n|binario|bin|spoor|αποβ[άα]θρα|πλατφ[όο]ρμα)\\.?\\s*:?\\s*(\\d{1,2}\\s?[a-z]?)${L1}\\)?`, 'giu'),
+      SEATS = new RegExp(`[,(]?\\s*${L0}(?:coach|car|wagen|voiture|coche|carrozza|vagone|βαγ[όο]νι|seat|sitzplatz|platz|plaza|asiento|posto|θ[έε]ση)\\s*(?:no\\.?|nr\\.?|n[º°]|:)?\\s*\\d{1,3}[A-F]?${L1}`, 'giu'),
+      WDAY = new RegExp(`${L0}(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?${L1}|${L0}(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo|(?:luned|marted|mercoled|gioved|venerd)[iì]|sabato|domenica|δευτ[έε]ρα|τρ[ίι]τη|τετ[άα]ρτη|π[έε]μπτη|παρασκευ[ήη]|σ[άα]ββατο|κυριακ[ήη])${L1}`, 'giu'),
+      DAYW = new RegExp(`${L0}(?<![:.,])(\\d{1,2})(?:st|nd|rd|th|η|ης|\\.)?\\s+(?:de\\s+|του\\s+)?(\\p{L}{3,12})\\.?(?:,?\\s+(?:de\\s+)?(\\d{4}))?${L1}`, 'giu'),
+      MDAY = new RegExp(`${L0}(\\p{L}{3,12})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?${L1}(?!\\s*[:.]\\d)`, 'giu');
+    // the dates that are written with words, out of a line
+    const noDate = s => s.replace(DAYW, (m, a, w, y) => (monOf(w, y) ? ' ' : m)).replace(MDAY, (m, w, a, y) => (monOf(w, y) ? ' ' : m));
 
     // ---------- rules: text → {legs: [{date, dep, arr, from, to, train}], coach, seat, code, price}
     function dateIn(s, year0) {
@@ -91,18 +62,18 @@
       if (m) return `${m[1]}-${m[2]}-${m[3]}`;
       m = /\b(\d{1,2})[./](\d{1,2})[./](\d{2,4})\b/.exec(s);
       if (m) {
-        const y = m[3].length === 2 ? '20' + m[3] : m[3];
-        if (+m[2] <= 12) return `${y}-${pad(m[2])}-${pad(m[1])}`;
+        const y = m[3].length === 2 ? '20' + m[3] : m[3],
+          // day first; month first only when it cannot be otherwise, or when only that is in the trip («07/03/2027» of an American ticket)
+          L = [[m[2], m[1]], [m[1], m[2]]].filter(([a, b]) => +a >= 1 && +a <= 12 && +b >= 1 && +b <= 31).map(([a, b]) => `${y}-${pad(a)}-${pad(b)}`),
+          D = A.T?.days || [];
+        if (L.length) return L.find(d => D.some(x => x.date === d)) || L[0];
       }
-      m = /\b(\d{1,2})\.?\s+([A-Za-zÀ-ÿΑ-Ωα-ωάέήίόύώ]{3,12})\.?,?\s+(\d{4})\b/.exec(s);
-      if (m && monOf(m[2])) return `${m[3]}-${pad(monOf(m[2]))}-${pad(m[1])}`;
-      m = /\b([A-Za-zÀ-ÿ]{3,12})\.?\s+(\d{1,2}),?\s+(\d{4})\b/.exec(s);
-      if (m && monOf(m[1])) return `${m[3]}-${pad(monOf(m[1]))}-${pad(m[2])}`;
-      m = /\b(\d{1,2})\.?\s+([A-Za-zÀ-ÿΑ-Ωα-ωάέήίόύώ]{3,12})\b/.exec(s);
-      if (m && monOf(m[2]) && year0) return `${year0}-${pad(monOf(m[2]))}-${pad(m[1])}`;
+      for (const [r, d, w] of [[DAYW, 1, 2], [MDAY, 2, 1]])
+        for (const x of s.matchAll(r)) if (monOf(x[w], x[3]) && (x[3] || year0) && +x[d] >= 1 && +x[d] <= 31) return `${x[3] || year0}-${pad(monOf(x[w], x[3]))}-${pad(x[d])}`;
       return '';
     }
     function parse(text) {
+      text = TCClock.h24(text);
       const lines = text
         .split(/\n+/)
         .map(l => l.replace(/\s+/g, ' ').trim())
@@ -110,11 +81,11 @@
       const year0 = (A.T?.days[0]?.date || '').slice(0, 4) || String(TCClock.realDate().getFullYear());
       const res = {legs: [], coach: '', seat: '', code: '', price: null};
       const all = lines.join('\n');
-      res.code = CODE.exec(all)?.[1] || '';
+      res.code = codeIn(all);
       res.coach = COACH.exec(all)?.[1] || '';
       res.seat = SEAT.exec(all)?.[1] || '';
       const p = PRICE.exec(all);
-      res.price = p ? parseFloat((p[1] || p[2]).replace(',', '.')) : null;
+      res.price = p ? TCNum(p[1] || p[2]) : null;
       // events: a time with a place on the same line (or the next line when the line is only a time)
       let date = '',
         ev = [],
@@ -128,37 +99,43 @@
         if (tm) train = (tm[1].toUpperCase() + ' ' + tm[2]).replace(/\s+/g, ' ');
         const times = [...l.matchAll(/\b([01]?\d|2[0-3])[:.h]([0-5]\d)\b/g)];
         if (!times.length) return;
-        let place = l
-          .replace(/\b([01]?\d|2[0-3])[:.h]([0-5]\d)\b/g, ' ')
-          .replace(KEYW, ' ')
-          .replace(TRAIN, ' ')
-          .replace(/\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b/g, ' ')
-          .replace(/[|•·→>–—-]+/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (!/[A-Za-zÀ-ÿΑ-Ωα-ω]{3}/.test(place) && lines[i + 1] && !/\d[:.]\d\d/.test(lines[i + 1]))
-          place = lines[i + 1].replace(KEYW, ' ').trim();
+        let place = clean(l),
+          pf = platIn(l);
+        if (!/\p{L}{3}/u.test(place) && lines[i + 1] && !/\d[:.]\d\d/.test(lines[i + 1]))
+          (place = clean(lines[i + 1])), (pf = pf || platIn(lines[i + 1]));
         if (times.length >= 2 && /→|->| - | – /.test(l)) {
           // «16:31 Barcelona Sants → 21:30 Marseille» on one line
           const parts = l.split(/→|->| – | - /);
           if (parts.length >= 2) {
-            ev.push({t: times[0][0].replace(/[.h]/, ':'), place: clean(parts[0]), date, train});
-            ev.push({t: times[1][0].replace(/[.h]/, ':'), place: clean(parts[1]), date, train});
+            ev.push({t: times[0][0].replace(/[.h]/, ':'), place: clean(parts[0]), pf: platIn(parts[0]), date, train});
+            ev.push({t: times[1][0].replace(/[.h]/, ':'), place: clean(parts[1]), pf: platIn(parts[1]), date, train});
             return;
           }
         }
-        if (/[A-Za-zÀ-ÿΑ-Ωα-ω]{3}/.test(place))
-          ev.push({t: times[0][0].replace(/[.h]/, ':'), place: clean(place), date, train});
+        if (/\p{L}{3}/u.test(place))
+          ev.push({t: times[0][0].replace(/[.h]/, ':'), place, pf, date, train});
       });
       function clean(s) {
-        return s
-          .replace(/\b([01]?\d|2[0-3])[:.h]([0-5]\d)\b/g, ' ')
-          .replace(KEYW, ' ')
+        return noDate(
+          s
+            .replace(DATES, ' ')
+            .replace(/\b([01]?\d|2[0-3])[:.h]([0-5]\d)\b/g, ' ')
+            .replace(PLAT, ' ')
+            .replace(SEATS, ' ')
+        )
+          .replace(WDAY, ' ')
           .replace(TRAIN, ' ')
-          .replace(/[|•·]+/g, ' ')
+          .replace(/[|•·→>]+/g, ' ')
           .replace(/\s+/g, ' ')
           .trim()
+          .replace(LEAD, '')
+          .replace(TAIL, '')
+          .trim()
           .slice(0, 60);
+      }
+      function platIn(s) {
+        PLAT.lastIndex = 0;
+        return (PLAT.exec(s)?.[1] || '').replace(/\s/g, '');
       }
       // pair departures with arrivals
       for (let i = 0; i + 1 < ev.length; i += 2) {
@@ -174,21 +151,22 @@
           arr: pad(b.t.split(':')[0]) + ':' + b.t.split(':')[1],
           from: a.place,
           to: b.place,
+          ...(a.pf ? {pf: a.pf} : {}),
           train: a.train || b.train || train
         });
       }
       // «From X to Y» without times on the same line
       if (!res.legs.length) {
         const m =
-          /(?:from|von|de|desde|da|από)\s*:?\s*([^\n,]+?)\s+(?:to|nach|à|a|hasta|per|προς)\s*:?\s*([^\n,]+)/i.exec(all);
+          /(?<![\p{L}\p{N}])(?:from|von|de|desde|da|από)(?!\p{L})\s*:?\s*([^\n,]+?)\s+(?:to|nach|à|a|hasta|per|προς)(?!\p{L})\s*:?\s*([^\n,]+)/iu.exec(all);
         const t = [...all.matchAll(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/g)].map(x => pad(x[1]) + ':' + x[2]);
         if (m)
           res.legs.push({
             date: dateIn(all, year0),
             dep: t[0] || '',
             arr: t[1] || '',
-            from: m[1].trim(),
-            to: m[2].trim(),
+            from: clean(m[1]),
+            to: clean(m[2]),
             train
           });
       }
@@ -229,10 +207,19 @@ One leg per train (a change of trains = two legs). Use the local times printed o
       st.busy = true;
       st.err = '';
       st.res = null;
-      st.applied = false;
+      st.applied = null;
       render();
       try {
         let text = st.text;
+        // a photo becomes one that opens everywhere, before it is read or kept (an iPhone's HEIC does not)
+        if (st.file && ((await TCFiles.kindOf(st.file)) || /^image\//.test(st.file.type))) {
+          const b = await TCFiles.shrink(st.file, 2000, 0.85).catch(e => (TCFiles.sorry([[st.file, e]]), null));
+          if (!b) {
+            st = {...st, file: null, saved: null};
+            return;
+          }
+          if (b !== st.file) st.file = new File([b], (st.file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', {type: b.type});
+        }
         if (st.file && !/^image\//.test(st.file.type)) text = (await TCDocs.extract(st.file)).text;
         st.text = text || '';
         const useAI = st.ai && A.gkey() && navigator.onLine;
@@ -268,9 +255,18 @@ One leg per train (a change of trains = two legs). Use the local times printed o
     }
     // ---------- into the trip
     function apply() {
+      if (!st.res || st.applied?.id === A.curId) return;
+      let to = null;
+      const u = A.undoable(() => (to = write()));
+      if (!u) return; // nothing changed, and it was said
+      keepFile(to);
+      A.renderAll();
+      st.applied = u;
+      render();
+      A.done(tr('Η κράτηση μπήκε στο ταξίδι'));
+    }
+    function write() {
       const R = st.res;
-      if (!R) return;
-      A.S.set('tc.undo.' + A.curId, JSON.stringify(A.T));
       const extra = [
         R.coach ? `${tr('Βαγόνι')} ${R.coach}` : '',
         R.seat ? `${tr('θέση')} ${R.seat}` : '',
@@ -292,7 +288,7 @@ One leg per train (a change of trains = two legs). Use the local times printed o
             ((m != null && A.mins(r.t) != null && Math.abs(A.mins(r.t) - m) <= 30) ||
               (f1 && t1 && fold(plain(r.what)).includes(f1) && fold(plain(r.what)).includes(t1)))
         );
-        const info = [l.arr ? `${tr('Άφιξη')} ${l.arr}` : '', extra].filter(Boolean).join(' · ');
+        const info = [l.pf ? `${tr('Αποβάθρα')} ${l.pf}` : '', l.arr ? `${tr('Άφιξη')} ${l.arr}` : '', extra].filter(Boolean).join(' · ');
         if (row) {
           if (l.dep) row.t = l.dep;
           if (l.train && !fold(plain(row.what)).includes(fold(l.train))) row.what = `${l.train} · ${row.what}`;
@@ -320,7 +316,10 @@ One leg per train (a change of trains = two legs). Use the local times printed o
           note: [extra, R.price != null ? `${R.price} €` : ''].filter(Boolean).join(' · ')
         });
       A.saveTrip();
-      // the file into the documents wallet, on that day
+      return {firstDate, title: `${L0?.train || tr('Εισιτήριο')} ${L0?.from || ''} → ${Ln?.to || ''}`.trim()};
+    }
+    // the file into the documents wallet, on that day
+    function keepFile({firstDate, title}) {
       if (st.file && !st.saved) {
         (async () => {
           const b = await TCFiles.shrink(st.file),
@@ -329,34 +328,23 @@ One leg per train (a change of trains = two legs). Use the local times printed o
           L.push({
             id: fid,
             name: st.file.name || 'ticket',
-            title: `${L0?.train || tr('Εισιτήριο')} ${L0?.from || ''} → ${Ln?.to || ''}`.trim(),
+            title,
             kind: 'ticket',
             date: firstDate,
             type: b.type,
             size: b.size,
             ts: TCClock.real()
           });
-          A.S.set('tc.docs.' + A.curId, L);
+          if (!A.S.set('tc.docs.' + A.curId, L)) return TCFiles.del(fid);
           st.saved = fid;
           A.renderToday();
-        })();
+        })().catch(() => {}); // (said by TCFiles)
       }
-      A.renderAll();
-      st.applied = true;
-      render();
-      A.toast(tr('Η κράτηση μπήκε στο ταξίδι'));
     }
-    function undo() {
-      const b = A.S.get('tc.undo.' + A.curId, null);
-      if (!b) return;
-      Object.keys(A.T).forEach(k => delete A.T[k]);
-      Object.assign(A.T, A.norm(JSON.parse(b)));
-      A.S.del('tc.undo.' + A.curId);
-      A.saveTrip();
-      A.renderAll();
-      st.applied = false;
+    async function undo() {
+      if (!(await A.undo(st.applied))) return;
+      st.applied = null;
       render();
-      A.toast(tr('Αναιρέθηκε'));
     }
     function render() {
       const el = A.$('#bookbody');
@@ -385,7 +373,7 @@ One leg per train (a change of trains = two legs). Use the local times printed o
         )
         .join('')}
       <div class="bkg">${inp('x', 'coach', R.coach, tr('Βαγόνι'), '7em')}${inp('x', 'seat', R.seat, tr('Θέση'), '7em')}${inp('x', 'code', R.code, tr('Κωδικός κράτησης'))}</div>
-      <div class="btns">${st.applied ? `<b class="ok">${tr('Μπήκε στο ταξίδι')}</b> <button class="btn" type="button" data-act="bkundo">${tr('Αναίρεση')}</button>` : `<button class="btn pri" type="button" data-act="bkapply">${tr('Πρόσθεσε στο ταξίδι')}</button>`}</div>
+      <div class="btns">${st.applied?.id === A.curId ? `<b class="okt">${A.mark()}${tr('Μπήκε στο ταξίδι')}</b>${A.undoHere(st.applied) ? ` <button class="btn" type="button" data-act="bkundo">${tr('Αναίρεση')}</button>` : ''}` : `<button class="btn pri" type="button" data-act="bkapply">${tr('Πρόσθεσε στο ταξίδι')}</button>`}</div>
       <p class="muted">${tr('Το αρχείο μπαίνει στα Έγγραφα, η θέση και ο κωδικός στη γραμμή του τρένου, και η κράτηση στα Εισιτήρια.')}</p></div>`
         : ''
     }`;
@@ -397,6 +385,8 @@ One leg per train (a change of trains = two legs). Use the local times printed o
         return;
       } // the notification of a delay
       if (sh.times) {
+        const id = /^(?:out\|)?([^~|]+)~/.exec(sh.key || '')?.[1];
+        if (id && !A.switchTo(id)) return;
         location.hash = '#times';
         return;
       }
@@ -453,7 +443,7 @@ One leg per train (a change of trains = two legs). Use the local times printed o
             const [i, f] = k.split('.');
             if (i === 'x') st.res[f] = e.target.value.trim();
             else st.res.legs[+i][f] = e.target.value.trim();
-            st.applied = false;
+            st.applied = null;
           }
           if (e.target.id === 'bktext') {
             st.text = e.target.value;

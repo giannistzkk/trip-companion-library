@@ -20,18 +20,20 @@
       A.txt(s || '')
         .replace(/\s+/g, ' ')
         .trim();
-    // «~€25», «25 €», «€12,50» → 25, 25, 12.5
-    function price(t) {
-      const m = /(?:€|EUR|£|\$|CHF)\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR|ευρώ|£|CHF)/i.exec(
-        plain(t)
-      );
-      return m ? parseFloat((m[1] || m[2]).replace(',', '.')) : 0;
+    // «~€25», «1.200 CZK», «£8» → in the currency of the trip, with the kept rates. {amt, miss: 'CZK' when there is no rate}
+    function cost(t, T) {
+      const own = T?.currency || A.CUR,
+        p = window.TCMoney.parse(plain(t), own);
+      if (!p) return {amt: 0};
+      const v = p.cur ? TCMoney.conv(p.amt, p.cur, own) : null;
+      return v == null ? {amt: 0, miss: `${p.amt} ${p.cur || p.sign}`} : {amt: p.cur === own ? v : cents(v)};
     }
+    const price = (t, T) => cost(t, T).amt;
     const STAY = /^stay$|διαμον|accommod|lodging|hotel|alojam|unterkunft|alloggi/i,
       MOVE = /^move$|μεταφ|μετακ|transport|transp|trasport/i;
 
     // the costs that the plan puts on a day: [{k, date, name, amt, cat}]
-    function fixedItems(T) {
+    function fixedItems(T, miss = []) {
       const cat = re => T.budget.cats.find(c => re.test(c.id) || re.test(c.name))?.id || '',
         stay = cat(STAY),
         move = cat(MOVE),
@@ -47,16 +49,18 @@
             amt: +d.checkin,
             cat: stay
           });
-        const p = price(d.ticket);
+        const c = cost(d.ticket, T),
+          p = c.amt;
+        if (c.miss) miss.push(`${A.dm(d.date)} · ${c.miss}`);
         if (p) L.push({k: d.date + '|ticket', date: d.date, name: plain(d.ticket).split(' · ')[0], amt: p, cat: move});
         (T === A.T ? seats : [])
-          .filter(x => !cov.has(x.k) && x.di === di && x.need === 'req' && x.st !== 'done' && price(x.b?.fee))
+          .filter(x => !cov.has(x.k) && x.di === di && x.need === 'req' && x.st !== 'done' && price(x.b?.fee, T))
           .forEach(x =>
             L.push({
               k: x.k,
               date: d.date,
               name: `${tr('Κράτηση θέσης')} ${x.from} → ${x.to}`,
-              amt: price(x.b.fee),
+              amt: price(x.b.fee, T),
               cat: move
             })
           );
@@ -74,7 +78,8 @@
         t1 = T.days[N - 1].date,
         today = o.today,
         when = today < t0 ? 'before' : today > t1 ? 'after' : 'on',
-        items = fixedItems(T).map(x => ({...x, paid: false})),
+        miss = [],
+        items = fixedItems(T, miss).map(x => ({...x, paid: false})),
         stayCat = B.cats.find(c => STAY.test(c.id) || STAY.test(c.name))?.id;
       // which expense paid which item: same category, on its day or before, close enough to its price
       const used = new Set();
@@ -198,6 +203,7 @@
         spent,
         unpaid: unpaid + loose,
         items,
+        miss,
         planDay,
         real,
         n,
@@ -322,7 +328,7 @@
               }</p>
         ${F.few ? `<p class="muted">${tr('Ακόμα λίγα στοιχεία: μετράει το σχέδιο.')}</p>` : ''}${lo !== hi ? `<p class="muted">${tr('Πιθανό εύρος')}: ${sg(lo)} ${tr('ως')} ${sg(hi)}</p>` : ''}`
         }
-        ${F.ask
+        ${(F.when === 'after' ? [] : F.ask)
           .slice(0, 2)
           .map(
             d =>
@@ -330,6 +336,7 @@
           )
           .join('')}
         ${short && F.when !== 'after' ? `<p>${!F.few && c?.over > 0.5 ? tr('{c}: {a} τη μέρα αντί για {b}.').replace('{c}', A.esc(c.name)).replace('{a}', E2(c.real)).replace('{b}', E2(c.plan)) + ' ' : ''}${tr('Φτάνουν με {x} λιγότερα τη μέρα.').replace('{x}', M(cut))}</p>` : ''}
+        ${F.miss.length ? `<p class="note">${tr('Δεν μετρήθηκαν, γιατί δεν υπάρχει αποθηκευμένη ισοτιμία:')} ${A.esc(F.miss.join(', '))}. ${tr('Συνδέσου μία φορά στο internet.')}</p>` : ''}
         ${chart(F)}${why(F)}</div>`;
       el.querySelector('details').ontoggle = e => {
         open = e.target.open;
@@ -406,7 +413,8 @@
               }
             ];
             A.renderMoney();
-            A.toast(tr('Μπήκε στα έξοδα'), {
+            if (!A.exp.some(q => q.id === id)) return true; // (no room: it was said)
+            A.done(tr('Μπήκε στα έξοδα'), {
               label: tr('Αναίρεση'),
               run: () => {
                 A.exp = A.exp.filter(q => q.id !== id);

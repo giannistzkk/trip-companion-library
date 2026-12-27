@@ -551,13 +551,18 @@
       if (!r) return;
       const was = r.outside,
         put = x => {
-          if (x == null) delete r.outside;
-          else r.outside = x;
+          const row = A.T.days[di]?.rows[ri];
+          if (!row) return false;
+          const ok = A.atomic(() => {
+            if (x == null) delete row.outside;
+            else row.outside = x;
+            A.saveTrip();
+          });
           ms = {};
-          A.saveTrip();
           draw();
+          return ok;
         };
-      put(v);
+      if (!put(v)) return;
       A.toast(v ? tr('Μόνο απ’ έξω') : tr('Θα μπω μέσα'), {label: tr('Αναίρεση'), run: () => put(was)});
     }
     window.TCHours = {
@@ -644,7 +649,7 @@
           A.S.set('tc.hoursown.' + A.curId, o);
           edit = '';
           draw();
-          A.toast(tr('Αποθηκεύτηκε'));
+          A.done(tr('Αποθηκεύτηκε'));
           return true;
         }
       },

@@ -56,7 +56,8 @@ window.TCFiles = (() => {
     urls.delete(fid);
     return tx('readwrite', s => s.delete(fid));
   };
-  const keys = () => tx('readonly', s => s.getAllKeys());
+  // (without the files of a copy that is just being restored, f-tools.js)
+  const keys = async all => (await tx('readonly', s => s.getAllKeys())).filter(k => all || !String(k).startsWith('r~'));
   const urls = new Map();
   async function url(fid) {
     if (urls.has(fid)) return urls.get(fid);
@@ -68,24 +69,105 @@ window.TCFiles = (() => {
     return u;
   }
   // photos: max side 1600 px, JPEG ~0.8 (a phone photo of 4 MB becomes ~300 KB)
+  // A picture that this phone cannot open is never kept: an error with .photo, told with sorry()
   async function shrink(file, max = 1600, q = 0.8) {
-    if (!/^image\//.test(file.type) || /gif|svg/.test(file.type)) return file;
+    const kind = await kindOf(file);
+    if (!kind || /gif|svg/.test(kind)) return file;
+    let bmp;
     try {
-      const bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
-      const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(bmp.width * k);
-      c.height = Math.round(bmp.height * k);
-      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      bmp.close?.();
-      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
-      return b && b.size < file.size ? b : file;
+      bmp = await decode(file);
     } catch (e) {
-      return file;
+      const b = await byPhone(file, max);
+      if (b) return b;
+      throw Object.assign(new Error(kind === 'heic' ? tr('Η φωτογραφία είναι σε μορφή HEIC (iPhone) και δεν ανοίγει σε αυτό το κινητό.') : tr('Η φωτογραφία δεν διαβάζεται.')), {photo: true, heic: kind === 'heic'});
+    }
+    const W = bmp.naturalWidth || bmp.width,
+      H = bmp.naturalHeight || bmp.height,
+      k = Math.min(1, max / Math.max(W, H)),
+      c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(W * k));
+    c.height = Math.max(1, Math.round(H * k));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close?.();
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    // an iPhone opens its own HEIC, a friend's phone or a restored copy does not: always JPEG then
+    return b && (b.size < file.size || !/^(jpe?g|png|webp)$/.test(kind)) ? b : file;
+  }
+  // «jpeg», «heic» … for a picture, '' for the rest. The first bytes say it: some phones give no type
+  async function kindOf(f) {
+    const h = new Uint8Array(await new Response(f.slice(0, 12)).arrayBuffer().catch(() => new ArrayBuffer(0))),
+      s = String.fromCharCode(...h);
+    if (s.slice(4, 8) === 'ftyp' && /hei[cxms]|hev[cxms]|mif1|msf1/.test(s.slice(8))) return 'heic';
+    const t = /^image\/([\w.+-]+)/.exec(f.type || '')?.[1];
+    return (t || /\.(heic|heif|jpe?g|png|webp|avif)$/i.exec(f.name || '')?.[1] || '').toLowerCase().replace('heif', 'heic');
+  }
+  async function decode(f) {
+    try {
+      return await createImageBitmap(f, {imageOrientation: 'from-image'});
+    } catch (e) {
+      // (some Safari open in a picture what they do not open here)
+      const u = URL.createObjectURL(f);
+      try {
+        const i = new Image();
+        i.src = u;
+        await i.decode();
+        if (!i.naturalWidth) throw e;
+        return i;
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(u), 3000);
+      }
     }
   }
+  // Android opens HEIC by itself, only its browser does not
+  async function byPhone(f, max) {
+    try {
+      const N = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.TCNative;
+      return N?.photo ? unb64((await N.photo({data: await b64(f), max})).data, 'image/jpeg') : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  // what was not kept, and what to do about it. L: [file, error]
+  const sorry = L => {
+    if (!L.length) return;
+    const heic = L.some(x => x[1].heic);
+    window.TCWin?.choose(
+      trn(L.length, tr('Δεν μπήκε {n} φωτογραφία'), tr('Δεν μπήκαν {n} φωτογραφίες')),
+      [L[0][1].message, heic ? tr('Στο iPhone άνοιξέ την και κάνε στιγμιότυπο οθόνης, ή στείλ’ την ως JPEG, και διάλεξε εκείνη.') : tr('Διάλεξε άλλη, ή φωτογράφισε ξανά.')].filter(Boolean).join(' '),
+      [['', tr('Εντάξει')]],
+      '',
+      {kind: 'info'}
+    );
+  };
+  // the words of a text that will be drawn: a word wider than the line (a name without spaces, an address) is cut in pieces that fit
+  function words(g, s, w) {
+    return String(s ?? '')
+      .split(' ')
+      .flatMap(x => {
+        if (g.measureText(x).width <= w) return [x];
+        const L = [''];
+        const chars = window.Intl?.Segmenter ? Array.from(new Intl.Segmenter().segment(x), c => c.segment) : Array.from(x);
+        for (const c of chars) {
+          const l = L[L.length - 1];
+          if (l && g.measureText(l + c).width > w) L.push(c);
+          else L[L.length - 1] = l + c;
+        }
+        return L;
+      });
+  }
   // pick files with the phone's chooser; camera: true opens the camera directly
+  let picked = 0;
   async function pick(o = {}) {
+    // the chooser takes a moment to come: tapped again meanwhile, it does not open twice
+    if (picked && performance.now() - picked < 2500) return [];
+    picked = performance.now();
+    try {
+      return await pick1(o);
+    } finally {
+      picked = 0;
+    }
+  }
+  async function pick1(o) {
     if (o.camera && window.TCCam?.can()) {
       const f = await TCCam.open({mode: o.doc ? 'doc' : 'photo', multi: !!o.many});
       if (f) return f; // null: this phone gives no camera to the page
@@ -121,20 +203,50 @@ window.TCFiles = (() => {
               res([]);
               i.remove();
             }
-          }, 1500),
+            // (a phone that tells when nothing was chosen is not hurried: a big photo from the cloud comes late)
+          }, +(/Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] || 0) > 112 ? 60000 : 1500),
         {once: true}
       );
       i.click();
     });
   }
   // share any blob (native share sheet, else a download); false = the user closed the sheet
-  async function share(blob, name, text) {
+  let out = false; // one sheet at a time
+  async function share(...a) {
+    if (out) return false;
+    out = true;
+    try {
+      return await give(...a);
+    } finally {
+      out = false;
+    }
+  }
+  // plain words into the phone's sheet; true = there is a sheet (also when it was closed)
+  async function shareText(text, title) {
+    if (out) return true;
+    const C = window.Capacitor,
+      N = C?.isNativePlatform?.() && C.Plugins.Share;
+    if (!N && !navigator.share) return false;
+    out = true;
+    opened();
+    try {
+      await (N ? N.share({title, text, dialogTitle: title || tr('Κοινοποίηση')}) : navigator.share({title, text}));
+      return true;
+    } catch (e) {
+      return /cancel|abort/i.test(`${e?.name} ${e?.message}`) && 'closed'; // nothing left the phone
+    } finally {
+      out = false;
+    }
+  }
+  const opened = () => setTimeout(() => (out = false), 2500); // (some phones never say that the sheet closed)
+  async function give(blob, name, text) {
     const C = window.Capacitor,
       native = !!C?.isNativePlatform?.();
     if (native) {
       try {
         const data = await b64(blob);
         const r = await C.Plugins.Filesystem.writeFile({path: name, data, directory: 'CACHE', recursive: true});
+        opened();
         await C.Plugins.Share.share({
           title: name,
           ...(text ? {text} : {}),
@@ -150,6 +262,7 @@ window.TCFiles = (() => {
     const f = new File([blob], name, {type: blob.type});
     if (navigator.canShare?.({files: [f]})) {
       try {
+        opened();
         await navigator.share({files: [f], title: name, ...(text ? {text} : {})});
         return;
       } catch (e) {
@@ -360,7 +473,11 @@ window.TCFiles = (() => {
     del,
     keys,
     url,
+    shareText,
+    words,
     shrink,
+    kindOf,
+    sorry,
     pick,
     share,
     save,

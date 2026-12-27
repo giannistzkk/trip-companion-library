@@ -25,12 +25,24 @@
     });
     const total = r => Math.floor(Object.keys(W).reduce((s, k) => s + W[k] * (r[k] || 0), 0) + 1e-6);
     const saved = () => (ready && ready.id === A.curId ? ready : A.S.get('tc.ready.' + A.curId, null));
+    // 100%: green, with a tick that is drawn only the moment it happens
+    function full(e, pc) {
+      const was = e.classList.contains('okt'),
+        yes = pc >= 100;
+      if (was === yes) return;
+      e.classList.toggle('okt', yes);
+      e.parentElement.querySelector('.gtk')?.remove();
+      if (!yes) return;
+      e.insertAdjacentHTML('afterend', A.mark());
+      if (e.dataset.was) window.TCMotion?.tick(e.nextElementSibling);
+    }
     function show(r) {
       ready = {...r, id: A.curId, pc: total(r), ts: TCClock.real()};
       A.S.set('tc.ready.' + A.curId, ready);
       A.$$('[data-ready]').forEach(e => {
         const v = ready.pc + '%';
         if (e.textContent !== v) e.textContent = v;
+        full(e, ready.pc);
       });
       prep?.tell?.();
       paint();
@@ -143,7 +155,7 @@
       paint();
       if (A.view === 'today') A.renderToday();
       if (A.view === 'map') window.TCNear?.dots?.();
-      if (!failed.length) A.toast(`${tr('Έτοιμο χωρίς internet')}: ${ready?.pc ?? 0}%`);
+      if (!failed.length) A.done(`${tr('Έτοιμο χωρίς internet')}: ${ready?.pc ?? 0}%`);
     }
     let failed = [];
     // the first time the map of a trip is opened: get it ready for offline, now that there is internet
@@ -179,6 +191,11 @@
     function paint() {
       const el = A.$('#prepbody');
       if (!el) return;
+      if (A.over()) {
+        el.dataset.st = '';
+        el.innerHTML = `<p class="pad">${tr('Το ταξίδι τελείωσε. Δεν χρειάζεται να ετοιμάσεις τίποτα.')}</p>`;
+        return;
+      }
       const r = saved(),
         nm = NAMES(),
         on = prep && prep.id === A.curId,
@@ -200,11 +217,15 @@
         })
         .join('')}</ul>`;
       }
-      el.querySelector('[data-ready]').textContent = r ? r.pc + '%' : '—';
+      const big = el.querySelector('[data-ready]');
+      big.textContent = r ? r.pc + '%' : '—';
+      if (r) full(big, r.pc);
+      big.dataset.was = 1; // (from now on a change is something that happens in front of the user)
       el.querySelectorAll('[data-part]').forEach(li => {
         const v = r?.[li.dataset.part] || 0;
         li.querySelector('.top span').textContent = v + '%';
         li.querySelector('.bar i').style.width = v + '%';
+        li.classList.toggle('full', v >= 100);
       });
       const wait = (window.TCOnboard?.trains() || []).filter(x => x.w > TCClock.now() && TCOnboard.waits(x)).length,
         w = el.querySelector('#prepwait');
@@ -224,10 +245,19 @@
     function remind() {
       const LN = window.TCClock.plug('LocalNotifications'),
         c = A.S.get('tc.notif', {});
-      if (!LN || !c.on || !A.T) return;
-      const d = new Date(A.T.days[0].date + 'T19:00:00');
-      d.setDate(d.getDate() - 2);
-      if (d < TCClock.date()) return;
+      if (!LN) return;
+      const ds = c.on
+        ? window.TCTurn.real()
+            .filter(x => !x.on)
+            .map(x => {
+              const d = new Date(x.a + 'T19:00:00');
+              d.setDate(d.getDate() - 2);
+              return d;
+            })
+            .filter(d => d >= TCClock.date())
+        : [];
+      if (!ds.length) return void LN.cancel?.({notifications: [{id: 8700}]}).catch(() => {});
+      const d = ds[0];
       LN.schedule({
         notifications: [
           {
@@ -255,18 +285,7 @@
         const n = A.dayDiff(today, T.days[0].date),
           L = T.lists.find(l => !l.daily),
           items = L ? L.groups.flatMap(g => g.items) : [];
-        const chk = A.S.get('tc.chk.' + A.curId, {}),
-          done = L
-            ? L.groups.reduce(
-                (s, g, gi) =>
-                  s +
-                  g.items.filter(it => {
-                    const k = L.name + '|' + gi + '|' + it.t;
-                    return k in chk ? chk[k] : it.done;
-                  }).length,
-                0
-              )
-            : 0;
+        const done = items.filter(it => A.ticked(L, it)).length;
         return `<div class="focus pre"><small>${tr('Φεύγεις σε')}</small><b class="fbig">${n} ${n === 1 ? tr('μέρα') : tr('μέρες')}</b>
         ${L ? `<a class="fline" href="#lists"><span>${A.esc(L.name)}</span><b>${done}/${items.length}</b><i class="fbar"><em style="width:${items.length ? (done / items.length) * 100 : 0}%"></em></i></a>` : ''}
         ${readyLine || (r ? '' : `<a class="readyline" href="#prep"><span>${tr('Έτοιμο χωρίς internet')}</span><b>?</b><i>${tr('Έλεγξε')} ›</i></a>`)}
@@ -277,7 +296,7 @@
       const N = window.TCX.find(x => x._test?.ends)?._test,
         nx = N?.next(),
         x = nx?.x;
-      if (x && x.d.date === today && h < 21) {
+      if (x && [x.d.date, TCTime.dateOf(x.di, x.ri)].includes(today) && (h < 21 || x.w - TCClock.now() < 4 * 36e5)) {
         const e = N.ends(x),
           left = Math.round((x.w - TCClock.now()) / 6e4);
         return `<div class="focus train"><small>${tr('Το τρένο σου')}</small><div class="ftr"><span class="t">${A.esc(A.short(x.r.t))}</span><div>${A.od(e.from, e.to)}<em data-ncd="${x.w}">${left < 60 ? `${tr('σε')} ${Math.max(0, left)}′` : `${tr('σε')} ${Math.floor(left / 60)}${tr('ω')} ${String(left % 60).padStart(2, '0')}′`}</em></div></div>
@@ -311,6 +330,7 @@
       if (!root.querySelector('#nownext .nn')) root.querySelector('#nownext')?.remove();
     }
     return {
+      renew: remind,
       saved() {
         if (ready && ready.id !== A.curId) ready = null;
       },

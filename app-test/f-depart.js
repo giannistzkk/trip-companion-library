@@ -2,7 +2,7 @@
    · the right ticket is first on Today (from 60′ before until 15′ after the departure), as a picture; a tap makes it full screen
      with full brightness. Opened within 25′ of the departure, the app shows it full screen by itself, once per train.
      The document is found by its day and by the names in its title; «Another ticket» changes it (tc.tkpick.<id>).
-   · delays: at 90, 45 and 20 minutes before, the live data of Transitous are asked about this train (three small questions a
+   · delays: at 90, 45 and 20 minutes before, the live data of the railways are asked about this train (three small questions a
      train). Open app: a line on Today. Closed app: the phone itself asks (DelayReceiver) and notifies only when the train is late
      by 5′ or more, or cancelled; the notification opens «I missed the train» with the delay filled in.
      Not every railway gives live data: then it says so, and never «on time». */
@@ -124,7 +124,7 @@
 
     // ---------- the delay
     const url = x =>
-      `${window.TCCfg?.first('transitous') || 'https://api.transitous.org/api/v1'}/plan?fromPlace=${x.r.from.lat},${x.r.from.lon}&toPlace=${x.r.to.lat},${x.r.to.lon}&time=${encodeURIComponent(new Date(x.w - 25 * MIN).toISOString())}&numItineraries=8`;
+      TCServer.base() && TCServer.base() + TCServer.planUrl(x.r.from, x.r.to, x.w - 25 * MIN, 8);
     const tol = x => (/~|περίπου|approx/i.test(x.r.t) ? 15 : 4);
     // this train among the answers: the ride whose planned departure is closest to ours
     function find(j, w, tolerance) {
@@ -155,11 +155,7 @@
       try {
         const r = await TCNet.run(
           tr('Καθυστερήσεις'),
-          async () => {
-            const a = await TCNet.fetch(url(x));
-            if (!a.ok) throw new Error('HTTP ' + a.status);
-            return a.json();
-          },
+          () => TCServer.plan(x.r.from, x.r.to, x.w - 25 * MIN, {n: 8}),
           {quiet: true, thin: true}
         );
         A.S.set('tc.delay.' + id, {[k]: {...find(r, x.w, tol(x)), ts: TCClock.now()}});
@@ -202,12 +198,12 @@
         : bad
           ? `<b>${tr('Το τρένο σου αργεί')} ${s.late}′ · ${tr('φεύγει')} ${String(Math.floor(nw / 60) % 24).padStart(2, '0')}:${String(nw % 60).padStart(2, '0')}</b>`
           : s.live
-            ? `<b>${tr('Το τρένο σου είναι στην ώρα του')}</b>`
+            ? `<b class="okt">${A.mark()}${tr('Το τρένο σου είναι στην ώρα του')}</b>`
             : `<span>${tr('Για αυτό το τρένο δεν υπάρχουν ζωντανά δεδομένα: κοίτα τον πίνακα του σταθμού.')}</span>`;
       const box = document.createElement('div');
       box.id = 'dlnow';
       box.className = bad ? 'bad' : '';
-      box.innerHTML = `${t}<small>${s.live ? tr('Ζωντανά') + ' · ' : ''}${at}${s.track ? ` · ${tr('Αποβάθρα')} ${A.esc(s.track)}` : ''} · <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a></small>${bad ? `<button type="button" class="btn small pri" data-act="dlplan">${tr('Δες τι αλλάζει')}</button>` : ''}`;
+      box.innerHTML = `${t}<small>${s.live ? tr('Ζωντανά') + ' · ' : ''}${at}${s.track ? ` · ${tr('Αποβάθρα')} ${A.esc(s.track)}` : ''} · <a href="#sources">${tr('Πηγές')}</a></small>${bad ? `<button type="button" class="btn small pri" data-act="dlplan">${tr('Δες τι αλλάζει')}</button>` : ''}`;
       const tk = A.$('#tknow');
       if (tk) tk.after(box);
       else root.insertBefore(box, root.firstChild);
@@ -216,20 +212,21 @@
     let watchT = 0;
     function watch() {
       const P = native();
-      if (!P?.watch || !A.T) return;
+      if (!P?.watch) return;
       clearTimeout(watchT);
       watchT = setTimeout(() => {
         const now = TCClock.now(),
           c = A.S.get('tc.notif', {});
         const L =
           c.on && on()
-            ? (N()?.list() || [])
+            ? window.TCTurn.each(t =>
+              (N()?.list() || [])
                 .filter(x => x.w > now && x.w < now + 3 * 864e5 && has(x.r.from) && has(x.r.to))
                 .slice(0, 6)
                 .map(x => {
                   const e = N().ends(x);
                   return {
-                    key: keyOf(x),
+                    key: t.id + '~' + keyOf(x), // (the tap opens this trip)
                     url: url(x),
                     dep: x.w,
                     tol: tol(x),
@@ -239,7 +236,9 @@
                     gone: tr('Το τρένο σου ακυρώθηκε'),
                     body: `${A.short(x.r.t)} ${e.from} → ${e.to}. ${tr('Πάτα για να δεις τι αλλάζει.')}`
                   };
-                })
+                }))
+                .sort((a, b) => a.dep - b.dep)
+                .slice(0, 6)
             : [];
         P.watch({list: JSON.stringify(L)}).catch(() => {});
       }, 1500);
@@ -257,7 +256,8 @@
         document.addEventListener('change', e => e.target.dataset?.nf && watch());
         window.TCDepart = {
           open: (k, late) => {
-            if (k) openPlan(k, +late || 0);
+            const [id, row] = /~/.test(k || '') ? k.split('~') : [A.curId, k];
+            if (row && A.switchTo(id)) openPlan(row, +late || 0);
           }
         };
         setTimeout(watch, 4000);
@@ -268,6 +268,7 @@
         line();
       },
       saved: watch,
+      renew: watch,
       route(v) {
         if (v === 'today') setTimeout(tick, 0);
       },
@@ -301,7 +302,7 @@
       removed(id) {
         ['tkpick', 'delay'].forEach(k => A.S.del(`tc.${k}.${id}`));
       },
-      _test: {find, due, ticketFor, block, line, words}
+      _test: {watch, find, due, ticketFor, block, line, words}
     };
   })()
 );

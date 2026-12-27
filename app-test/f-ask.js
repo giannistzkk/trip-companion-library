@@ -238,97 +238,117 @@ ${T.days
       tr('Έχασα το τρένο. Ποιες είναι οι επιλογές μου;')
     ];
     // ---------- answers without AI, straight from the trip (rules, every UI language's words)
+    // i18n-off
+    const TOPIC = [
+      // (in this order they are answered, two at most)
+      ['train', /τρενο|τραινο|\btrain|\btren(?:es)?\b|\bzug|\btren[oi]\b|αποβαθρ|platform|\banden\b|gleis|binario|φευγ|\bleave/],
+      ['stay', /μενω|μενουμε|κοιμ[αοη]|καταλυμ|hostel|hotel|ξενοδοχ|\bstay|\bsleep|alojamiento|\bduerm|\bdorm(?:ir|im)|unterkunft|schlaf|ubernacht|alloggio|\bdorm/],
+      ['money', /ξοδε|εξοδα|budget|μπατζετ|χρηματα|λεφτα|\bspen[dt]|money|gastado|\bgasto|dinero|ausgab|ausgegeben|\bgeld|\bspes[oae]|soldi/],
+      ['food', /(?<!\p{L})φα(?:ω|με)|φαγητ|τρωω|τρωμε|\beat|\bfood|comer|comida|\bessen|mangi|\bcibo|πειναω|hungry/u],
+      ['weather', /καιρ[οε]|βροχ|βρεχ|βρεξ|weather|\brain|(?<!cuanto )\btiempo\b|lluv|lluev|llover|wetter|regnet|regnen|\bregen|meteo|piov|pioggia|che tempo/]
+    ];
+    const WHEN = [
+      [2, /μεθαυριο|day after tomorrow|pasado manana|ubermorgen|dopodomani/],
+      // («por la mañana», «am Morgen», «heute Morgen»: that is the morning)
+      [1, /αυριο|tomorrow|(?<!(?:la|esta|de) )manana|(?<!(?:heute|am|jeden|guten|diesen) )\bmorgen\b|domani/],
+      [-1, /χθεσ|χτεσ|yesterday|\bayer\b|gestern|\bieri\b/],
+      [0, /σημερα|αποψε|today|tonight|\bhoy\b|esta noche|heute|\boggi\b|stasera|stanotte/]
+    ];
+    // another day of the week, a number, how many days are left: not for these rules
+    const OTHER =
+      /\d|δευτερα|τριτη|τεταρτη|πεμπτη|παρασκευη|σαββατο|κυριακη|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica|ποσ[εο]σ? (?:ακομα )?(?:μερεσ|νυχτεσ|ωρ)|how (?:many (?:days|nights|hours)|long)|cuant[oa]s? (?:dias|noches|horas|tiempo)|wie ?viele (?:tage|nachte|stunden)|wie lange|quant[ie] (?:giorni|notti|ore)|quanto tempo/;
+    // i18n-on
+    // what the trip itself knows. '' = not a question for it, or not sure which one
     function localAnswer(q) {
-      const f = q
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, ''),
+      const f = folded(q),
         T = A.T,
-        today = A.today(),
-        di = Math.max(
-          0,
-          T.days.findIndex(d => d.date === today)
-        );
-      const dayAt = i => T.days[i],
-        dayTxt = d =>
-          d
-            ? `${A.wd(d.date)} ${A.dm(d.date)} · ${plain(d.title || d.route)}\n` +
-              d.rows.map(r => `${A.short(r.t)} ${plain(r.what)}`).join('\n')
-            : '';
-      if (/αυριο|tomorrow|manana|morgen|domani/.test(f)) {
-        const d = dayAt((T.days.findIndex(x => x.date === today) >= 0 ? di : A.curDay()) + 1);
-        return d
-          ? (d.wake ? `${tr('Ξύπνημα')} ${A.short(d.wake)}\n` : '') + dayTxt(d)
-          : tr('Δεν υπάρχει άλλη μέρα στο ταξίδι.');
-      }
-      if (/τρενο|τραινο|train|tren|zug|treno|αποβαθρ|platform|anden|gleis|binario|φευγει|leave/.test(f)) {
+        today = A.today();
+      if (OTHER.test(f)) return '';
+      const when = WHEN.filter(([, r]) => r.test(f)).map(x => x[0]),
+        off = when.includes(2) ? 2 : (when[0] ?? null);
+      if (when.filter(x => x !== 2 && x !== 1).length + (off > 0) > 1) return ''; // two days in one question
+      // the real day when the trip has it; before the trip, the days count from the one that is open
+      const on = T.days.some(x => x.date === today),
+        real = A.addDays(today, off || 0),
+        d = T.days.find(x => x.date === real) || (on ? null : T.days[A.curDay() + (off || 0)]);
+      const L = TOPIC.filter(([, r]) => r.test(f)).map(x => x[0]);
+      if (L.length > 2) return '';
+      const dayTxt = d =>
+        `${A.wd(d.date)} ${A.dm(d.date)} · ${plain(d.title || d.route)}\n` +
+        (off > 0 && d.wake ? `${tr('Ξύπνημα')} ${A.short(d.wake)}\n` : '') +
+        d.rows.map(r => `${A.short(r.t)} ${plain(r.what)}`).join('\n');
+      if (off && !d && L[0] !== 'money') return off > 0 ? tr('Δεν υπάρχει άλλη μέρα στο ταξίδι.') : '';
+      if (!L.length)
+        return off === 0 && /αποψε|tonight|esta noche|stasera|stanotte|heute (?:abend|nacht)/.test(f) ? ANSWER.stay(d, off) : off != null || /τι εχω|programa|programm|schedule|\bplan/.test(f) ? (d ? dayTxt(d) : '') : '';
+      // (a train of another day than today: the programme of that day has it, with its hour)
+      return L.map(k => (k === 'train' && off ? dayTxt(d) : ANSWER[k](d, off, real)))
+        .filter(Boolean)
+        .join('\n\n');
+    }
+    const ANSWER = {
+      train() {
         const N = window.TCX.find(x => x._test?.ends)?._test,
           x = N?.next().x;
         if (!x) return tr('Δεν βρέθηκε επόμενο τρένο στο πρόγραμμα.');
         const e = N.ends(x),
           pf = A.S.get('tc.stops.' + A.curId, {})[x.d.date + '|' + x.ri]?.stops?.[0]?.track;
         return `${A.wd(x.d.date)} ${A.dm(x.d.date)} ${A.short(x.r.t)} · ${e.from || ''}${e.to ? ' → ' + e.to : ''}${pf ? ` · ${tr('αποβάθρα')} ${pf}` : ''}\n${plain(x.r.what)}${x.r.how ? '\n' + plain(x.r.how) : ''}`;
-      }
-      if (
-        /μενω|μενουμε|καταλυμ|hostel|hotel|ξενοδοχ|stay|sleep|alojamiento|unterkunft|alloggio|αποψε|tonight/.test(f)
-      ) {
-        const d = T.days.find(x => x.date === today) || T.days[A.curDay()],
-          s = d && d.stay != null ? T.stays[d.stay] : null;
-        return s
-          ? [s.name, s.addr, s.phone, s.code && `${tr('Κράτηση')}: ${s.code}`, plain(s.checkin)]
-              .filter(Boolean)
-              .join('\n')
-          : tr('Δεν υπάρχει κατάλυμα για αυτή τη μέρα.');
-      }
-      if (/ξοδεψ|εξοδα|budget|μπατζετ|spent|money|gast|ausgab|spes|μενουν/.test(f)) {
-        const sp = A.exp.reduce((s, e) => s + e.amt, 0),
-          plan = T.budget.cats.reduce((s, c) => s + (c.plan || 0), 0);
+      },
+      stay(d, off) {
+        const s = d && d.stay != null ? A.T.stays[d.stay] : null;
         return (
-          `${tr('Έχεις ξοδέψει')} ${A.money(sp)}${plan ? ` ${tr('από')} ${A.money(plan)} (${Math.round((sp / plan) * 100)}%)` : ''}.` +
+          (off && d ? `${A.wd(d.date)} ${A.dm(d.date)}\n` : '') +
+          (s
+            ? [s.name, s.addr, s.phone, s.code && `${tr('Κράτηση')}: ${s.code}`, plain(s.checkin)].filter(Boolean).join('\n')
+            : tr('Δεν υπάρχει κατάλυμα για αυτή τη μέρα.'))
+        );
+      },
+      // the whole trip, or only the day they ask for
+      money(d, off, real) {
+        if (off > 0) return '';
+        const T = A.T,
+          E = off == null ? A.exp : A.exp.filter(e => e.date === real),
+          sp = E.reduce((s, e) => s + e.amt, 0),
+          rest = E.filter(e => !A.catOf(e.cat)).reduce((s, e) => s + e.amt, 0),
+          plan = off == null ? T.budget.cats.reduce((s, c) => s + (c.plan || 0), 0) : 0;
+        return (
+          `${off == null ? '' : `${A.wd(real)} ${A.dm(real)} · `}${tr('Έχεις ξοδέψει')} ${A.money(sp)}${plan ? ` ${tr('από')} ${A.money(plan)} (${Math.round((sp / plan) * 100)}%)` : ''}.` +
           T.budget.cats
             .map(c => {
-              const v = A.exp.filter(e => e.cat === c.id).reduce((s, e) => s + e.amt, 0);
-              return v ? `\n${c.name}: ${A.money(v)}${c.plan ? ' / ' + A.money(c.plan) : ''}` : '';
+              const v = E.filter(e => e.cat === c.id).reduce((s, e) => s + e.amt, 0);
+              return v ? `\n${c.name}: ${A.money(v)}${off == null && c.plan ? ' / ' + A.money(c.plan) : ''}` : '';
             })
+            .concat(rest ? `\n${tr('Άλλα')}: ${A.money(rest)}` : '')
             .join('')
         );
-      }
-      if (/φαω|φαγητ|τρωω|eat|food|comer|essen|mangi|πειναω|hungry/.test(f)) {
-        const Nn = A.S.get('tc.near.' + A.curId, {}),
-          d = T.days.find(x => x.date === today) || T.days[A.curDay()],
-          v = d && Nn[d.stay];
-        const L = (v?.items || [])
-          .filter(
-            x => x.n && (['fast_food', 'restaurant', 'cafe'].includes(x.tags.amenity) || x.tags.shop === 'bakery')
-          )
-          .slice(0, 6);
+      },
+      food(d) {
+        const v = d && A.S.get('tc.near.' + A.curId, {})[d.stay],
+          L = (v?.items || [])
+            .filter(x => x.n && (['fast_food', 'restaurant', 'cafe'].includes(x.tags.amenity) || x.tags.shop === 'bakery'))
+            .slice(0, 6);
         return L.length
-          ? `${tr('Κοντά στο κατάλυμα')}:\n` +
-              L.map(x => `· ${x.n}${x.tags.cuisine ? ' (' + x.tags.cuisine + ')' : ''}`).join('\n')
+          ? `${tr('Κοντά στο κατάλυμα')}:\n` + L.map(x => `· ${x.n}${x.tags.cuisine ? ' (' + x.tags.cuisine + ')' : ''}`).join('\n')
           : navigator.onLine
             ? ''
             : tr('Δεν έχω αποθηκευμένα μέρη εδώ: άνοιξε το «Κοντά μου» όσο έχεις internet.');
-      }
-      if (/καιρ|βροχ|weather|rain|tiempo|wetter|meteo/.test(f)) {
-        const d = T.days.find(x => x.date === today) || T.days[A.curDay()],
-          w = window.TCWeather?.get(d.date);
+      },
+      weather(d) {
+        const w = d && window.TCWeather?.get(d.date);
         return w
           ? `${A.dm(d.date)}: ${Math.round(w.tmin)}–${Math.round(w.tmax)}°${w.pp != null ? ` · ${tr('βροχή')} ${w.pp}%` : ''}${w.place ? ' · ' + w.place : ''}`
-          : tr('Δεν υπάρχει πρόγνωση ακόμα.');
+          : (d ? `${A.dm(d.date)}: ` : '') + tr('Δεν υπάρχει πρόγνωση ακόμα.');
       }
-      if (/σημερα|today|hoy|heute|oggi|τι εχω|programa|programm/.test(f))
-        return dayTxt(T.days.find(x => x.date === today) || T.days[A.curDay()]);
-      return '';
-    }
+    };
     // only a question made of nothing but these words is answered from the trip: a place, a wish or one word more is for the AI
     // i18n-off
     const PLAIN = new Set(
       `τι ποτε που ποιο ποια ποιοσ πωσ ποσα ποσο ωρα εχω εχουμε ειναι το τη την τον τα οι η ο απο για στο στη στην με και μου μασ σημερα αυριο αποψε βραδυ μερα πρωι προγραμμα τρενο τραινο αποβαθρα φευγει φευγω φευγουμε επομενο
-       μενω μενουμε κοιμαμαι κοιμομαστε καταλυμα ξενοδοχειο hostel hotel εχουμε ξοδεψει εξοδα χρηματα λεφτα budget μπατζετ μενουν μενει παω παμε να τρωω φαω φαμε φαγητο φτηνα κοντα καιρο καιροσ κανει θα βρεχει βρεξει βροχη ξυπνησω ξυπναω ξυπνημα εδω
-       what when where which how much many time is are do does did i we my our the a at for of on in to have has today tomorrow tonight day morning plan schedule programme train platform leave leaves next stay staying sleep hotel spent spend money left eat food cheap near nearby weather rain will it be like wake up from
-       que cuando donde cual como cuanto cuanta hora es son el la los las un una de del en para mi mis nuestro tengo tenemos hay hoy manana esta noche dia programa tren anden sale salgo salimos proximo duermo dormimos alojamiento hotel gastado hemos he dinero queda comer comida barato barata cerca tiempo hace hara llueve llovera va a
-       was wann wo wohin welcher welche welches wie viel uhr ist sind der die das dem den ein eine von vom fur mein meine meinem unser habe haben ich wir heute morgen abend nacht tag programm plan zug gleis fahrt ab nachste nachster nachsten schlafe schlafen unterkunft ubernachte ausgegeben geld ubrig bleibt essen billig gunstig nahe in der wetter wird regnet regnen es um muss aufstehen
-       cosa che quando dove quale come quanto quanti ora e il lo la i gli le un una di del della da dal per mio mia miei nostro ho abbiamo oggi domani stasera notte giorno programma treno binario parte partiamo parto prossimo dormo dormiamo alloggio speso soldi budget resta restano mangiare mangio cibo economico vicino tempo fa fara piove piovera`.split(
+       μενω μενουμε κοιμαμαι κοιμομαστε καταλυμα ξενοδοχειο hostel hotel εχουμε ξοδεψει εξοδα χρηματα λεφτα budget μπατζετ μενουν μενει παω παμε να τρωω φαω φαμε φαγητο φτηνα κοντα καιρο καιροσ κανει θα βρεχει βρεξει βροχη ξυπνησω ξυπναω ξυπνημα εδω μεθαυριο χθεσ χτεσ
+       what when where which how much many time is are do does did i we my our the a at for of on in to have has today tomorrow tonight day morning plan schedule programme train platform leave leaves next stay staying sleep hotel spent spend money left eat food cheap near nearby weather rain will it be like wake up from yesterday after
+       que cuando donde cual como cuanto cuanta hora es son el la los las un una de del en para mi mis nuestro tengo tenemos hay hoy manana esta noche dia programa tren anden sale salgo salimos proximo duermo dormimos alojamiento hotel gastado hemos he dinero queda comer comida barato barata cerca tiempo hace hara llueve llovera va a pasado ayer
+       was wann wo wohin welcher welche welches wie viel uhr ist sind der die das dem den ein eine von vom fur mein meine meinem unser habe haben ich wir heute morgen abend nacht tag programm plan zug gleis fahrt ab nachste nachster nachsten schlafe schlafen unterkunft ubernachte ausgegeben geld ubrig bleibt essen billig gunstig nahe in der wetter wird regnet regnen es um muss aufstehen gestern ubermorgen
+       cosa che quando dove quale come quanto quanti ora e il lo la i gli le un una di del della da dal per mio mia miei nostro ho abbiamo oggi domani stasera notte giorno programma treno binario parte partiamo parto prossimo dormo dormiamo alloggio speso soldi budget resta restano mangiare mangio cibo economico vicino tempo fa fara piove piovera ieri dopodomani`.split(
         /\s+/
       )
     );
@@ -759,7 +779,7 @@ ${T.days
           ].includes(v);
         fab.hidden = !show;
       },
-      _test: {context, SMALL, SYSTEM, send, hist, isPlain, isChange}
+      _test: {context, SMALL, SYSTEM, send, hist, isPlain, isChange, local: q => localAnswer(q)}
     };
   })()
 );

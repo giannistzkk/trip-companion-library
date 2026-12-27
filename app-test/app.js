@@ -100,6 +100,7 @@
   const telOf = t => String(t).replace(/[^\d+]/g, '');
   const uid = () => TCClock.real().toString(36) + Math.random().toString(36).slice(2, 7);
   const native = !!window.Capacitor?.isNativePlatform?.();
+  const MAXAMT = 1e10; // (more is a slip of the finger, in any currency)
   let CUR = 'EUR';
   const money = n => {
     n = +n || 0;
@@ -114,35 +115,9 @@
       return n.toFixed(2) + ' ' + CUR;
     }
   };
-  let toastT;
-  function toast(m, act) {
-    let el = $('.toast');
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'toast';
-      el.setAttribute('role', 'status');
-      document.body.appendChild(el);
-    }
-    el.textContent = m;
-    if (act) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = act.label;
-      b.onclick = () => {
-        el.hidden = true;
-        act.run();
-      };
-      el.append(b);
-    }
-    el.hidden = false;
-    clearTimeout(toastT);
-    toastT = setTimeout(
-      () => {
-        el.hidden = true;
-      },
-      act ? 7000 : 2600
-    );
-  }
+  // every window and small message is drawn by f-win.js; toastOk (A.done) = a message with a green tick: it is saved, it is in, it is ready
+  const {choose, sheet, sure, askText, toast} = window.TCWin,
+    toastOk = (m, act) => !lost && toast(m, act, 'ok'); // never «saved» when it was not
 
   // ================= feature modules (www/f-*.js register themselves in window.TCX before this file runs)
   const X = window.TCX || [];
@@ -163,6 +138,10 @@
   let navS = []; // the way back: tab → tool → tool
   X.forEach(x => Object.assign(XV, x.views || {}));
   // ================= storage (this phone only)
+  // kept again by itself at the next chance: when these do not fit nothing of the traveller is lost
+  const CACHE = /^tc\.(wx\.|hours\.|delay\.|lib$|svc$|upd|cfgts$|ai(cool|last|models)$|chat\.|draft)/;
+  let lost = false, // something did not fit since the last tap: nothing may be called «saved»
+    txn = null; // what was there before, while a change of many things is being written
   const S = {
     get(k, d) {
       try {
@@ -174,21 +153,267 @@
     },
     set(k, v) {
       try {
+        meet(k, v);
+        if (txn && !txn.has(k)) txn.set(k, localStorage.getItem(k));
         localStorage.setItem(k, JSON.stringify(v));
+        look(k);
         return true;
       } catch (e) {
-        toast(tr('Δεν χωράει άλλο στη μνήμη της εφαρμογής'));
+        if (CACHE.test(k)) return false;
+        lost = true;
+        if (!txn) noRoom();
         return false;
       }
     },
     del(k) {
       try {
+        if (txn && !txn.has(k)) txn.set(k, localStorage.getItem(k));
         localStorage.removeItem(k);
+        if (seen.has(k)) seen.set(k, null);
       } catch (e) {}
     }
   };
+  /* ---------- two tabs of the web app with the same trip
+     seen: what this tab last read or wrote, for the trip that is open and the list of trips. When something else is there, another tab
+     wrote it: before this tab writes, the two are joined (from what both had), so neither loses what the other did */
+  const seen = new Map(),
+    SHARE = ['trip', 'exp', 'chk'].map(k => `tc.${k}.`),
+    live = k => k === 'tc.trips' || (!!curId && SHARE.some(p => k === p + curId)),
+    look = k => live(k) && seen.set(k, localStorage.getItem(k));
+  // things with an id: what either added, without what either deleted; one that only one of them changed is as that one left it
+  function joinIds(base, mine, theirs) {
+    const by = L => new Map(L.map(x => [x.id, x])),
+      B = by(base),
+      M = by(mine),
+      H = by(theirs),
+      j = JSON.stringify,
+      touched = (x, o) => j(x) !== j(o);
+    return [
+      ...theirs.filter(x => M.has(x.id) || !B.has(x.id) || touched(x, B.get(x.id))).map(x => (M.has(x.id) && touched(M.get(x.id), B.get(x.id)) ? M.get(x.id) : x)),
+      ...mine.filter(x => !H.has(x.id) && (!B.has(x.id) || touched(x, B.get(x.id))))
+    ];
+  }
+  function joinKeys(base, mine, theirs) {
+    const o = {...theirs};
+    new Set([...Object.keys(base), ...Object.keys(mine)]).forEach(k => {
+      if (mine[k] === base[k]) return;
+      if (k in mine) o[k] = mine[k];
+      else delete o[k];
+    });
+    return o;
+  }
+  // v (what this tab has) also gets what another tab wrote meanwhile; the same object, because other parts of the app hold it
+  function meet(k, v) {
+    if (!live(k) || !seen.has(k)) return false;
+    const raw = localStorage.getItem(k),
+      was = seen.get(k);
+    if (raw === was) return false;
+    seen.set(k, raw);
+    if (raw == null || !v) return false; // (deleted there: otherTab)
+    try {
+      const H = JSON.parse(raw),
+        B = was == null ? null : JSON.parse(was),
+        list = Array.isArray(v),
+        clean = was === JSON.stringify(v); // nothing of this tab is waiting
+      if (k.startsWith('tc.trip.')) {
+        const N = clean || !B ? norm(H) : window.TCMerge.three(norm(B), norm(v), norm(H));
+        const d1 = v.days[sel - 1]?.date,
+          d2 = mDay == null ? null : v.days[mDay]?.date,
+          at = d => N.days.findIndex(x => x.date === d);
+        Object.keys(v).forEach(q => delete v[q]);
+        Object.assign(v, N);
+        if (v === T) {
+          CUR = T.currency;
+          sel = at(d1) >= 0 ? at(d1) + 1 : Math.min(sel, Math.max(1, T.days.length));
+          if (d2) mDay = at(d2) >= 0 ? at(d2) : null;
+        }
+      } else if (list) {
+        const L = A(H).filter(x => x?.id);
+        v.splice(0, v.length, ...(clean ? L : joinIds(A(B), v, L)));
+      } else {
+        const N = clean ? H : joinKeys(B || {}, v, H);
+        Object.keys(v).forEach(q => delete v[q]);
+        Object.assign(v, N);
+      }
+    } catch (e) {
+      window.TCLog?.log('tabs', k + ' ' + e.message);
+      return false;
+    }
+    redraw(k);
+    return true;
+  }
+  let stale = new Set(),
+    tabT;
+  const redraw = k => {
+    stale.add(k);
+    clearTimeout(tabT);
+    tabT = setTimeout(otherTab, 30);
+  };
+  function otherTab() {
+    if (txn) return redraw('');
+    meet('tc.trips', trips);
+    if (curId && T && localStorage.getItem('tc.trip.' + curId) == null) {
+      // the trip was deleted in the other tab: it is not written back from here
+      clearTimeout(saveT);
+      saveT = null;
+      T = null;
+      curId = null;
+      exp = [];
+      checks = {};
+      edNew = edSnap = null;
+      stale.clear();
+      if (trips[0]) openTrip(trips[0].id);
+      if (T) renderAll();
+      if (location.hash === '#trips') renderTrips();
+      else location.hash = '#trips';
+      toast(tr('Το ταξίδι σβήστηκε σε άλλη καρτέλα.'));
+      return;
+    }
+    if (curId) [T, exp, checks].forEach((v, i) => meet(SHARE[i] + curId, v));
+    clearTimeout(tabT);
+    const S1 = stale;
+    stale = new Set();
+    if (S1.has('tc.trips') && prev === 'trips') renderTrips();
+    if (!T || ![...S1].some(k => k.includes(curId))) return;
+    draft(); // what is being written stays: the form is filled again from it
+    if (!S1.has('tc.trip.' + curId)) {
+      renderToday();
+      renderMoney();
+      renderLists();
+      return;
+    }
+    renderAll();
+    if (prev === 'edit') {
+      const p = document.activeElement?.dataset?.p;
+      renderEditor();
+      if (p) $(`#v-edit [data-p="${CSS.escape(p)}"]`)?.focus({preventScroll: true});
+    } else if (XV[prev] && ![...$$(`#v-${prev} input, #v-${prev} textarea`)].some(x => x.value && !/checkbox|radio/.test(x.type))) XV[prev]();
+  }
+  addEventListener('storage', e => e.key && live(e.key) && redraw(''));
+  const noRoom = () =>
+    toast(tr('Δεν αποθηκεύτηκε: γέμισε η μνήμη της εφαρμογής. Σβήσε ένα παλιό ταξίδι για να κάνεις χώρο.'), null, 'bad');
+  // all or nothing: f changes the trip, the expenses, the ticks …; when one of them does not fit, everything is again as it was (false)
+  function atomic(f) {
+    if (txn) {
+      f();
+      return !lost;
+    }
+    flush();
+    const was = {id: curId, T: T && JSON.stringify(T), exp: JSON.stringify(exp), checks: JSON.stringify(checks), trips: JSON.stringify(trips), sel};
+    txn = new Map();
+    const met = new Map(seen);
+    lost = false;
+    let err = null;
+    try {
+      f();
+    } catch (e) {
+      err = e;
+    }
+    const old = txn;
+    txn = null;
+    if (!lost && !err) return true;
+    // first what gives room: what is new goes, what had grown shrinks. Nothing that was there is ever away, not even for a moment
+    const grew = ([k, v]) => (v == null ? -Infinity : v.length - (localStorage.getItem(k) || '').length);
+    [...old]
+      .sort((a, b) => grew(a) - grew(b))
+      .forEach(([k, v]) => {
+        try {
+          v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+        } catch (e) {
+          window.TCLog?.log('store', k + ' ' + e.name);
+        }
+      });
+    met.forEach((v, k) => seen.set(k, v));
+    trips = JSON.parse(was.trips);
+    exp = JSON.parse(was.exp);
+    checks = JSON.parse(was.checks);
+    curId = was.id;
+    sel = was.sel;
+    if (was.T) {
+      // the same object: other parts of the app hold it
+      const t = JSON.parse(was.T);
+      T = T || t;
+      Object.keys(T).forEach(k => delete T[k]);
+      Object.assign(T, t);
+      CUR = T.currency;
+    } else T = null;
+    if (err) throw err;
+    noRoom();
+    return false;
+  }
+  ['click', 'submit', 'change'].forEach(k => document.addEventListener(k, () => (lost = false), true));
+  // ---------- one way back for every change that a tool makes in the trip (tc.undo.<id>: the last 3, {k, T, after})
+  // f changes the trip (all or nothing). What it gives back goes to A.undo(); null = nothing changed
+  const sig = t => window.TCChange.sig(t);
+  function undoable(f) {
+    flush();
+    const id = curId,
+      was = JSON.parse(JSON.stringify(T));
+    if (
+      !atomic(() => {
+        f();
+        saveTrip();
+      })
+    )
+      return null;
+    const old = S.get('tc.undo.' + id, []),
+      u = {k: uid(), T: was, after: sig(T)},
+      U = [...A(old), u].slice(-3);
+    while (U.length) {
+      try {
+        localStorage.setItem('tc.undo.' + id, JSON.stringify(U));
+        break;
+      } catch (e) {
+        U.shift(); // (no room: the oldest step goes, and without room for any there is no way back)
+      }
+    }
+    return {id, k: u.k};
+  }
+  const undoOf = u => (u && A(S.get('tc.undo.' + u.id, [])).find(x => x.k === u.k)) || null;
+  // the button is there only on the trip where the change was made
+  const undoHere = u => !!u && u.id === curId && !!undoOf(u);
+  async function undo(u) {
+    if (txn) return false;
+    flush();
+    const e = undoOf(u),
+      now = u && (u.id === curId ? T : S.get('tc.trip.' + u.id, null));
+    if (!e || !now) {
+      toast(tr('Αυτή η αλλαγή δεν αναιρείται πια.'));
+      return false;
+    }
+    if (
+      e.after !== sig(norm(JSON.parse(JSON.stringify(now)))) &&
+      !(await sure(tr('Μετά από αυτή την αλλαγή άλλαξες κι άλλα στο ταξίδι. Αν γυρίσεις πίσω, χάνονται κι εκείνα.'), tr('Αναίρεση')))
+    )
+      return false;
+    if (!undoOf(u)) return false; // (a second tap while the question was open)
+    flush();
+    // the trip where the change was made, also when another one is open now
+    const here = curId,
+      day = sel,
+      other = u.id !== here;
+    const ok = atomic(() => {
+      if (other) openTrip(u.id);
+      Object.keys(T).forEach(k => delete T[k]);
+      Object.assign(T, norm(e.T));
+      CUR = T.currency;
+      sel = Math.min(sel, Math.max(1, T.days.length));
+      const U = A(S.get('tc.undo.' + u.id, []));
+      S.set('tc.undo.' + u.id, U.slice(0, U.findIndex(x => x.k === u.k)));
+      saveTrip();
+      if (other) {
+        openTrip(here);
+        sel = day;
+      }
+    });
+    if (!ok) return false;
+    renderAll();
+    toast(tr('Αναιρέθηκε') + (other ? ' · ' + (trips.find(x => x.id === u.id)?.title || '') : ''));
+    return true;
+  }
   let trips = S.get('tc.trips', []); // [{id,title,from,to}]
   let curId = S.get('tc.cur', null);
+  look('tc.trips');
   let T = null,
     exp = [],
     checks = {},
@@ -215,12 +440,14 @@
       : typeof p === 'string' && p.trim()
         ? {name: p.trim(), lat: null, lon: null}
         : null;
+  // hours are always 24-hour, also in a trip that somebody else wrote with «7:30 PM»
+  const H24 = s => TCClock.h24(s);
   const normRow = r => {
     const mode = MODES.includes(r?.mode) ? r.mode : '';
     return {
-      t: Sx(r?.t),
-      what: Sx(r?.what),
-      how: Sx(r?.how),
+      t: H24(Sx(r?.t)),
+      what: H24(Sx(r?.what)),
+      how: H24(Sx(r?.how)),
       move: r?.move != null ? !!r.move : !!mode && mode !== 'walk',
       mode,
       from: place(r?.from),
@@ -252,9 +479,9 @@
     passInfo: Sx(d?.passInfo),
     ticket: Sx(d?.ticket),
     tags: A(d?.tags).map(Sx).filter(Boolean),
-    wake: Sx(d?.wake),
-    leave: Sx(d?.leave),
-    sleep: Sx(d?.sleep),
+    wake: H24(Sx(d?.wake)),
+    leave: H24(Sx(d?.leave)),
+    sleep: H24(Sx(d?.sleep)),
     rows: A(d?.rows).map(normRow),
     meals: A(d?.meals).map(m => ({h: Sx(m?.h), t: Sx(m?.t), sub: Sx(m?.sub)})),
     foodBudget: N(d?.foodBudget),
@@ -262,6 +489,64 @@
     cost: Sx(d?.cost),
     wrong: Sx(d?.wrong)
   });
+  // Every item of a list has a name of its own, so that its tick stays with it when a list or the item is written differently, and two items
+  // with the same words are two. It is made of the words the item had when it was first seen: the same on every phone
+  const itemId = s => {
+    // (never to change: the ticks are kept by it)
+    let a = 0x811c9dc5,
+      b = 0x9747b28c;
+    for (const c of s) {
+      a = Math.imul(a ^ c.codePointAt(0), 0x01000193);
+      b = Math.imul(b ^ c.codePointAt(0), 0x5bd1e995) ^ (b >>> 13);
+    }
+    return 'i' + (a >>> 0).toString(36).padStart(7, '0') + (b >>> 0).toString(36);
+  };
+  function itemIds(L) {
+    const used = new Set(),
+      each = f => A(L).forEach(l => l.groups.forEach((g, gi) => g.items.forEach(it => f(it, l, gi))));
+    each(it => (used.has(it.id) ? delete it.id : it.id && used.add(it.id)));
+    each((it, l, gi) => {
+      for (let n = 1; !it.id; n++) {
+        const id = itemId([l.name, gi, it.t, n].join('|'));
+        if (!used.has(id)) used.add((it.id = id));
+      }
+    });
+  }
+  const tickKey = (l, it, date) => (l.daily ? date + '|' : '') + it.id;
+  const ticked = (l, it, date, C = checks) => {
+    const k = tickKey(l, it, date);
+    return k in C ? !!C[k] : !!it.done;
+  };
+  // until 0.5.10.1 a tick was kept by «name of the list|place of the group|words»: it moves to the item. A list that was renamed since then had
+  // lost them: they are found again when only one item fits
+  function oldTicks(T, C) {
+    const olds = Object.keys(C).filter(k => /\|\d+\|/.test(k));
+    if (!olds.length) return false;
+    const at = new Map(),
+      add = (k, x) => at.set(k, [...(at.get(k) || []), x]);
+    T.lists.forEach(l => l.groups.forEach((g, gi) => g.items.forEach(it => add(l.name + '|' + gi + '|' + it.t, [l, it]))));
+    const names = T.lists.map(l => l.name);
+    let moved = false;
+    olds.forEach(k => {
+      const m = /^(.*?)\|(?:(\d{4}-\d\d-\d\d)\|)?(\d+)\|([^]*)$/.exec(k);
+      if (!m) return;
+      const [, name, date, gi, t] = m;
+      let L = (at.get(`${name}|${gi}|${t}`) || []).filter(([l]) => !!l.daily === !!date);
+      if (!L.length && !names.includes(name)) {
+        const F = T.lists.filter(l => !!l.daily === !!date && l.groups[gi]?.items.some(it => it.t === t));
+        if (F.length === 1) L = F[0].groups[gi].items.filter(it => it.t === t).map(it => [F[0], it]);
+        L = L.filter(([l, it]) => !(tickKey(l, it, date) in C) && !(`${l.name}|${date ? date + '|' : ''}${gi}|${t}` in C));
+      }
+      if (!L.length) return;
+      L.forEach(([l, it]) => {
+        const n = tickKey(l, it, date);
+        if (!(n in C)) C[n] = C[k];
+      });
+      delete C[k];
+      moved = true;
+    });
+    return moved;
+  }
   // raw: keep it as a partial trip (for merging) — no defaults, stay names unresolved
   function norm(j, raw) {
     j = j && typeof j === 'object' && !Array.isArray(j) ? j : {};
@@ -270,7 +555,7 @@
       SO = j.sos || {};
     const t = {
       schema: 'tripapp/1',
-      title: Sx(j.title) || (raw ? '' : tr('Ταξίδι')),
+      title: Sx(j.title).trim() || (raw ? '' : tr('Ταξίδι')),
       sub: Sx(j.sub),
       people: A(j.people)
         .map(Sx)
@@ -320,7 +605,7 @@
           h: Sx(g?.h),
           w: Sx(g?.w),
           items: A(g?.items)
-            .map(it => (typeof it === 'string' ? {t: it, done: false} : {t: Sx(it?.t), done: !!it?.done}))
+            .map(it => (typeof it === 'string' ? {t: it, done: false} : {t: Sx(it?.t), done: !!it?.done, ...(/^i[a-z0-9]{4,20}$/.test(it?.id) ? {id: it.id} : {})}))
             .filter(it => it.t)
         })),
         info: A(l?.info).map(sec)
@@ -358,6 +643,7 @@
       if (d.stay != null && !(d.stay >= 0 && d.stay < t.stays.length)) d.stay = null;
     });
     t.days.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    itemIds(t.lists);
     return t;
   }
 
@@ -368,6 +654,20 @@
       .trim();
     const a = s.indexOf('{'),
       b = s.lastIndexOf('}');
+    // the end is missing (a download that stopped, half an answer): more is opened than closed
+    let deep = 0,
+      q = false;
+    for (let i = a; a >= 0 && i < s.length; i++) {
+      const c = s[i];
+      if (q) {
+        if (c === '\\') i++;
+        else if (c === '"') q = false;
+      } else if (c === '"') q = true;
+      else if (c === '{' || c === '[') deep++;
+      else if ((c === '}' || c === ']') && !--deep) break;
+    }
+    if (a >= 0 && deep > 0)
+      throw new Error(tr('Το αρχείο είναι κομμένο: λείπει το τέλος του. Κατέβασέ το ή ζήτησέ το ξανά. Δεν άλλαξε τίποτα.'));
     if (a < 0 || b < a)
       throw new Error(
         tr('Δεν βρέθηκαν δεδομένα ταξιδιού. Πρέπει να υπάρχει κείμενο που ξεκινά με { και τελειώνει με }.')
@@ -510,14 +810,44 @@
   }
 
   // ================= trips
+  /* the expenses of a trip. When what is kept is damaged (not a list, empty places, amounts that are no numbers) the good ones are used
+     and the original value stays, as it was, in tc.expbad.<id> */
+  const goodExp = e => !!e && typeof e === 'object' && Number.isFinite(e.amt) && Math.abs(e.amt) < MAXAMT && !!e.id;
+  function readExp(id, fix) {
+    const k = 'tc.exp.' + id;
+    let raw = null,
+      v = [];
+    try {
+      raw = localStorage.getItem(k);
+      v = raw == null ? [] : JSON.parse(raw);
+    } catch (e) {
+      v = null;
+    }
+    if (Array.isArray(v) && v.every(goodExp)) return v;
+    const L = (v && typeof v === 'object' ? Object.values(v) : [])
+      .filter(e => e && typeof e === 'object')
+      .map(e => ({...e, id: Sx(e.id) || uid(), amt: typeof e.amt === 'string' ? TCNum(e.amt) : e.amt, date: Sx(e.date), memo: Sx(e.memo), ts: +e.ts || 0}))
+      .filter(goodExp);
+    if (fix) {
+      try {
+        if (localStorage.getItem('tc.expbad.' + id) == null) localStorage.setItem('tc.expbad.' + id, raw);
+        localStorage.setItem(k, JSON.stringify(L)); // (only after the copy is safe)
+        window.TCLog?.log('store', `${k}: ${L.length} good`);
+        setTimeout(() => toast(tr('Κάποια έξοδα ήταν χαλασμένα. Κράτησα όσα διαβάζονται, και αντίγραφο από όλα.')), 1500);
+      } catch (e) {}
+    }
+    return L;
+  }
   function openTrip(id) {
     const t = S.get('tc.trip.' + id, null);
     if (!t) return false;
     T = norm(t);
     curId = id;
     S.set('tc.cur', id);
-    exp = S.get('tc.exp.' + id, []);
+    exp = readExp(id, true);
     checks = S.get('tc.chk.' + id, {});
+    if (oldTicks(T, checks)) S.set('tc.chk.' + id, checks);
+    SHARE.forEach(p => look(p + id));
     CUR = T.currency;
     list = 0;
     mDay = null;
@@ -526,17 +856,21 @@
     return true;
   }
   function saveTrip() {
-    if (!T) return;
+    if (!T) return true;
+    if (localStorage.getItem('tc.trip.' + curId) == null && seen.get('tc.trip.' + curId)) return otherTab(), false; // (deleted in another tab)
+    itemIds(T.lists);
+    meet('tc.trip.' + curId, T);
     window.TCChange?.rekey(curId, T); // what is kept by the place of a row follows the row
-    S.set('tc.trip.' + curId, T);
+    if (!S.set('tc.trip.' + curId, T)) return false;
     const e = trips.find(x => x.id === curId);
     if (e) {
       e.title = T.title;
       e.from = T.days[0]?.date || '';
       e.to = T.days[T.days.length - 1]?.date || '';
     }
-    S.set('tc.trips', trips);
+    if (!S.set('tc.trips', trips)) return false;
     hook('saved');
+    return true;
   }
   let saveT;
   const saveSoon = () => {
@@ -550,18 +884,18 @@
       saveTrip();
     }
   };
+  // the id of the new trip, or null: it did not fit and nothing of it was kept
   function createTrip(t) {
     const id = uid();
-    trips.push({id, title: t.title});
-    S.set('tc.trip.' + id, t);
-    S.set('tc.trips', trips);
-    openTrip(id);
-    saveTrip();
-    return id;
+    const done = atomic(() => {
+      trips.push({id, title: t.title});
+      if (S.set('tc.trip.' + id, t) && S.set('tc.trips', trips)) openTrip(id) && saveTrip();
+    });
+    return done ? id : null;
   }
   function removeTrip(id) {
     hook('removed', id);
-    ['trip', 'exp', 'chk'].forEach(k => S.del('tc.' + k + '.' + id));
+    ['trip', 'exp', 'expbad', 'chk', 'draft'].forEach(k => S.del('tc.' + k + '.' + id));
     trips = trips.filter(x => x.id !== id);
     S.set('tc.trips', trips);
     if (curId === id) {
@@ -692,13 +1026,12 @@
       st = d.stay != null ? T.stays[d.stay] : null;
     const anim = shownDay !== curId + '|' + sel;
     shownDay = curId + '|' + sel;
-    const isToday = d.date === today(),
-      now = TCClock.date().getHours() * 60 + TCClock.date().getMinutes();
+    const isToday = d.date === today();
     let cur = -1;
     if (isToday)
       d.rows.forEach((r, k) => {
-        const t = mins(r.t);
-        if (t != null && t <= now) cur = k;
+        const w = window.TCTime?.when(i, k); // (in the hour of the station; 00:40 at the end is the next day)
+        if (w && +w <= TCClock.now()) cur = k;
       });
     const tags = [];
     const pn = passNo(i);
@@ -834,28 +1167,83 @@
 
   // ================= Money
   const catOf = id => T.budget.cats.find(c => c.id === id);
+  // an expense whose category is gone is still money: it is seen under «Other»
+  const catName = e => catOf(e.cat)?.name || tr('Άλλα'),
+    strays = L => L.filter(e => !catOf(e.cat));
   let mDay = null; // day shown in Expenses (null = today / selected day)
   const mday = () => (mDay != null && mDay < T.days.length ? mDay : curDay());
   function saveExp(e) {
     exp.push(e);
-    S.set('tc.exp.' + curId, exp);
+    if (!S.set('tc.exp.' + curId, exp)) {
+      exp.pop();
+      return false;
+    }
     renderMoney();
     window.TCMotion?.enter($(`#dlog [data-del="${e.id}"]`)?.closest('li'));
+    return true;
   }
+  let delAt = 0;
   function delExp(id) {
     const e = exp.find(x => x.id === id);
-    if (e) hook('expenseDeleted', e);
-    exp = exp.filter(x => x.id !== id);
-    S.set('tc.exp.' + curId, exp);
+    if (!e) return;
+    const trip = curId;
+    let back = [];
+    if (
+      !atomic(() => {
+        back = hook('expenseDeleted', e);
+        exp = exp.filter(x => x.id !== id);
+        S.set('tc.exp.' + curId, exp);
+      })
+    )
+      return;
+    delAt = performance.now();
     renderMoney();
+    toast(tr('Το έξοδο σβήστηκε'), {label: tr('Αναίρεση'), run: () => undel(trip, e, back)});
+  }
+  // the expense returns with what belonged to it (receipt, reservation). In a group it returns as a new one: the friends may have
+  // heard already that the old one is gone
+  function undel(trip, e, back) {
+    const here = curId === trip,
+      L = here ? exp : readExp(trip);
+    if (!S.get('tc.trip.' + trip, null) || L.some(x => x.id === e.id)) return;
+    const n = S.get('tc.gid.' + trip, '') ? {...e, id: uid(), ts: TCClock.real()} : e;
+    if (
+      !atomic(() => {
+        L.push(n);
+        S.set('tc.exp.' + trip, L);
+        back.forEach(f => typeof f === 'function' && f(n));
+      })
+    )
+      return;
+    renderMoney();
+    toast(tr('Αναιρέθηκε'));
   }
   function setCheck(k, v) {
+    const was = checks[k];
     checks[k] = v;
-    S.set('tc.chk.' + curId, checks);
+    if (!S.set('tc.chk.' + curId, checks)) checks[k] = was;
     renderPassbar();
   }
+  // half an expense is kept (the phone may close the app while the camera or another app is open)
+  let draftOf = null;
+  function draft() {
+    const amt = $('#amt').value,
+      memo = $('#memo').value,
+      x = Object.assign({}, ...hook('draft'));
+    if (!curId) return;
+    if (amt.trim() || memo.trim() || x.photo) S.set('tc.draft.' + curId, {amt, memo, cat: $('#cat').value, x});
+    else S.del('tc.draft.' + curId);
+  }
+  ['input', 'change', 'click'].forEach(k => $('#addf').addEventListener(k, () => setTimeout(draft, 0)));
   function renderMoney() {
     renderMoney0();
+    if (draftOf !== curId) {
+      draftOf = curId;
+      const d = S.get('tc.draft.' + curId, null);
+      $('#amt').value = d?.amt || '';
+      $('#memo').value = d?.memo || '';
+      if (d?.cat && catOf(d.cat)) $('#cat').value = d.cat;
+    }
     hook('money');
   }
   function renderMoney0() {
@@ -879,8 +1267,7 @@
     countTo($('#spent'), dTot);
     // the day's real expenses: total, per category, and each one
     $('#spentof').textContent = dExp.length
-      ? B.cats
-          .map(c => [c.name, dExp.filter(e => e.cat === c.id).reduce((a, e) => a + e.amt, 0)])
+      ? [...B.cats.map(c => [c.name, dExp.filter(e => e.cat === c.id).reduce((a, e) => a + e.amt, 0)]), [tr('Άλλα'), strays(dExp).reduce((a, e) => a + e.amt, 0)]]
           .filter(x => x[1])
           .map(([n, v]) => `${n} ${money(v)}`)
           .join(' · ')
@@ -888,7 +1275,7 @@
     $('#dlog').innerHTML = dExp
       .map(
         e =>
-          `<li><span>${esc(catOf(e.cat)?.name || '')}${e.memo ? ' · ' + esc(e.memo) : ''}${slot('expRow', e)}</span><b>${money(e.amt)}</b><button type="button" data-del="${esc(e.id)}" aria-label="${tr('Διαγραφή')}">×</button></li>`
+          `<li><span>${esc(catName(e))}${e.memo ? ' · ' + esc(e.memo) : ''}${slot('expRow', e)}</span><b>${money(e.amt)}</b><button type="button" data-del="${esc(e.id)}" aria-label="${tr('Διαγραφή')}">×</button></li>`
       )
       .join('');
     countTo($('#tripsum'), tot);
@@ -897,7 +1284,9 @@
       : tr('Δεν έχεις ορίσει budget. Βάλε ποσά στις κατηγορίες από την Επεξεργασία.');
     const tb = $('#tripbar');
     tb.style.width = (lim ? Math.min(100, (tot / lim) * 100) : 0) + '%';
-    tb.className = plan && tot > plan ? 'over' : '';
+    const within = !!plan && tot > 0 && tot <= plan;
+    tb.className = plan && tot > plan ? 'over' : within ? 'okb' : '';
+    if (within) $('#tripof').insertAdjacentHTML('beforeend', `<b class="okt in">${window.TCWin.svg('ok', 'gtk')}${tr('μέσα στο budget')}</b>`);
     const cv = $('#cat').value;
     $('#cat').innerHTML = B.cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
     if (cv && catOf(cv)) $('#cat').value = cv;
@@ -911,6 +1300,7 @@
           +c.plan || 0
         )
       )
+      .concat(strays(exp).length ? catRow(tr('Άλλα'), strays(exp).reduce((a, e) => a + e.amt, 0), 0) : [])
       .join('');
     $('#prepaid').innerHTML = rich(B.note);
     const by = {};
@@ -934,7 +1324,7 @@
             by[k]
               .map(
                 e =>
-                  `<li><span>${esc(catOf(e.cat)?.name || '')}${e.memo ? ' · ' + esc(e.memo) : ''}${slot('expRow', e)}</span><b>${money(e.amt)}</b><button type="button" data-del="${esc(e.id)}" aria-label="${tr('Διαγραφή')}">×</button></li>`
+                  `<li><span>${esc(catName(e))}${e.memo ? ' · ' + esc(e.memo) : ''}${slot('expRow', e)}</span><b>${money(e.amt)}</b><button type="button" data-del="${esc(e.id)}" aria-label="${tr('Διαγραφή')}">×</button></li>`
               )
               .join('')
           );
@@ -968,7 +1358,7 @@
       exp
         .slice()
         .sort((a, b) => a.ts - b.ts)
-        .map(e => [e.date, catOf(e.cat)?.name || '', e.memo, String(e.amt).replace('.', ','), CUR].map(q).join(','))
+        .map(e => [e.date, catName(e), e.memo, String(e.amt).replace('.', ','), CUR].map(q).join(','))
     );
     shareFile(fileName(T.title + tr(' έξοδα'), 'csv'), '\uFEFF' + rows.join('\r\n'), 'text/csv');
   }
@@ -990,20 +1380,21 @@
     const l = L[list],
       di = curDay(),
       d = T.days[di];
-    const pre = l.name + '|' + (l.daily ? (d?.date || today()) + '|' : '');
+    itemIds(L);
+    const on1 = d?.date || today();
     let h = l.daily
       ? `<p class="muted">${tr('Για τη μέρα')} ${di + 1}${d ? ' (' + wd(d.date) + ' ' + dm(d.date) + ')' : ''}${tr('. Ξεκινάει από την αρχή κάθε μέρα.')}</p>`
       : '';
     h += l.groups
       .map((g, gi) => {
-        const keys = g.items.map(it => pre + gi + '|' + it.t),
-          on = g.items.map((it, k) => (keys[k] in checks ? checks[keys[k]] : it.done));
+        const keys = g.items.map(it => tickKey(l, it, on1)),
+          on = g.items.map(it => ticked(l, it, on1));
         const done = on.filter(Boolean).length;
         return (
           (g.h || g.w || l.groups.length > 1
-            ? `<div class="grp"><h4>${esc(g.h)}</h4><small>${esc(g.w || done + '/' + g.items.length)}</small></div>`
+            ? `<div class="grp"><h4>${esc(g.h)}</h4><small>${esc(g.w || done + '/' + g.items.length)}${done === g.items.length ? window.TCWin.svg('ok', 'gtk') : ''}</small></div>`
             : '') +
-          `<ul class="chk">${g.items.map((it, k) => `<li><label><input type="checkbox" data-k="${esc(keys[k])}" ${on[k] ? 'checked' : ''}><span>${rich(it.t)}</span></label></li>`).join('')}</ul>`
+          `<ul class="chk">${g.items.map((it, k) => `<li><label><input type="checkbox" data-k="${esc(keys[k])}" ${on[k] ? 'checked' : ''}><svg class="tk" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4.5 12.5l5 5L19.5 7"/></svg><span>${rich(it.t)}</span></label></li>`).join('')}</ul>`
         );
       })
       .join('');
@@ -1089,22 +1480,7 @@
     '.' +
     ext;
   async function shareFile(name, text, mime) {
-    if (native) {
-      try {
-        const P = window.Capacitor.Plugins;
-        const r = await P.Filesystem.writeFile({
-          path: name,
-          data: text,
-          directory: 'CACHE',
-          encoding: 'utf8',
-          recursive: true
-        });
-        await P.Share.share({title: name, files: [r.uri], dialogTitle: tr('Κοινοποίηση')});
-      } catch (e) {
-        if (!/cancel/i.test(e?.message || '')) toast(tr('Δεν έγινε η κοινοποίηση'));
-      }
-      return;
-    }
+    if (native) return TCFiles.share(new Blob([text], {type: mime}), name).catch(() => toast(tr('Δεν έγινε η κοινοποίηση')));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], {type: mime}));
     a.download = name;
@@ -1204,13 +1580,21 @@
     if (!j) return;
     flush();
     if (kind === 'new') {
-      createTrip(norm(j));
-      toast(tr('Το ταξίδι δημιουργήθηκε'));
+      if (!createTrip(norm(j))) return; // (what was read is still on the screen)
+      toastOk(tr('Το ταξίδι δημιουργήθηκε'));
     } else {
-      T = merge(T, norm(j, true));
-      CUR = T.currency;
-      saveTrip();
-      toast(tr('Προστέθηκαν στο ταξίδι'));
+      const ok = atomic(() => {
+        T = merge(T, norm(j, true));
+        CUR = T.currency;
+        saveTrip();
+      });
+      if (!ok) return;
+      toastOk(tr('Προστέθηκαν στο ταξίδι'));
+    }
+    if (id === 'aitext') {
+      $('#aiwish').value = '';
+      S.del('tc.draftai');
+      TCGen.forget();
     }
     if (id !== 'voice') $('#' + id).value = '';
     $('#' + id + '-res').innerHTML = '';
@@ -1595,12 +1979,18 @@ MY PLAN:
     $('#aiaddbox').innerHTML = aiPlan
       ? `<div class="note">${tr('Στο τέλος του μηνύματος μπαίνει')} ${esc(aiPlan.from)} (${aiPlan.text.length.toLocaleString(I18N.loc)} ${tr('χαρακτήρες)')}${aiPlan.cut ? tr(', κομμένο στους ') + PLAN_MAX.toLocaleString(I18N.loc) : ''}${tr('. Στέλνεται μαζί με ό,τι γράψεις παρακάτω.')}<div class="btns"><button class="btn small" type="button" data-act="noplan">${tr('Αφαίρεση')}</button></div></div>`
       : '';
+    // what was written before the app closed; a trip the AI had not finished goes on from there
+    const left = !add && window.TCGen?.left?.();
+    if (!$('#aiwish').value) $('#aiwish').value = S.get('tc.draftai', '') || (left ? left.wish : '');
+    if (left && !aiBusy && !pending.aitext && !$('#aitext-res').innerHTML)
+      $('#aitext-res').innerHTML = `<div class="note">${tr('Το AI δεν πρόλαβε να τελειώσει το ταξίδι. Πάτα «Φτιάξε το ταξίδι» και συνεχίζει από εκεί που έμεινε.')}</div>`;
     const key = gkey();
     $('#aikeystep').hidden = !!key;
     $('#aigen').textContent = add && T ? tr('Δες τι θα αλλάξει') : tr('Φτιάξε το ταξίδι');
     addDraw();
     fitAll();
   }
+  $('#aiwish').addEventListener('input', e => (e.target.value.trim() ? S.set('tc.draftai', e.target.value) : S.del('tc.draftai')));
   const gkey = () => !!window.TCAI?.hasKey(); // any AI key
   // every AI call goes through the engine in f-ai.js (Gemini, OpenRouter, Groq; races the models)
   // (what has no waiting picture of its own shows in the line under the header; the caller shows the error)
@@ -1859,7 +2249,7 @@ MY PLAN:
         if (r.missing.length || !r.extra)
           $('#aitext-res').insertAdjacentHTML(
             'afterbegin',
-            `<div class="note err">${r.missing.length ? `${r.missing.length} ${r.missing.length === 1 ? tr('μέρα έμεινε σύντομη') : tr('μέρες έμειναν σύντομες')}: ${r.missing.map(dm).join(', ')}.` : tr('Οι λίστες και οι συμβουλές δεν γράφτηκαν.')} ${tr('Το AI έχει φόρτο· συνέχισε από εκεί που σταμάτησε.')}<div class="btns"><button class="btn small" type="button" data-act="aigen">${tr('Συμπλήρωσε ό,τι λείπει')}</button></div></div>`
+            `<div class="note err">${r.missing.length ? `${r.missing.length} ${r.missing.length === 1 ? tr('μέρα έμεινε σύντομη') : tr('μέρες έμειναν σύντομες')}: ${r.missing.map(dm).join(', ')}.` : tr('Οι λίστες και οι συμβουλές δεν γράφτηκαν.')} ${r.why === 'net' ? tr('Κόπηκε το internet· όταν ξανασυνδεθείς, συνέχισε από εκεί που σταμάτησε.') : tr('Το AI έχει φόρτο· συνέχισε από εκεί που σταμάτησε.')}<div class="btns"><button class="btn small" type="button" data-act="aigen">${tr('Συμπλήρωσε ό,τι λείπει')}</button></div></div>`
           );
         if (prev !== 'ai') toast(tr('Το ταξίδι είναι έτοιμο: άνοιξε το «Με AI».'));
     } catch (e) {
@@ -2076,7 +2466,7 @@ MY PLAN:
     else if (type === 'lines') inp = `<textarea ${a} rows="3">${esc((v || []).join('\n'))}</textarea>`;
     else if (type === 'items') inp = `<textarea ${a} rows="4">${esc((v || []).map(x => x.t).join('\n'))}</textarea>`;
     else if (type === 'tags') inp = `<input type="text" ${a} value="${esc((v || []).join(', '))}">`;
-    else if (type === 'num') inp = `<input type="number" inputmode="decimal" step="any" ${a} value="${v ?? ''}">`;
+    else if (type === 'num') inp = `<input type="text" inputmode="decimal" autocomplete="off" ${a} value="${TCNumText(v)}">`;
     else if (type === 'date') inp = `<input type="date" ${a} value="${esc(v)}">`;
     else if (type === 'cur')
       inp = `<select ${a}>${[...new Set([v, ...CURS])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
@@ -2095,8 +2485,8 @@ MY PLAN:
       v = el.value;
     if (t === 'chk') return el.checked;
     if (t === 'num') {
-      const n = parseFloat(String(v).replace(',', '.'));
-      return isFinite(n) ? n : null;
+      const n = TCNum(v);
+      return n >= 0 && n < MAXAMT ? n : null; // (nothing typed is null too)
     }
     if (t === 'lines')
       return v
@@ -2104,12 +2494,25 @@ MY PLAN:
         .map(s => s.trim())
         .filter(Boolean);
     if (t === 'items') {
-      const old = gp(el.dataset.p) || [];
-      return v
-        .split('\n')
-        .map(s => s.trim())
-        .filter(Boolean)
-        .map(x => ({t: x, done: !!old.find(o => o.t === x)?.done}));
+      const old = gp(el.dataset.p) || [],
+        L = v
+          .split('\n')
+          .map(s => s.trim())
+          .filter(Boolean),
+        free = new Set(old),
+        got = L.map(x => {
+          const o = [...free].find(o => o.t === x);
+          free.delete(o);
+          return o;
+        });
+      // a line that is written differently is the same item: the one that was there, after the item of the line above
+      return L.map((x, i) => {
+        if (!got[i]) {
+          const o = old[i ? old.indexOf(got[i - 1]) + 1 : 0];
+          if (o && free.delete(o) && (i === 0 || got[i - 1])) got[i] = o;
+        }
+        return got[i] ? {...got[i], t: x} : {t: x, done: false};
+      });
     }
     if (t === 'tags')
       return v
@@ -2676,7 +3079,7 @@ MY PLAN:
     const tab = TABS.includes(v),
       root = !T && (v === 'new' || (v === 'trips' && trips.length));
     const own = !T || ['trips', 'new', 'import', 'voice', 'ai', 'settings', 'aikeys', 'wizard', 'days'].includes(v); // screens not about this trip
-    $('#htitle').textContent = own ? 'Trip Companion' : T.title;
+    $('#htitle').textContent = own ? 'Trip Companion' : T.title.trim() || tr('Ταξίδι');
     $('#stxt').textContent = !own ? statusLine() : tr('Ο ταξιδιωτικός σου βοηθός, χωρίς internet');
     const b = $('#hbtn');
     b.hidden = tab || root;
@@ -2687,12 +3090,13 @@ MY PLAN:
   }
   // one step back: closes what is open on top, then the tool, then the tab; false = nothing left (the app may close)
   function closeTop() {
-    const top = $('.cam, .pinbox, .viewer, .wzpop:not(.off), .psheet:not(.off), .phbig, .tour, .bigstamp, .fabink');
+    if (window.TCWin.back()) return true;
+    const top = $('.cam, .viewer, .phbig, .tour, .bigstamp, .fabink');
     if (top) {
       if (top.matches('.bigstamp')) top.remove();
       const x = top.matches('.fabink, .bigstamp')
         ? null
-        : top.querySelector('[data-x], .vx, [data-pclose], .px, [data-tour=skip]');
+        : top.querySelector('[data-x], .vx, .px, [data-tour=skip]');
       if (x) x.click();
       else if (top.isConnected && top.onclick) top.click();
       return true;
@@ -2722,87 +3126,13 @@ MY PLAN:
       location.hash = '#today';
       return true;
     }
+    if (!T && !trips.length && prev === 'new') return false; // (also after the last trip was deleted: there is no screen before this one)
     if (navS.length < 2 && !T && (prev === 'trips' || prev === 'new') && !(prev === 'new' && trips.length))
       return false;
     location.hash = '#' + parent();
     return true;
   }
   window.TCBack = back; // the phone's back gesture / button (MainActivity)
-  // a small question at the bottom of the screen; answers with the value of the button, or null
-  function choose(title, text, opts, small = '') {
-    return new Promise(res => {
-      const el = document.createElement('div');
-      el.className = 'psheet choose';
-      el.innerHTML = `<div class="pback" data-c=""></div><div class="pbox" role="dialog" aria-label="${esc(title)}"><div class="phead"><b>${esc(title)}</b><button type="button" class="px" data-c="" data-pclose aria-label="${tr('Κλείσιμο')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pad">${small ? `<p class="muted">${esc(small)}</p>` : ''}${text ? `<p>${esc(text)}</p>` : ''}${opts.map(([v, l], i) => `<button type="button" class="btn wide${i ? '' : ' pri'}" data-c="${v}">${esc(l)}</button>`).join('')}</div></div>`;
-      el.onclick = e => {
-        const c = e.target.closest('[data-c]');
-        if (!c) return;
-        e.stopPropagation();
-        document.body.classList.remove('noscroll');
-        el.classList.add('off');
-        setTimeout(() => el.remove(), 220);
-        res(c.dataset.c || null);
-      };
-      document.body.appendChild(el);
-      document.body.classList.add('noscroll');
-      requestAnimationFrame(() => el.classList.add('on'));
-    });
-  }
-  // something to read or a few buttons in a sheet from below, that scrolls; answers {el, close}
-  function sheet(title, html) {
-    const el = document.createElement('div');
-    el.className = 'psheet choose';
-    el.innerHTML = `<div class="pback" data-c></div><div class="pbox" role="dialog" aria-label="${esc(title)}"><div class="phead"><b>${esc(title)}</b><button type="button" class="px" data-c data-pclose aria-label="${tr('Κλείσιμο')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sheetb">${html}</div></div>`;
-    const close = () => {
-      document.body.classList.remove('noscroll');
-      el.classList.add('off');
-      setTimeout(() => el.remove(), 220);
-    };
-    el.onclick = e => {
-      if (!e.target.closest('[data-c]')) return;
-      e.stopPropagation();
-      close();
-    };
-    document.body.appendChild(el);
-    document.body.classList.add('noscroll');
-    requestAnimationFrame(() => el.classList.add('on'));
-    return {el, close};
-  }
-  // «are you sure?» and «type this», in the app's own sheets (never the browser's confirm / prompt)
-  const sure = async (text, yes) =>
-    (await choose(tr('Σίγουρα;'), text, [
-      ['yes', yes || tr('Διαγραφή')],
-      ['', tr('Άκυρο')]
-    ])) === 'yes';
-  function askText(title, type = 'text') {
-    return new Promise(res => {
-      const el = document.createElement('div');
-      el.className = 'psheet choose';
-      el.innerHTML = `<div class="pback" data-c></div><form class="pbox" role="dialog" aria-label="${esc(title)}"><div class="phead"><b>${esc(title)}</b><button type="button" class="px" data-c data-pclose aria-label="${tr('Κλείσιμο')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pad"><label class="fl"><span>${esc(title)}</span><input type="${type}" autocomplete="off"></label><button class="btn pri wide">${tr('Συνέχεια')}</button></div></form>`;
-      const end = v => {
-        document.body.classList.remove('noscroll');
-        el.classList.add('off');
-        setTimeout(() => el.remove(), 220);
-        res(v);
-      };
-      el.onclick = e => {
-        if (e.target.closest('[data-c]')) {
-          e.stopPropagation();
-          end('');
-        }
-      };
-      el.querySelector('form').onsubmit = e => {
-        e.preventDefault();
-        end(el.querySelector('input').value);
-      };
-      document.body.appendChild(el);
-      document.body.classList.add('noscroll');
-      requestAnimationFrame(() => {
-        el.classList.add('on');
-        el.querySelector('input').focus();
-      });
-    });
-  }
   // ---- leaving the editor: a trip just started can be dropped, changes to an old one can be undone
   let edNew = null,
     edSnap = null;
@@ -3036,6 +3366,8 @@ MY PLAN:
       return;
     }
     if (ds.del) {
+      // (a second fast tap falls on the next one, which has just come under the finger)
+      if (performance.now() - delAt < 700) return;
       const f = () => delExp(ds.del);
       window.TCMotion ? TCMotion.out(t.closest('li'), f) : f();
       return;
@@ -3066,7 +3398,7 @@ MY PLAN:
     }
     if (ds.act === 'blank') {
       const was = curId;
-      createTrip(blankTrip());
+      if (!createTrip(blankTrip())) return;
       edNew = {id: curId, was, json: JSON.stringify(T)};
       OPEN.clear();
       OPEN.add('basics');
@@ -3083,11 +3415,6 @@ MY PLAN:
     }
     if (ds.act === 'edundo') {
       undoEdit();
-      return;
-    }
-    if (ds.act === 'share') {
-      flush();
-      shareFile(fileName(T.title, 'json'), JSON.stringify(T, null, 1), 'application/json');
       return;
     }
     if (ds.act === 'delete') {
@@ -3149,6 +3476,16 @@ MY PLAN:
       } catch (err) {
         j = {};
       }
+      // a few words without dates are no draft yet: the step-by-step trip opens with what they do say
+      const wish = $('#aiwish').value.trim();
+      if (!j?.days?.length && !aiPlan && wish && location.hash === '#ai') {
+        TCNet.run(tr('Διαβάζω τι θέλεις…'), () => TCWish.plain(wish), {quiet: true})
+          .then(async r => {
+            if (await TCWizard.open(r.draft)) toast(r.found ? tr('Δες αν κατάλαβα σωστά και συνέχισε.') : tr('Δεν κατάλαβα πού θέλεις να πας. Γράψε τουλάχιστον μία πόλη.'));
+          })
+          .catch(e => toast(TCNet.why(e)));
+        return;
+      }
       offer('aitext', j, true);
       return;
     }
@@ -3164,7 +3501,7 @@ MY PLAN:
       }
       TCAI.save('gemini', k);
       $('#gkey').value = '';
-      toast(tr('Το κλειδί αποθηκεύτηκε'));
+      toastOk(tr('Το κλειδί αποθηκεύτηκε'));
       renderAi(location.hash === '#ai-add');
       return;
     }
@@ -3318,8 +3655,68 @@ MY PLAN:
       return;
     }
   });
+  // another currency for a trip that has expenses: the amounts are not left with a sign that is not theirs
+  async function askCurrency(to) {
+    const from = T.currency,
+      id = curId,
+      M = window.TCMoney,
+      r = await M.ready(from, to),
+      n = exp.length;
+    if (curId !== id || T.currency !== from) return;
+    const v = await choose(
+      tr('Άλλο νόμισμα για το ταξίδι;'),
+      `${trn(n, tr('Έχεις ήδη ένα έξοδο σε {c}.'), tr('Έχεις ήδη {n} έξοδα σε {c}.')).replace('{n}', n).replace('{c}', from)} ${
+        r
+          ? tr('Μετατρέπονται με την ισοτιμία {r}, μαζί με το budget.').replace('{r}', `1 ${from} = ${M.fmt(r.rate, to)}${r.on ? ` (${r.on})` : ''}`)
+          : tr('Δεν υπάρχει αποθηκευμένη ισοτιμία, άρα δεν μπορώ να τα μετατρέψω. Συνδέσου μία φορά στο internet.')
+      }`,
+      [
+        ...(r ? [['conv', tr('Μετέτρεψέ τα')]] : []),
+        ['sign', tr('Τα ποσά είναι ήδη σε {c}').replace('{c}', to)],
+        ['', tr('Μένει {c}').replace('{c}', from)]
+      ]
+    );
+    if (curId !== id || T.currency !== from) return;
+    if (v) {
+      const cents = x => Math.round(x * 100) / 100;
+      const ok = atomic(() => {
+        if (v === 'conv') {
+          exp = exp.map(e => {
+            if (e.orig?.cur === to) {
+              const {orig, ...x} = e;
+              return {...x, amt: orig.amt};
+            }
+            return {...e, amt: Math.max(0.01, cents(e.amt * r.rate)), orig: e.orig || {amt: e.amt, cur: from, rate: r.rate, on: r.on}};
+          });
+          S.set('tc.exp.' + curId, exp);
+          const B = T.budget,
+            whole = x => (x == null ? x : Math.round(x * r.rate));
+          B.cats.forEach(c => (c.plan = whole(c.plan)));
+          B.reserve = whole(B.reserve);
+          T.days.forEach(d => {
+            d.foodBudget = whole(d.foodBudget);
+            if (d.checkin != null) d.checkin = cents(d.checkin * r.rate);
+          });
+        }
+        T.currency = to;
+        CUR = to;
+        saveTrip();
+      });
+      if (ok) toastOk(tr('Το νόμισμα άλλαξε'));
+    }
+    renderEditor();
+    renderMoney();
+  }
   function onField(e) {
     const el = e.target;
+    if (el.dataset?.p === 'currency' && exp.length) {
+      if (e.type === 'change' && el.value !== T.currency) askCurrency(el.value);
+      return;
+    }
+    if (/^days\.\d+\.date$/.test(el.dataset?.p || '')) {
+      if (e.type === 'change') moveDay(+el.dataset.p.split('.')[1], el.value);
+      return;
+    }
     if (el.dataset?.p) {
       sp(el.dataset.p, readField(el));
       if (/\.rows\.\d+\.(mode|from|to)$/.test(el.dataset.p)) {
@@ -3328,12 +3725,15 @@ MY PLAN:
         r.approx = false;
       }
       saveSoon();
-      if (el.dataset.p === 'title') $('#htitle').textContent = T.title;
+      if (el.dataset.p === 'title') $('#htitle').textContent = T.title.trim() || tr('Ταξίδι');
       return;
     }
     if (el.dataset?.k && e.type === 'change') {
-      setCheck(el.dataset.k, el.checked);
+      const k = el.dataset.k,
+        on = el.checked;
+      setCheck(k, on);
       renderLists();
+      if (on && checks[k]) window.TCMotion?.tick([...$$('#lists [data-k]')].find(x => x.dataset.k === k)?.nextElementSibling);
       return;
     }
     if (el.hasAttribute?.('data-haspass') && e.type === 'change') {
@@ -3341,6 +3741,57 @@ MY PLAN:
       saveSoon();
       renderEditor();
     }
+  }
+  // Another date for a day: only this one or more of them, and what is written on these days goes along only if the traveller says so
+  async function moveDay(i, v) {
+    const L = T.days,
+      old = L[i]?.date,
+      id = curId;
+    if (!old || v === old) return;
+    if (!/^\d{4}-\d\d-\d\d$/.test(v) || isNaN(new Date(v + 'T12:00'))) return renderEditor();
+    const n = dayDiff(old, v),
+      all = L.map(d => addDays(d.date, n)),
+      fits = (!i || L[i - 1].date < v) && (i === L.length - 1 || v < L[i + 1].date);
+    let to = L.map((d, k) => (k === i ? v : d.date));
+    if (L.length > 1 && (!i || !fits)) {
+      const a = await window.TCWin.choose(
+        tr('Ποιες μέρες αλλάζουν;'),
+        `${dm(old)} → ${dm(v)}`,
+        [
+          ['all', tr('Όλο το ταξίδι')],
+          ...(i && i < L.length - 1 ? [['next', tr('Αυτή και οι επόμενες')]] : []),
+          ['one', tr('Μόνο αυτή η μέρα')]
+        ],
+        tr('Αλλαγή ημερομηνίας')
+      );
+      if (!a || id !== curId) return renderEditor();
+      if (a === 'all') to = all;
+      if (a === 'next') to = L.map((d, k) => (k < i ? d.date : all[k]));
+    }
+    const X = window.TCChange.onDays(to);
+    let along = true;
+    if (X.n || X.j) {
+      const what = [X.n && `${X.n} ${trn(X.n, tr('έξοδο'), tr('έξοδα'))}`, X.j && `${X.j} ${trn(X.j, tr('μέρα ημερολογίου'), tr('μέρες ημερολογίου'))}`].filter(Boolean).join(' · ');
+      const a = await window.TCWin.choose(
+        tr('Να μετακινηθούν μαζί;'),
+        `${tr('Στις μέρες που αλλάζουν υπάρχουν')}: ${what}.`,
+        [
+          ['yes', tr('Ναι, μαζί με τις μέρες')],
+          ['no', tr('Όχι, μένουν στις ημερομηνίες τους')]
+        ],
+        tr('Αλλαγή ημερομηνίας')
+      );
+      if (!a || id !== curId) return renderEditor();
+      along = a === 'yes';
+    }
+    const u = window.TCChange.dates(to, along);
+    if (OPEN.delete('day.' + i)) OPEN.add('day.' + Math.max(0, T.days.findIndex(d => d.date === (u ? v : old))));
+    renderEditor();
+    if (u)
+      toast(tr('Οι ημερομηνίες άλλαξαν.'), {
+        label: tr('Αναίρεση'),
+        run: async () => id === curId && (await window.TCChange.undo(u)) && renderEditor()
+      });
   }
   document.addEventListener('input', onField);
   // Greek in capitals has no accents. Some WebViews keep them with CSS uppercase, so strip them from text
@@ -3462,22 +3913,27 @@ MY PLAN:
   );
   $('#addf').addEventListener('submit', e => {
     e.preventDefault();
-    const a = parseFloat(String($('#amt').value).replace(',', '.'));
-    if (!(a > 0)) return;
+    const a = Math.round(TCNum($('#amt').value) * 100) / 100;
+    if (!(a > 0) || a >= MAXAMT) {
+      toast(a > 0 ? tr('Το ποσό είναι πολύ μεγάλο. Έλεγξέ το.') : tr('Γράψε ένα ποσό μεγαλύτερο από το 0.'));
+      $('#amt').focus();
+      return;
+    }
     const ex = {
       id: uid(),
-      amt: Math.round(a * 100) / 100,
+      amt: a,
       cat: $('#cat').value,
       memo: $('#memo').value.trim().slice(0, 80),
       date: T.days[mday()]?.date || today(),
       ts: TCClock.real()
     };
     if (hook('expense', ex).some(r => r === false)) return;
-    saveExp(ex);
+    if (!saveExp(ex)) return; // (the form stays as it was written)
     $('#amt').value = '';
     $('#memo').value = '';
     hook('expenseSaved', ex);
-    toast(tr('Καταχωρήθηκε'));
+    draft();
+    toastOk(tr('Καταχωρήθηκε'));
   });
   $('#impfile').addEventListener('change', async e => {
     const f = e.target.files?.[0];
@@ -3535,6 +3991,7 @@ MY PLAN:
       flush();
       return;
     }
+    otherTab();
     if (T && prev !== 'edit') {
       const i = dayIdx();
       if (i >= 0) sel = i + 1;
@@ -3542,6 +3999,36 @@ MY PLAN:
       setHeader(prev);
     }
   });
+  // midnight with the app open: Today and Expenses go to the new day at once. A day that they chose themselves stays, and so does
+  // everything that is being written (only these two screens are drawn again, and not under somebody's fingers)
+  let dayNow = today(),
+    midT;
+  function newDay() {
+    clearTimeout(midT);
+    const t = TCClock.date(),
+      left = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) - t;
+    midT = setTimeout(newDay, Math.min(left + 300, 6 * 3600e3));
+    if (today() === dayNow) return;
+    if (document.activeElement?.closest?.('#v-today') && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+      midT = setTimeout(newDay, 2000);
+      return;
+    }
+    const was = dayNow;
+    dayNow = today();
+    if (!T) return;
+    const old = T.days.findIndex(d => d.date === was),
+      i = dayIdx();
+    if (mDay != null && mDay === old) mDay = null;
+    if (i >= 0 && (old < 0 || sel === old + 1)) sel = i + 1;
+    renderStrip();
+    renderToday();
+    renderMoney();
+    setHeader(prev);
+    hook('newday');
+  }
+  newDay();
+  ['focus', 'pageshow'].forEach(k => addEventListener(k, newDay));
+  setInterval(newDay, 20e3); // (a phone that slept is late with its timers, and the rehearsal changes the day)
   setInterval(() => {
     if (T && dayIdx() >= 0 && TABS.includes(prev) && prev !== 'money') {
       renderToday();
@@ -3576,12 +4063,43 @@ MY PLAN:
     },
     set exp(v) {
       exp = v;
-      S.set('tc.exp.' + curId, exp);
+      if (!S.set('tc.exp.' + curId, exp)) exp = readExp(curId);
     },
+    // f as if another trip was the open one (reminders, widget); only reads, only at once: nothing of the screen changes
+    as(id, f) {
+      if (id === curId) return f();
+      const t = S.get('tc.trip.' + id, null);
+      if (!t) return undefined;
+      const was = [T, curId, exp, checks, sel, mDay, CUR];
+      try {
+        T = norm(t);
+        curId = id;
+        exp = readExp(id);
+        checks = S.get('tc.chk.' + id, {});
+        oldTicks(T, checks);
+        CUR = T.currency;
+        return f();
+      } finally {
+        [T, curId, exp, checks, sel, mDay, CUR] = was;
+      }
+    },
+    // another trip on the screen (a tap on its notification). false: it is not there any more
+    switchTo(id) {
+      if (id === curId) return true;
+      flush();
+      if (!openTrip(id)) return false;
+      renderAll();
+      return true;
+    },
+    ticked: (l, it, date) => ticked(l, it, date),
+    expOf: id => (id === curId ? exp : readExp(id)),
     // expenses and ticks were written by another part of the app
     reload() {
-      exp = S.get('tc.exp.' + curId, []);
+      exp = readExp(curId);
       checks = S.get('tc.chk.' + curId, {});
+      if (oldTicks(T, checks)) S.set('tc.chk.' + curId, checks);
+      look('tc.exp.' + curId);
+      look('tc.chk.' + curId);
       CUR = T.currency;
       sel = Math.min(sel, Math.max(1, T.days.length));
     },
@@ -3589,6 +4107,7 @@ MY PLAN:
     get CUR() {
       return CUR;
     },
+    MAXAMT,
     get view() {
       return prev;
     },
@@ -3621,11 +4140,18 @@ MY PLAN:
     money,
     toast,
     saveTrip,
+    atomic,
+    undoable,
+    undo,
+    undoHere,
+    sig,
     saveSoon,
     flush,
     renderAll,
     renderToday,
+    renderEditor: () => prev === 'edit' && renderEditor(),
     renderMoney,
+    draft,
     // Expenses on a day of the trip
     moneyDay(i) {
       mDay = i;
@@ -3639,6 +4165,8 @@ MY PLAN:
     back,
     choose,
     sheet,
+    done: toastOk,
+    mark: () => window.TCWin.svg('ok', 'gtk'), // the green tick, always next to a word
     sure,
     askText,
     aiWriting,
@@ -3646,6 +4174,8 @@ MY PLAN:
     scrollBack,
     route,
     curDay,
+    // the trip has ended: nobody is asked any more to prepare, book or correct something in it
+    over: () => !!T?.days.length && T.days.at(-1).date < today(),
     dayIdx,
     catOf,
     gemini,

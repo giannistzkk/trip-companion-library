@@ -134,7 +134,7 @@
     function wrap(g, s, maxW, maxLines = 9) {
       const out = [];
       let line = '';
-      for (const w of s.split(' ')) {
+      for (const w of TCFiles.words(g, s, maxW)) {
         if (line && g.measureText(line + ' ' + w).width > maxW) {
           out.push(line);
           line = w;
@@ -147,11 +147,11 @@
       }
       return out;
     }
-    function label(g, s, x, y, col = MUTE, px = 20) {
+    function label(g, s, x, y, col = MUTE, px = 20, maxW = 0) {
       g.fillStyle = col;
       g.font = F(700, px);
       g.letterSpacing = '2px';
-      g.fillText(up(s), x, y);
+      g.fillText(maxW ? clip(g, up(s), maxW) : up(s), x, y);
       g.letterSpacing = '0px';
     }
     function barcode(g, seed, x, y, w, h, col = INK) {
@@ -276,7 +276,7 @@
       g.fillStyle = LINE;
       g.fillRect(cx, y, inner, 2);
       // route
-      label(g, D.people.length ? `${tr('Στάσεις')} · ${D.people.join(', ')}` : tr('Στάσεις'), cx, y + 40);
+      label(g, D.people.length ? `${tr('Στάσεις')} · ${D.people.join(', ')}` : tr('Στάσεις'), cx, y + 40, MUTE, 20, inner);
       g.fillStyle = INK;
       g.font = F(600, land ? 28 : 32);
       routeLines.forEach((l, i) => g.fillText(l, cx, y + 40 + (i + 1) * (land ? 38 : 44)));

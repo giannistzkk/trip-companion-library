@@ -5,10 +5,11 @@
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
     let A;
+    const ownTimes = () => !!window.TCServer?.own();
     // hosts the app talks to → the row that names them
     const HOSTS = {
       map: ['tiles.openfreemap.org', 'routing.openrailrouting.org', 'routing.openstreetmap.de', 'photon.komoot.io'],
-      times: ['api.transitous.org'],
+      times: [], // the address is only in config.json (f-server.js)
       weather: ['api.open-meteo.com', 'archive-api.open-meteo.com'],
       wiki: ['en.wikipedia.org', 'commons.wikimedia.org', '{lang}.wikipedia.org'],
       osm: ['overpass-api.de', 'overpass.kumi.systems', 'overpass.private.coffee', 'nominatim.openstreetmap.org'],
@@ -34,7 +35,14 @@
             tr('Ποια περιοχή βλέπεις, και τα σημεία όπου αρχίζει και τελειώνει κάθε διαδρομή.'),
             'OpenFreeMap · OpenRailRouting · FOSSGIS · Photon (komoot)'
           ],
-          ['times', tr('Ώρες τρένων'), tr('Οι σταθμοί, η μέρα και η ώρα.'), 'Transitous'],
+          ownTimes()
+            ? [
+                'times',
+                tr('Ώρες τρένων'),
+                tr('Οι σταθμοί, η μέρα και η ώρα. Δεν γράφονται σε κανένα αρχείο.'),
+                tr('Ο server μας, στην Oracle, στο Μιλάνο της Ιταλίας')
+              ]
+            : ['times', tr('Ώρες τρένων'), tr('Οι σταθμοί, η μέρα και η ώρα.'), 'Transitous'],
           ['weather', tr('Καιρός'), tr('Το σημείο κάθε πόλης και οι μέρες.'), 'Open-Meteo'],
           [
             'wiki',
@@ -73,7 +81,7 @@
             'free',
             tr('AI χωρίς κλειδί'),
             tr(
-              'Όσα γράφεις, και το πρόγραμμα: μέρες, πόλεις, στάσεις και ώρες. Τηλέφωνα, email, σύνδεσμοι και κωδικοί σβήνονται πριν φύγουν. Σε ρωτάμε την πρώτη φορά.'
+              'Όσα γράφεις, και το πρόγραμμα: μέρες, πόλεις, στάσεις και ώρες. Τηλέφωνα, email, σύνδεσμοι, κωδικοί, PIN και κωδικοί Wi-Fi σβήνονται πριν φύγουν. Σε ρωτάμε την πρώτη φορά.'
             ),
             'Kilo · OVHcloud'
           ],
@@ -143,7 +151,11 @@
       ]
     ];
     const intro = () => [
-      tr('Δεν υπάρχει λογαριασμός, διαφήμιση ή μέτρηση χρήσης, και δεν έχουμε δικό μας διακομιστή.'),
+      ownTimes()
+        ? tr(
+            'Δεν υπάρχει λογαριασμός, διαφήμιση ή μέτρηση χρήσης. Ο μόνος δικός μας server απαντά για δρομολόγια. Κρατά τη διεύθυνση IP σου στη μνήμη το πολύ 24 ώρες, μόνο για να μετρά πόσες ερωτήσεις κάνει.'
+          )
+        : tr('Δεν υπάρχει λογαριασμός, διαφήμιση ή μέτρηση χρήσης, και δεν έχουμε δικό μας διακομιστή.'),
       tr(
         'Για ώρες, χάρτη και καιρό η εφαρμογή ρωτά δωρεάν δημόσιες υπηρεσίες. Κάθε μία βλέπει, όπως κάθε site, τη διεύθυνση IP σου και όσα γράφονται εδώ.'
       )

@@ -121,8 +121,8 @@
             ? tr('αύριο')
             : tr('σε {n} μέρες').replace('{n}', x.left);
     const num = v => {
-      const n = parseFloat(String(v || '').replace(',', '.'));
-      return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+      const n = TCNum(v);
+      return n != null && n >= 0 && n < 1e10 ? Math.round(n * 100) / 100 : null;
     };
     function where(x) {
       const B = window.TCRail.book,
@@ -138,7 +138,7 @@
           .filter(Boolean)
           .join(' · ');
       return `<li class="${red ? 'bad' : ''}" data-seat="${A.esc(x.k)}">
-        <button type="button" class="sthd" data-stopen="${A.esc(x.k)}" aria-expanded="${o}">${A.leg({t: A.short(x.r.t), date: x.d.date, a: x.from || (x.to ? '' : plain(x.r.what).slice(0, 60)), b: x.to, more: `<small>${when(x)}</small><span class="stl"><i class="${x.need === 'req' ? 'must' : ''}">${N[x.need]}</i>${x.st ? `<i class="${x.st}">${ST()[x.st]}</i>` : ''}${x.need === 'req' && cov.has(x.k) ? `<em>${tr('δωρεάν με το πάσο')}</em>` : ''}${seat ? `<em>${A.esc(seat)}</em>` : ''}</span>`})}</button>
+        <button type="button" class="sthd" data-stopen="${A.esc(x.k)}" aria-expanded="${o}">${A.leg({t: A.short(x.r.t), date: x.d.date, a: x.from || (x.to ? '' : plain(x.r.what).slice(0, 60)), b: x.to, more: `<small>${when(x)}</small><span class="stl"><i class="${x.need === 'req' ? 'must' : ''}">${N[x.need]}</i>${x.st ? `<i class="${x.st}">${x.st === 'done' ? A.mark() : ''}${ST()[x.st]}</i>` : ''}${x.need === 'req' && cov.has(x.k) ? `<em>${tr('δωρεάν με το πάσο')}</em>` : ''}${seat ? `<em>${A.esc(seat)}</em>` : ''}</span>`})}</button>
         ${
           x.moved
             ? `<div class="ckq"><p>${tr(
@@ -157,7 +157,7 @@
       const s = x.s,
         docs = A.S.get('tc.docs.' + A.curId, []).filter(d => d.kind === 'ticket'),
         f = (k, l, t = 'text') =>
-          `<label class="fl"><span>${l}</span><input type="${t}" ${t === 'text' ? '' : 'inputmode="decimal"'} data-sf="${k}" value="${A.esc(s[k] ?? '')}" autocomplete="off"></label>`,
+          `<label class="fl"><span>${l}</span><input type="text" ${t === 'text' ? '' : 'inputmode="decimal"'} data-sf="${k}" value="${A.esc(s[k] ?? '')}" autocomplete="off"></label>`,
         info = [
           x.need === 'none'
             ? ''
@@ -280,6 +280,7 @@
         A.exp = E;
         put(k, {exp: e.id});
       } else if (i >= 0 && s.st === 'done') {
+        A.hook('expenseDeleted', E[i]); // (the group hears of it too)
         A.exp = E.filter(e => e.id !== s.exp);
         put(k, {exp: ''});
       }
@@ -304,6 +305,7 @@
         has = A.exp.some(e => e.id === s.exp);
       put(k, {st: 'off'});
       if (has && (await A.sure(tr('Να φύγει και το έξοδο της κράτησης;'), tr('Ναι, βγάλ’ το')))) {
+        A.hook('expenseDeleted', A.exp.find(e => e.id === s.exp));
         A.exp = A.exp.filter(e => e.id !== s.exp);
         put(k, {exp: ''});
       }
@@ -314,9 +316,10 @@
       if (!f) return;
       put(k, read(k));
       const x = find(k),
-        b = await TCFiles.shrink(f),
-        id = await TCFiles.put(b, f.name || 'ticket.jpg');
-      A.S.set('tc.docs.' + A.curId, [
+        b = await TCFiles.shrink(f).catch(e => TCFiles.sorry([[f, e]])),
+        id = b && (await TCFiles.put(b, f.name || 'ticket.jpg').catch(() => null));
+      if (!id) return;
+      const kept = A.S.set('tc.docs.' + A.curId, [
         ...A.S.get('tc.docs.' + A.curId, []),
         {
           id,
@@ -329,6 +332,7 @@
           ts: TCClock.real()
         }
       ]);
+      if (!kept) return TCFiles.del(id);
       put(k, {doc: id});
       after();
     }
@@ -358,7 +362,7 @@
         if (!L.length) return '';
         return L.map(x => {
           const s = x.s;
-          return `<div class="seatnow">${A.leg({t: A.short(x.r.t), a: x.from, b: x.to})}<b>${[s.coach && `${tr('Βαγόνι')} ${A.esc(s.coach)}`, s.seat && `${tr('Θέση')} ${A.esc(s.seat)}`, !s.coach && !s.seat && s.code ? A.esc(s.code) : ''].filter(Boolean).join(' · ') || tr('Κλεισμένη θέση')}</b>${s.doc ? `<button type="button" class="btn small" data-stdoc="${A.esc(s.doc)}">${tr('Εισιτήριο')}</button>` : ''}${x.moved ? `<a class="bad" href="#seats">${tr('Η ώρα άλλαξε: έλεγξε την κράτηση')}</a>` : ''}</div>`;
+          return `<div class="seatnow">${A.leg({t: A.short(x.r.t), a: x.from, b: x.to})}<b>${A.mark()}${[s.coach && `${tr('Βαγόνι')} ${A.esc(s.coach)}`, s.seat && `${tr('Θέση')} ${A.esc(s.seat)}`, !s.coach && !s.seat && s.code ? A.esc(s.code) : ''].filter(Boolean).join(' · ') || tr('Κλεισμένη θέση')}</b>${s.doc ? `<button type="button" class="btn small" data-stdoc="${A.esc(s.doc)}">${tr('Εισιτήριο')}</button>` : ''}${x.moved ? `<a class="bad" href="#seats">${tr('Η ώρα άλλαξε: έλεγξε την κράτηση')}</a>` : ''}</div>`;
         }).join('');
       },
       click(t, ds) {
@@ -371,11 +375,15 @@
           const k = ds.stdone || ds.stsave,
             x = find(k),
             o = read(k);
-          put(k, {...o, st: 'done', t: store()[k]?.st === 'done' ? store()[k].t : plain(x.r.t)});
-          money(k);
+          const ok = A.atomic(() => {
+            put(k, {...o, st: 'done', t: store()[k]?.st === 'done' ? store()[k].t : plain(x.r.t)});
+            money(k);
+          });
+          if (!ok) return true; // (what was written stays in the form)
           open = '';
           after();
-          A.toast(tr('Η κράτηση γράφτηκε'));
+          window.TCMotion?.tick([...A.$$('[data-seat]')].find(x => x.dataset.seat === k)?.querySelector('.gtk'));
+          A.done(tr('Η κράτηση γράφτηκε'));
           return true;
         }
         if (ds.stoff) {
@@ -426,7 +434,10 @@
       expenseDeleted(e) {
         const S = store(),
           k = Object.keys(S).find(q => S[q].exp === e.id);
-        if (k) put(k, {exp: '', price: ''});
+        if (!k) return;
+        const was = S[k].price;
+        put(k, {exp: '', price: ''});
+        return n => put(k, {exp: n.id, price: was});
       },
       removed(id) {
         ['seats', 'seatfree', 'seattold'].forEach(k => A.S.del(`tc.${k}.${id}`));

@@ -22,36 +22,7 @@
         .trim();
     const up = s => (A.capsText ? A.capsText(String(s)) : String(s)).toUpperCase();
 
-    // Booking codes stand in their own boxes, but also inside the words of a row (a booking read from an email writes them there).
-    const SAID =
-      /((?:κωδικ[όο]ς(?:\s+κράτησης)?|\bPNR|booking\s*(?:code|ref(?:erence)?|number)|reservation\s*(?:code|number)|\bcode|\bcódigo|\blocalizador|buchungs(?:code|nummer)|\bcodice|prenotazione)\s*[:#·.]?\s*)(?=[A-Z0-9-]*\d|[A-Z]{5,}\b)([A-Z0-9][A-Z0-9-]{3,})/gi;
-    function codeList(T = A.T) {
-      const S = T === A.T ? A.S.get('tc.seats.' + A.curId, {}) : {};
-      return [
-        ...new Set(
-          [
-            T.pass?.ref,
-            ...(T.tickets || []).map(t => t.code),
-            ...(T.stays || []).map(s => s.code),
-            ...Object.values(S).map(s => s.code)
-          ].flatMap(c => [String(c || '').trim(), ...String(c || '').split(/[\s,;/]+/)])
-        )
-      ]
-        .filter(c => c.length > 3 && (/\d/.test(c) || /^[A-Z]{5,}$/.test(c)))
-        .sort((a, b) => b.length - a.length);
-    }
-    const hideIn = (s, L) =>
-      L.reduce((t, c) => t.split(c).join('•••'), s).replace(SAID, (m, a, b) =>
-        /[A-Z]/.test(b) || /\d{5}/.test(b) ? a + '•••' : m
-      );
-    // the same thing (text, row, whole trip) without them
-    function hide(x, L = codeList()) {
-      if (typeof x === 'string') return hideIn(x, L);
-      if (Array.isArray(x)) return x.map(y => hide(y, L));
-      if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, hide(v, L)]));
-      return x;
-    }
-    window.TCCodes = {hide: (x, L) => hide(x, L), list: T => codeList(T)};
+    const hide = x => window.TCCodes.hide(x);
 
     // the trip as it is shared: no expenses (never in the trip file), and — unless asked — no booking codes
     function cleanTrip(keep) {
@@ -67,6 +38,22 @@
         return hide(T);
       }
       return T;
+    }
+
+    // who can be recognised in what is given: the traveller decides before it leaves
+    function carries() {
+      const T = A.T,
+        names = (T.people || []).filter(Boolean),
+        n = new Set([...(T.stays || []).map(s => s.phone), ...(T.sos?.calls || []).map(c => c.tel)].map(s => String(s || '').replace(/\D/g, '')).filter(s => s.length > 5)).size,
+        L = [
+          names.length ? `${tr('ονόματα')}: ${names.join(', ')}` : '',
+          n ? trn(n, tr('ένα τηλέφωνο'), tr('{n} τηλέφωνα')) : '',
+          (T.stays || []).some(s => plain(s.addr)) ? tr('διευθύνσεις καταλυμάτων') : '',
+          plain(T.sos?.home) ? tr('τα στοιχεία επικοινωνίας που έγραψες στο SOS') : ''
+        ].filter(Boolean);
+      return L.length
+        ? `<div class="note" id="xcarry"><p><b>${tr('Πριν το δώσεις')}</b></p><p>${tr('Στο αρχείο ταξιδιού μπαίνουν και')}: ${A.esc(L.join(' · '))}. ${tr('Στο PDF μπαίνουν τα τηλέφωνα και οι διευθύνσεις των καταλυμάτων, στο κείμενο μόνο οι διευθύνσεις.')}</p></div>`
+        : '';
     }
 
     // ---------- plain text
@@ -132,7 +119,7 @@
       const wrap = (s, w) => {
         const o = [];
         let l = '';
-        for (const word of s.split(' ')) {
+        for (const word of TCFiles.words(g, s, w)) {
           if (l && g.measureText(l + ' ' + word).width > w) {
             o.push(l);
             l = word;
@@ -419,12 +406,12 @@
     function renderView() {
       const el = A.$('#exportbody');
       if (!el || !A.T) return;
-      el.innerHTML = `<ul class="xopts">
+      el.innerHTML = `${carries()}<ul class="xopts">
       <li><button type="button" data-act="xpdf" ${job ? 'disabled' : ''}><b>${job ? tr('Φτιάχνω το PDF…') : 'PDF'}</b><span>${tr('Για να το διαβάσουν φίλοι σε οποιοδήποτε κινητό ή υπολογιστή, χωρίς την εφαρμογή. Όλες οι μέρες, ώρες, καταλύματα.')}</span><i>›</i></button><div id="xwork"></div></li>
       <li><button type="button" data-act="xjson"><b>${tr('Αρχείο ταξιδιού')} (.json)</b><span>${tr('Για φίλους που έχουν την εφαρμογή: το ανοίγουν από «Εισαγωγή» και έχουν το ίδιο ταξίδι, με χάρτη.')}</span><i>›</i></button></li>
       <li><button type="button" data-act="xtext"><b>${tr('Κείμενο')}</b><span>${tr('Το πρόγραμμα ως απλό κείμενο, για μήνυμα σε Viber, WhatsApp, Messenger.')}</span><i>›</i></button></li></ul>
-      <div class="pad"><label class="opt"><input type="checkbox" id="xcodes" ${codes ? 'checked' : ''}> ${tr('Μαζί οι κωδικοί κρατήσεων και του πάσου')}</label>
-      <p class="muted">${tr('Τα έξοδά σου δεν μπαίνουν ποτέ. Χωρίς το τικ, οι κωδικοί κρατήσεων και ο αριθμός του πάσου μένουν μόνο στο κινητό σου.')}</p></div>`;
+      <div class="pad"><label class="opt"><input type="checkbox" id="xcodes" ${codes ? 'checked' : ''}> ${tr('Μαζί οι κωδικοί: κρατήσεων, πάσου, PIN, Wi-Fi, πόρτας')}</label>
+      <p class="muted">${tr('Τα έξοδά σου δεν μπαίνουν ποτέ. Χωρίς το τικ, οι κωδικοί κρατήσεων, τα PIN, οι κωδικοί Wi-Fi και πόρτας και ο αριθμός του πάσου μένουν μόνο στο κινητό σου.')}</p></div>`;
       board();
     }
     const fname = ext => A.fileName(plain(A.T.title), ext);
@@ -451,11 +438,8 @@
           return true;
         }
         if (ds.act === 'xtext') {
-          const s = text(),
-            C = window.Capacitor;
-          if (C?.isNativePlatform?.()) C.Plugins.Share.share({text: s, dialogTitle: tr('Κοινοποίηση')}).catch(() => {});
-          else if (navigator.share) navigator.share({text: s}).catch(() => {});
-          else A.copyText(s).then(ok => A.toast(ok ? tr('Αντιγράφηκε') : ''));
+          const s = text();
+          TCFiles.shareText(s).then(y => y || A.copyText(s).then(ok => ok && A.toast(tr('Αντιγράφηκε'))));
           return true;
         }
         return false;

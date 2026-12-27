@@ -206,7 +206,7 @@
       C.set({paused: was});
       if (!text) return;
       setNotes([...notes(), {id: A.uid(), text, ...at}]);
-      A.toast(tr('Κρατήθηκε. Θα το βρεις στο τέλος της πρόβας.'));
+      A.done(tr('Κρατήθηκε. Θα το βρεις στο τέλος της πρόβας.'));
     }
     const NAME = v => {
       const h = document.querySelector(`#v-${v} h2`),

@@ -111,6 +111,26 @@
     // ---------- the rules
     // minutes to get from one stop to another in the same town (a tram or metro at about 15 km/h, and 5′ to find it)
     const ride = k => (k < 0.35 ? 0 : k < 1.2 ? Math.round(k * 14) : Math.round(5 + k * 4));
+    // The least that a journey can take, whoever runs it: the straight line at the best average speed there is. Never shown as a time
+    const BEST = {flight: 900, train: 300, bus: 100, ferry: 75};
+    const OTHER = /εναλλακτικ|alternativ|plan b\b|(?:^|[\s(])(?:ή|or|oder|oppure)\s+(?:με|το|by|the|take|mit|der|die|con|il|la|el)(?![\p{L}])/iu;
+    /* two journeys that nobody can take both, although no arrival is written: at the same moment, or the first one cannot be there yet. null = it may be */
+    function impossible(D, x, y) {
+      if (x.got || y.got || x.m == null || y.m == null || OTHER.test(plain(x.r.what)) || OTHER.test(plain(y.r.what))) return null;
+      const T = window.TCTime,
+        tz = p => (has(p) ? T.tzAt(+p.lat, +p.lon) : null),
+        za = tz(x.r.from),
+        zb = tz(y.r.from),
+        n = za && zb && za !== zb ? Math.round((T.at(D.d.date, y.m, zb) - T.at(D.d.date, x.m, za)) / 6e4) : y.m - x.m,
+        [a, b, gap] = n < 0 ? [y, x, -n] : [x, y, n];
+      if (a.end != null) return null;
+      const z = (a.next || a).r.to,
+        d = has(a.r.from) && has(z) ? km(a.r.from, z) : 0,
+        far = has(z) && has(b.r.from) ? km(z, b.r.from) : 0,
+        least = (d / BEST[a.r.mode] + far / 900) * 60 + (a.near || b.near ? 15 : 0);
+      if (gap === 0 ? !(a.often || b.often || a.near || b.near) || d + far > 60 : least > gap) return {a, b, gap, d: Math.round(d), far: (d / BEST[a.r.mode]) * 60 > gap ? 0 : Math.round(far)};
+      return null;
+    }
     function connections(c) {
       const out = [];
       c.days.forEach(D => {
@@ -134,6 +154,26 @@
         for (let i = 0; i < L.length - 1; i++) {
           const a = L[i],
             b = L[i + 1];
+          const no = impossible(D, a, b);
+          if (no) {
+            const at = x => (x.near ? '~' : '') + hm(x.m),
+              A1 = no.a,
+              B1 = no.b;
+            out.push({
+              lvl: 'bad',
+              k: `${D.d.date}|${a.ri}-${b.ri}`,
+              di: D.di,
+              ri: b.ri,
+              what: no.gap ? `${at(A1)} ${name(A1.r)} · ${at(B1)} ${name(B1.r)}` : `${tr('Δύο διαδρομές την ίδια ώρα')}: ${at(A1)} ${name(A1.r)} · ${name(B1.r)}`,
+              why: no.far
+                ? fill(tr('Η δεύτερη φεύγει {n}′ μετά την πρώτη, {k} χλμ μακριά από εκεί που σε αφήνει η πρώτη: δεν προλαβαίνεις.'), {n: no.gap, k: no.far})
+                : no.gap
+                ? fill(tr('Η δεύτερη φεύγει {n}′ μετά την πρώτη, και η πρώτη είναι {k} χλμ σε ευθεία: δεν προλαβαίνεις.'), {n: no.gap, k: no.d})
+                : tr('Δεν γίνεται να πάρεις και τις δύο.'),
+              fix: tr('Διόρθωσε την ώρα στη μία, ή σβήσε όποια δεν ισχύει.')
+            });
+            continue;
+          }
           if (b.r.mode === 'flight' || b.got) continue; // «flights» looks at the airport
           if (a.m == null || b.m == null) {
             out.push({
@@ -871,10 +911,17 @@
           (!seen.has(x.di + '.' + x.ri) && seen.add(x.di + '.' + x.ri));
       return items.filter(one).sort((a, b) => RANK[a.lvl] - RANK[b.lvl] || (a.di ?? -1) - (b.di ?? -1));
     }
+    // a day that is over is not corrected any more (a stay counts until its last night)
+    function past(x) {
+      const d = x.di != null && A.T.days[x.di];
+      if (!d || x.lvl === 'ok') return false;
+      const last = x.rule === 'complete' && d.stay != null ? A.T.days.findLast(q => q.stay === d.stay) : d;
+      return last.date < A.today();
+    }
     const hidden = () => A.S.get('tc.checkhide.' + A.curId, {});
     function state() {
       if (memo && memo.T === A.T) return memo;
-      const L = run(),
+      const L = A.over() ? [] : run().filter(x => !past(x)),
         H = hidden(),
         off = x => x.lvl !== 'ok' && H[x.id] === x.sig,
         on = L.filter(x => !off(x)),
@@ -896,6 +943,10 @@
     function render() {
       const el = A.$('#checkbody');
       if (!el || !A.T) return;
+      if (A.over()) {
+        el.innerHTML = `<p class="pad">${tr('Το ταξίδι τελείωσε. Δεν υπάρχει κάτι να ελέγξεις.')}</p>`;
+        return;
+      }
       const R = state(),
         sec = (l, h) => {
           const L = R.L.filter(x => x.lvl === l);
@@ -906,7 +957,7 @@
         c = cfg(),
         lim = (k, l, u) =>
           `<label class="fl"><span>${l}</span><input type="text" inputmode="numeric" data-cklim="${k}" value="${c[k] || ''}" placeholder="${u}"></label>`;
-      el.innerHTML = `<div class="ckt"><b class="${R.bad ? 'bad' : ''}">${R.bad} ${tr('σοβαρά')}</b><b>${R.warn} ${tr('προσοχή')}</b><b>${R.ok} ${tr('σωστά')}</b></div>
+      el.innerHTML = `<div class="ckt"><b class="${R.bad ? 'bad' : ''}">${R.bad} ${tr('σοβαρά')}</b><b>${R.warn} ${tr('προσοχή')}</b><b class="okt">${A.mark()}${R.ok} ${tr('σωστά')}</b></div>
       <p class="pad muted">${tr('Τελευταίος έλεγχος')}: ${new Date(A.S.get('tc.checkts.' + A.curId, TCClock.real())).toLocaleString(I18N.loc, {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})}. ${tr('Ξανατρέχει μόνος του όταν αλλάζει το πλάνο.')}</p>
       ${sec('bad', tr('Σοβαρά'))}${sec('warn', tr('Προσοχή'))}
       ${!R.bad && !R.warn ? `<p class="pad">${tr('Δεν βρέθηκε κάτι που να θέλει αλλαγή.')}</p>` : ''}
@@ -955,7 +1006,7 @@
         document.addEventListener('change', e => {
           const k = e.target.dataset?.cklim;
           if (!k) return;
-          const n = parseFloat(e.target.value.replace(',', '.')),
+          const n = TCNum(e.target.value),
             c = A.S.get('tc.checkcfg', {});
           if (n > 0) c[k] = n;
           else delete c[k];

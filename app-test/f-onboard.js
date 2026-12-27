@@ -1,7 +1,7 @@
 /* Trip Companion — on the train:
    · «Βαγόνι» (#onboard): the next stops with their times, «you get off at the 3rd stop», a notification 10′ before;
      where you are comes from the GPS projected on the route of the map (or from the clock, without GPS).
-     Stops come from Transitous (free, open timetables) and are kept on the phone (tc.stops.<id>) for offline use.
+     Stops come from the open timetables (f-server.js) and are kept on the phone (tc.stops.<id>) for offline use.
    · What you see from the window: Wikipedia places along the route (lakes, mountains, castles, towns), with «in 12′, on the
      right» — fetched once before leaving (tc.win.<id>).
    · Changing trains: the margin of every connection and how big the station is, with what to do (Today + #onboard).
@@ -9,7 +9,6 @@
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
-    const API_ = () => window.TCCfg?.first('transitous') || 'https://api.transitous.org/api/v1';
     const KEEP = ['waterbody', 'mountain', 'landmark', 'river', 'isle', 'glacier', 'pass', 'forest'];
     let A,
       sel = null,
@@ -118,7 +117,7 @@
       });
       return {k: C[b], off: bd, i: b};
     }
-    // ---------- fetch stops (Transitous) and window sights (Wikipedia) for a train, keep them
+    // ---------- fetch stops and window sights (Wikipedia) for a train, keep them
     async function prepare(x, step) {
       let stops = [],
         bad = null;
@@ -138,15 +137,13 @@
         a = ll(x.r.from),
         b = ll(x.r.to);
       const geo = async n => {
-        const r = await TCNet.fetch(`${API_()}/geocode?text=${encodeURIComponent(n)}`);
-        const L = await r.json();
-        const s = (L || []).find(y => y.type === 'STOP') || L?.[0];
+        const s = (await TCServer.find(n, {station: true}))[0];
         return s ? {lat: s.lat, lon: s.lon} : null;
       };
       const A1 = a || (e.from && (await geo(e.from))),
         B1 = b || (e.to && (await geo(e.to)));
       if (!A1 || !B1) throw new Error(tr('Δεν βρέθηκε ο σταθμός στα δεδομένα δρομολογίων.'));
-const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
+      const j = await TCServer.plan(A1, B1, x.w - 10 * 6e4, {n: 5, mode: x.mode || x.r.mode || ''});
       const its = (j.itineraries || [])
         .map(I => ({I, legs: I.legs.filter(l => l.mode !== 'WALK')}))
         .filter(z => z.legs.length);
@@ -155,7 +152,8 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
           Math.abs(new Date(p.legs[0].startTime) - x.w) - Math.abs(new Date(q.legs[0].startTime) - x.w) ||
           p.legs.length - q.legs.length
       );
-      const best = its[0];
+      const best = its[0],
+        name = l => (TCServer.own() ? TCTimes.title(l) : l.routeShortName || l.displayName || '');
       // another train of the day is not this one
       if (!best || Math.abs(new Date(best.legs[0].startTime) - x.w) > 90 * 6e4)
         throw Object.assign(new Error(tr('Το δρομολόγιο αυτού του τρένου δεν υπάρχει ακόμα στα ανοιχτά δεδομένα.')), {none: true});
@@ -172,7 +170,7 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
             tz: s.tz || '',
             imp: s.importance ?? null,
             change: !!change,
-            line: l.routeShortName || l.displayName || ''
+            line: name(l)
           });
         if (!li) add(l.from, null, l.startTime);
         (l.intermediateStops || []).forEach(s => add(s, s.arrival, s.departure));
@@ -181,7 +179,7 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
       put('stops', KEY(x), {
         stops,
         ts: TCClock.real(),
-        lines: best.legs.map(l => l.routeShortName || l.displayName).filter(Boolean)
+        lines: best.legs.map(name).filter(Boolean)
       });
       return stops;
     }
@@ -401,7 +399,7 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
     }
     function auto() {
       const x = A.T && current();
-      if (!x || busy || navigator.onLine === false || A.view !== 'onboard') return;
+      if (!x || busy || A.over() || navigator.onLine === false || A.view !== 'onboard') return;
       const k = A.curId + KEY(x);
       err = '';
       if (lacks(x) && TCClock.real() - (tried[k] || 0) > 10 * 6e4) load(x);
@@ -410,6 +408,11 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
       const el = A.$('#onbody');
       if (!el || !A.T) return;
       const x = current();
+      // (what was kept while they travelled is still there to look at)
+      if (A.over() && (!x || lacks(x))) {
+        el.innerHTML = `<div class="pad"><p>${tr('Το ταξίδι τελείωσε. Δεν υπάρχει τρένο μπροστά σου.')}</p></div>`;
+        return;
+      }
       if (!x) {
         el.innerHTML = `<div class="pad"><p class="muted">${tr('Δεν υπάρχουν τρένα στο πρόγραμμα.')}</p></div>`;
         return;
@@ -457,7 +460,7 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
               ? ''
               : `<p class="muted">${tr('Δεν έχουν κατέβει ακόμα.')}</p>`
       }</div>
-      <div class="pad"><div class="btns"><button class="btn" type="button" data-act="onprep" data-net ${busy ? 'disabled' : ''}>${busy ? tr('Κατεβάζω…') : lacks(x) ? tr('Δοκίμασε ξανά') : tr('Ανανέωση στάσεων')}</button><button class="btn" type="button" data-act="onprepall" data-net ${busy ? 'disabled' : ''}>${tr('Για όλα τα τρένα του ταξιδιού')}</button></div>${err && stops.length ? `<p class="muted">${A.esc(err)}</p>` : ''}<p class="muted">${tr('Δρομολόγια: Transitous (ανοιχτά δεδομένα).')}</p></div>`;
+      <div class="pad"><div class="btns"><button class="btn" type="button" data-act="onprep" data-net ${busy ? 'disabled' : ''}>${busy ? tr('Κατεβάζω…') : lacks(x) ? tr('Δοκίμασε ξανά') : tr('Ανανέωση στάσεων')}</button><button class="btn" type="button" data-act="onprepall" data-net ${busy ? 'disabled' : ''}>${tr('Για όλα τα τρένα του ταξιδιού')}</button></div>${err && stops.length ? `<p class="muted">${A.esc(err)}</p>` : ''}<p class="muted">${tr('Ώρες από τα ανοιχτά δεδομένα των σιδηροδρόμων.')} <a class="btn small" href="#sources">${tr('Πηγές')}</a></p></div>`;
       // the same board goes on through every redraw
       if (board) el.querySelector('[data-board]')?.append(board.el);
     }
@@ -570,7 +573,7 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
           }
         ]
       }).catch(() => {});
-      A.toast(tr('Θα σε ειδοποιήσω 10′ πριν'));
+      A.done(tr('Θα σε ειδοποιήσω 10′ πριν'));
       render();
     }
     const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
@@ -596,7 +599,14 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
     function applySnap(x) {
       const s = snapTimes(x);
       if (!s) return;
-      A.S.set('tc.undo.' + A.curId, JSON.stringify(A.T));
+      const u = A.undoable(() => writeSnap(x, s));
+      if (!u) return;
+      A.renderAll();
+      sel = null;
+      render();
+      A.done(tr('Οι ώρες μπήκαν στο πρόγραμμα'), {label: tr('Αναίρεση'), run: () => A.undo(u).then(ok => ok && render())});
+    }
+    function writeSnap(x, s) {
       const d = A.T.days[x.di],
         r = d.rows[x.ri];
       if (s.dep) r.t = s.dep;
@@ -607,11 +617,6 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
           : [`${tr('Άφιξη')} ${s.arr}.`, h].filter(Boolean).join(' ');
       }
       d.rows.sort((a, b) => (A.mins(a.t) ?? 9999) - (A.mins(b.t) ?? 9999));
-      A.saveTrip();
-      A.renderAll();
-      sel = null;
-      render();
-      A.toast(tr('Οι ώρες μπήκαν στο πρόγραμμα'));
     }
     // a small drawing of the line: path, stops, and you
     function miniMap(x, P) {
@@ -744,6 +749,19 @@ const j = await TCTimes.ask(TCTimes.planUrl(A1, B1, x.w - 10 * 6e4, 5));
         document.addEventListener('visibilitychange', () => {
           if (!document.hidden) setTimeout(autoPrep, 3000);
           remTick();
+        });
+      },
+      // a deleted trip takes its «get off» and sight reminders with it
+      removed(id) {
+        const K = A.as(id, () => trains().map(KEY)) || [];
+        ['offalarm', 'winalarm'].forEach(n => {
+          const M = A.S.get('tc.' + n, {}),
+            ids = K.filter(k => M[k]).flatMap(k => (n === 'offalarm' ? [7000 + (Math.abs(hash(k)) % 900)] : Array.from({length: 12}, (_, i) => 7500 + (Math.abs(hash(k + i)) % 400))));
+          if (!ids.length) return;
+          K.forEach(k => delete M[k]);
+          A.S.set('tc.' + n, M);
+          window.TCClock.plug('LocalNotifications')?.cancel?.({notifications: ids.map(i => ({id: i}))}).catch(() => {});
+          forget(ids);
         });
       },
       views: {

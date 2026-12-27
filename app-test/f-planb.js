@@ -1,12 +1,10 @@
 /* Trip Companion — Plan B: «I missed my train / my train is late».
    Shows what is at stake (the day's later connections and plans), what the pass and the seat reservation mean now,
-   the next trains (Transitous, a free community journey planner on open timetable data for most of Europe, when
-   online; Google Maps transit link otherwise), and proposes the changed day, applied only with «Εφάρμοσε» and undoable (tc.undo.<id>). */
+   the next trains (f-server.js: a journey planner on the open timetables of the railways, when
+   online; Google Maps transit link otherwise), and proposes the changed day, applied only with «Εφάρμοσε» and undoable (A.undoable / A.undo). */
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
-    const API0 = 'https://api.transitous.org/api/v1';
-    const API_ = () => window.TCCfg?.first('transitous') || API0;
     const FIXED = ['train', 'bus', 'flight', 'ferry'];
     let A,
       st = {key: null, mode: 'missed', delay: 30, alts: null, err: '', busy: false, pick: null, manual: ''};
@@ -136,13 +134,10 @@
       }
       return out;
     }
-    // ---------- next trains from Transitous (free, open data, no key)
+    // ---------- the next trains (open timetables, no key)
     const ll = p => (p && typeof p === 'object' && p.lat != null && p.lon != null ? {lat: +p.lat, lon: +p.lon} : null);
     async function geo(name) {
-      const r = await TCNet.fetch(`${API_()}/geocode?text=${encodeURIComponent(name)}`);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const L = await r.json(),
-        s = (L || []).find(x => x.type === 'STOP') || (L || [])[0];
+      const s = (await TCServer.find(name, {station: true}))[0];
       return s ? {lat: s.lat, lon: s.lon} : null;
     }
     function inTz(iso, tz) {
@@ -163,6 +158,8 @@
       const e = ends(x);
       st.busy = true;
       st.err = '';
+      st.fail = null;
+      st.ends = null;
       st.alts = null;
       render();
       try {
@@ -170,7 +167,7 @@
         if (!a || !b) throw new Error(tr('Δεν βρέθηκε ο σταθμός στα δεδομένα δρομολογίων.'));
         const add = st.mode === 'late' ? st.delay : 0,
           tz = window.TCTime?.zone(x.di, x.ri) || null,
-          ask = ms => TCTimes.ask(TCTimes.planUrl(a, b, ms, 6));
+          ask = ms => TCServer.plan(a, b, ms, {n: 6, mode: x.mode || x.r.mode || 'train', keep: true});
         let when = new Date(Math.max(TCClock.now(), x.w + add * 6e4) - 5 * 6e4),
           est = '',
           j;
@@ -190,6 +187,8 @@
             return d.toISOString().slice(0, 10);
           };
         st.est = est;
+        st.kept = j.kept || 0;
+        st.ends = [a, b];
         st.alts = (j.itineraries || [])
           .map(I => {
             const legs = I.legs.filter(l => l.mode !== 'WALK'),
@@ -209,9 +208,12 @@
               est,
               changes: legs.length - 1,
               ms: +new Date(f.startTime),
+              at: +new Date(f.startTime),
+              to: +new Date(l.endTime),
+              kept: j.kept || 0,
               // the number of another day's train is not the number of this one
               lines: est ? '' : legs
-                .map(g => g.routeShortName || g.displayName || g.mode)
+                .map(g => (TCServer.own() ? TCTimes.title(g) : g.routeShortName || g.displayName) || g.mode)
                 .filter(Boolean)
                 .join(' → '),
               late: !est && late > 0 ? late : 0,
@@ -229,6 +231,7 @@
           .sort((p, q) => p.ms - q.ms);
         if (!st.alts.length) st.err = tr('Δεν βρέθηκαν δρομολόγια για τις επόμενες ώρες.');
       } catch (err) {
+        st.fail = err;
         st.err = TCNet.why(err) + ' ' + tr('Δοκίμασε τον σύνδεσμο του Google Maps.');
         throw err;
       } finally {
@@ -284,7 +287,7 @@
       });
       return {shift, rows, I};
     }
-    // what the pass says about a journey found by Transitous
+    // what the pass says about a journey that was found
     function passTag(a) {
       if (!A.T.pass || !window.TCPass) return '';
       const B = (a.lines || '')
@@ -313,8 +316,8 @@
         photo: photo || '',
         ts: TCClock.now()
       });
-      A.S.set('tc.delays.' + A.curId, L);
-      A.toast(tr('Καταγράφηκε'));
+      if (!A.S.set('tc.delays.' + A.curId, L)) return;
+      A.done(tr('Καταγράφηκε'));
       render();
     }
     function delayLog() {
@@ -324,26 +327,17 @@
       <div class="btns"><button class="btn small" type="button" data-act="pblogcopy">${tr('Αντιγραφή για τη φόρμα')}</button><a class="btn small" href="https://www.interrail.eu/en/support" target="_blank" rel="noopener" data-net>${tr('Φόρμα αποζημίωσης')}</a></div></div>`;
     }
     function applyPlan(x, P) {
-      A.S.set('tc.undo.' + A.curId, JSON.stringify(A.T));
-      const d = A.T.days.find(y => y.date === x.d.date);
-      d.rows = P.rows;
-      A.saveTrip();
+      const u = A.undoable(() => (A.T.days.find(y => y.date === x.d.date).rows = P.rows));
+      if (!u) return;
       A.renderAll();
-      A.toast(tr('Το πρόγραμμα άλλαξε'));
-      st.applied = true;
+      A.done(tr('Το πρόγραμμα άλλαξε'));
+      st.applied = u;
       render();
     }
-    function undo() {
-      const b = A.S.get('tc.undo.' + A.curId, null);
-      if (!b) return;
-      Object.keys(A.T).forEach(k => delete A.T[k]);
-      Object.assign(A.T, A.norm(JSON.parse(b)));
-      A.S.del('tc.undo.' + A.curId);
-      A.saveTrip();
-      A.renderAll();
-      st.applied = false;
+    async function undo() {
+      if (!(await A.undo(st.applied))) return;
+      st.applied = null;
       render();
-      A.toast(tr('Αναιρέθηκε'));
     }
     function gmaps(x) {
       const e = ends(x),
@@ -397,7 +391,8 @@
         ? `<div class="sec"><h3>${tr('Επόμενα δρομολόγια')}</h3>
       <div class="btns"><button class="btn pri" type="button" data-act="pbfind" data-net ${st.busy ? 'disabled' : ''}>${st.busy ? tr('Ψάχνω…') : tr('Βρες τα επόμενα τρένα')}</button><a class="btn" href="${gmaps(x)}" target="_blank" rel="noopener" data-net>Google Maps</a></div>
       ${st.err ? `<p class="muted">${A.esc(st.err)}</p>` : ''}
-      ${st.alts?.length ? `${st.est ? `<p class="note" id="pbest">${A.esc(estNote(x, st.est))}</p>` : ''}<ul class="pba">${st.alts.map((a, i) => `<li><button type="button" data-pbpick="${i}" aria-pressed="${st.pick === i}"><span class="t">${a.est ? '~' : ''}${a.dep}</span><span><b>${A.esc(a.lines || tr('Τρένο'))}</b>${a.est ? '' : passTag(a)}<small>${tr('άφιξη')} ${a.est ? '~' : ''}${a.arr}${a.arrDate !== a.depDate ? ' (+1)' : ''} · ${a.changes ? a.changes + ' ' + (a.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')) : tr('απευθείας')}${a.platform ? ' · ' + tr('αποβάθρα') + ' ' + A.esc(a.platform) : ''}${a.late ? ` · <em>+${a.late}′</em>` : ''}</small></span></button></li>`).join('')}</ul><p class="muted">${tr('Δρομολόγια: Transitous (δωρεάν, ανοιχτά δεδομένα). Επιβεβαίωσε στον πίνακα του σταθμού.')}</p>` : ''}
+      ${!st.busy && (st.alts || st.fail) ? TCServer.note(st.ends?.[0] || x.r.from, st.ends?.[1] || x.r.to, st.alts || [], {err: st.fail}) : ''}
+      ${st.alts?.length ? `${st.est ? `<p class="note" id="pbest">${A.esc(estNote(x, st.est))}</p>` : ''}<ul class="pba">${st.alts.map((a, i) => `<li><button type="button" data-pbpick="${i}" aria-pressed="${st.pick === i}"><span class="t">${a.est ? '~' : ''}${a.dep}</span><span><b>${A.esc(a.lines || tr('Τρένο'))}</b>${a.est ? '' : passTag(a)}<small>${tr('άφιξη')} ${a.est ? '~' : ''}${a.arr}${a.arrDate !== a.depDate ? ' (+1)' : ''} · ${a.changes ? a.changes + ' ' + (a.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')) : tr('απευθείας')}${a.platform ? ' · ' + tr('αποβάθρα') + ' ' + A.esc(a.platform) : ''}${a.late ? ` · <em>+${a.late}′</em>` : ''}</small></span></button></li>`).join('')}</ul><p class="muted">${tr('Ώρες από ανοιχτά δεδομένα των σιδηροδρόμων. Επιβεβαίωσε στον πίνακα του σταθμού.')}</p>` : ''}
       <label class="fl"><span>${tr('Ή γράψε την ώρα του τρένου που θα πάρεις')}</span><input type="text" id="pbman" inputmode="numeric" placeholder="17:45" value="${A.esc(st.manual)}" maxlength="5"></label>
     </div>`
         : ''
@@ -412,7 +407,7 @@
                 return `<li class="${ch ? 'ch' : ''}"><span class="t">${A.esc(A.short(r.t))}</span><span>${A.esc(plain(r.what).slice(0, 80))}</span><b>${ch && o.t !== r.t ? tr('ήταν') + ' ' + A.esc(A.short(o.t)) : ch ? tr('σημείωση') : ''}</b></li>`;
               })
               .join('')}</ul>
-        <div class="btns">${st.applied ? `<b class="ok">${tr('Εφαρμόστηκε')}</b> <button class="btn" type="button" data-act="pbundo">${tr('Αναίρεση')}</button>` : `<button class="btn pri" type="button" data-act="pbapply">${tr('Εφάρμοσε')}</button>`}</div>`
+        <div class="btns">${st.applied?.id === A.curId ? `<b class="okt">${A.mark()}${tr('Εφαρμόστηκε')}</b>${A.undoHere(st.applied) ? ` <button class="btn" type="button" data-act="pbundo">${tr('Αναίρεση')}</button>` : ''}` : `<button class="btn pri" type="button" data-act="pbapply">${tr('Εφάρμοσε')}</button>`}</div>`
           : `<p class="muted">${tr('Διάλεξε ένα δρομολόγιο ή γράψε την ώρα, για να δεις το νέο πρόγραμμα.')}</p>`
       }
       <div class="btns"><button class="btn" type="button" data-act="pbask" data-net>${tr('Ρώτα τον βοηθό AI')}</button></div>
@@ -459,20 +454,20 @@
       click(t, ds) {
         if (ds.pbmode) {
           st.mode = ds.pbmode;
-          st.applied = false;
+          st.applied = null;
           render();
           return true;
         }
         if (ds.pbdelay) {
           st.delay = +ds.pbdelay;
-          st.applied = false;
+          st.applied = null;
           render();
           return true;
         }
         if (ds.pbpick != null) {
           st.pick = +ds.pbpick;
           st.manual = '';
-          st.applied = false;
+          st.applied = null;
           render();
           return true;
         }
@@ -498,8 +493,9 @@
         if (ds.act === 'pblogcam') {
           TCFiles.pick({accept: 'image/*', camera: true}).then(async f => {
             if (!f[0]) return;
-            const fid = await TCFiles.put(await TCFiles.shrink(f[0], 1600, 0.8), 'delay.jpg');
-            logDelay(fid);
+            const b = await TCFiles.shrink(f[0], 1600, 0.8).catch(e => TCFiles.sorry([[f[0], e]]));
+            const fid = b && (await TCFiles.put(b, 'delay.jpg').catch(() => null));
+            if (fid) logDelay(fid);
           });
           return true;
         }

@@ -170,13 +170,14 @@ window.TCMap = (() => {
   }
   // a routed line is accepted only if it is not a silly detour (wrong snap)
   const sane = (p, pts, k) => p && p.length > 1 && pathKm(p) < Math.max(1.5, pathKm(pts) * k);
-  // the line that the timetable itself has for this train, bus or ferry (Transitous): used when the router has none.
+  // the line that the timetable itself has for this train, bus or ferry itself: used when the router has none.
   // On a day without a timetable yet, the same weekday soon: the rails are the same
   async function ridden(r, date) {
-    const P = window.TCTimes;
-    if (!P?.ask || !date) return null;
+    const P = window.TCTimes,
+      Z = window.TCServer;
+    if (!P || !Z || !date) return null;
     const day = P.late(date) ? P.nearDay(date) : date,
-      get = d => P.ask(P.planUrl(r.from, r.to, P.moment(d, 540, window.TCTime?.tzAt?.(+r.from.lat, +r.from.lon) || undefined), 4));
+      get = d => Z.plan(r.from, r.to, P.moment(d, 540, window.TCTime?.tzAt?.(+r.from.lat, +r.from.lon) || undefined), {n: 4, mode: r.mode});
     let j;
     try {
       j = await get(day);
@@ -586,14 +587,14 @@ window.TCMap = (() => {
           } else fail++;
         } catch (e) {
           fail++;
-          if (!navigator.onLine) my.stop = true;
+          if (!navigator.onLine) my.stop = my.cut = true;
         }
         done++;
         if (done % 8 === 0 || done === jobs.length) onProgress?.(done, jobs.length, bytes);
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    return {done, total: jobs.length, bytes, fail, aborted: my.stop};
+    return {done, total: jobs.length, bytes, fail, aborted: my.stop, cut: !!my.cut};
   }
   // ---------- what a kept tile of the map says about a place: the same OpenStreetMap, without asking any other server
   // a small reader of vector tiles (protobuf): the points of one layer, x and y from 0 to 1 inside the tile

@@ -49,7 +49,7 @@
           {text: prompt},
           {
             inline_data: {
-              mime_type: file.type || 'image/jpeg',
+              mime_type: 'image/jpeg',
               data: await TCFiles.b64(await TCFiles.shrink(file, 1600, 0.85))
             }
           }

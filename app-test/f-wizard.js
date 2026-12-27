@@ -27,6 +27,8 @@
       see: {}, // and for each city
       ideas: null, // what they mean (f-wish.js): {of, by, cities: {name: {ideas, keep}}}
       pass: {on: false, name: '', days: ''},
+      by: '', // the means that their words name
+      avoid: [], // and those that they refuse
       budget: '',
       cur: 'EUR',
       people: '',
@@ -114,7 +116,20 @@
     }
     // a pass is for trains: without one in the trip it is not even asked
     const rails = () => legs().some(l => legOf(l).mode === 'train');
-    const legOf = l => (D.legs[l.k] = D.legs[l.k] || {mode: 'train', t: ''});
+    // (D.by: the means that the traveller's words named, also for a town that is written later; a flight only from and to home)
+    // Too far for a train (Athens → Tokyo): by plane. When everything that fits is refused, nothing is chosen for them ('')
+    const FAR = 2500;
+    function usual(l) {
+      if (D.by && (D.by !== 'flight' || l.a === D.home || l.b === D.home)) return D.by;
+      const far = l.a.lat != null && l.b.lat != null && TCTimes.km(l.a, l.b) > FAR;
+      return (far ? ['flight'] : ['train', 'bus']).find(m => !(D.avoid || []).includes(m)) || '';
+    }
+    // (auto: nobody has chosen it, so it follows what is found out about the towns)
+    function legOf(l) {
+      const g = (D.legs[l.k] = D.legs[l.k] || {mode: '', t: '', auto: 1});
+      if (g.auto) g.mode = usual(l);
+      return g;
+    }
     // a time chosen for another day is not a time any more
     const time = l => {
       const g = legOf(l);
@@ -122,37 +137,7 @@
     };
 
     // ---------- places
-    async function search(text, cc = '') {
-      const base = window.TCCfg?.first('transitous') || 'https://api.transitous.org/api/v1';
-      const r = await TCNet.fetch(`${base}/geocode?text=${encodeURIComponent(text)}&language=${I18N.ui || 'en'}`);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const seen = new Set();
-      return (
-        ((await r.json()) || [])
-          // towns and railway stations, not shops with the same name
-          .filter(x =>
-            x.type === 'PLACE'
-              ? /^(place|city|town|village|locality)/.test(x.category || 'place')
-              : x.type === 'STOP' && /RAIL|LONG|HIGHSPEED/.test((x.modes || ['RAIL']).join())
-          )
-          // (towns of Slovakia come without a country: they count when none is in the right one)
-          .filter((x, i, L) => !cc || x.country === cc || (!x.country && !L.some(y => y.country === cc)))
-          .sort((a, b) => (a.type === 'STOP') - (b.type === 'STOP'))
-          .map(x => {
-            const area = (x.areas || []).find(a => a.adminLevel === 4)?.name || '';
-            let land = '';
-            try {
-              land = x.country ? new Intl.DisplayNames([I18N.ui || 'en'], {type: 'region'}).of(x.country) : '';
-            } catch (e) {}
-            return {name: x.name, area, land, lat: x.lat, lon: x.lon};
-          })
-          .filter(x => {
-            const k = x.name + '|' + x.land + '|' + Math.round(x.lat * 5) + Math.round(x.lon * 5);
-            return !seen.has(k) && seen.add(k);
-          })
-          .slice(0, 4)
-      );
-    }
+    const search = (text, cc = '') => TCServer.find(text, {cc});
     const place = i => (i < 0 ? D.home : D.cities[i]);
     function suggest(i, text) {
       clearTimeout(typing);
@@ -170,19 +155,25 @@
           (x, k) =>
             `<button type="button" data-wzpick="${i}|${k}"><b>${A.esc(x.name)}</b><small>${A.esc([x.area !== x.name ? x.area : '', x.land].filter(Boolean).join(', '))}</small></button>`
         ).join('');
-      }, 350);
+      }, 500);
     }
     // a name typed without choosing a suggestion: its first answer
     async function resolve() {
       for (const p of [D.home, ...D.cities]) {
         if (!p?.name.trim() || p.lat != null) continue;
-        let x = (await search(p.name, p.cc).catch(() => []))[0];
+        if (p.asis) {
+          delete p.asis;
+          continue;
+        }
+        let silent = false;
+        let x = (await search(p.name, p.cc).catch(() => ((silent = true), [])))[0];
+        if (p.guess && silent) p.found = p.name; // no answer is not «no such town»
         // the country is known and none of the first answers is there: asked with the country
         if (!x && p.cc)
           x = (
             await search(`${p.name}, ${new Intl.DisplayNames(['en'], {type: 'region'}).of(p.cc)}`, p.cc).catch(() => [])
           )[0];
-        if (x) Object.assign(p, {lat: x.lat, lon: x.lon, land: x.land}, p.named ? {name: x.name} : {});
+        if (x) Object.assign(p, {lat: x.lat, lon: x.lon, land: x.land}, p.guess ? {found: x.name} : {}, p.named ? {name: x.name} : {});
         delete p.named;
         delete p.cc;
       }
@@ -208,7 +199,7 @@
         const old = opts[k].L || [];
         opts[k] = {L: old.concat(L.filter(o => !old.some(p => p.dep === o.dep && p.arr === o.arr)))};
       } catch (e) {
-        opts[k] = {L: opts[k].L, err: window.TCNet?.why?.(e) || String(e.message || e)};
+        opts[k] = {L: opts[k].L, err: window.TCNet?.why?.(e) || String(e.message || e), fail: e};
       }
       drawLeg(l);
     }
@@ -217,8 +208,8 @@
       const e = L.find(x => x.est),
         src = [...new Set(L.flatMap(x => (x.src || '').split(', ')).filter(Boolean))].slice(0, 3).join(', ');
       return e
-        ? `<p class="muted"><span class="est">${tr('εκτίμηση')}</span> ${tr('Δεν έχουν δημοσιευτεί ακόμα τα δρομολόγια για αυτή την ημερομηνία.')} ${tr('Αυτές είναι οι ώρες στις')} ${TCTimes.day(e.est)} (${A.esc(src)}, ${tr('μέσω')} Transitous). ${tr('Θα τις ξαναελέγξω όταν βγουν.')}</p>`
-        : `<p class="muted">${A.esc(src || 'Transitous')}${src ? ` (${tr('μέσω')} Transitous)` : ''}, ${tr('έλεγχος')} ${TCTimes.day(A.today())}${L.some(x => x.off) ? ` <span class="est">${tr('εκτίμηση')}</span>` : ''}</p>`;
+        ? `<p class="muted"><span class="est">${tr('εκτίμηση')}</span> ${tr('Δεν έχουν δημοσιευτεί ακόμα τα δρομολόγια για αυτή την ημερομηνία.')} ${tr('Αυτές είναι οι ώρες στις')} ${TCTimes.day(e.est)} ${src ? ` (${A.esc(src)})` : ''}. ${tr('Θα τις ξαναελέγξω όταν βγουν.')}</p>`
+        : `<p class="muted">${A.esc(src || TCServer.host() || tr('Δρομολόγιο'))}${src ? A.esc(TCServer.via()) : ''}, ${tr('έλεγχος')} ${TCTimes.day(A.today())}${L.some(x => x.off) ? ` <span class="est">${tr('εκτίμηση')}</span>` : ''}</p>`;
     }
     function legHtml(l) {
       const g = legOf(l),
@@ -226,7 +217,7 @@
         o = opts[l.k + '|' + l.date + '|' + g.mode],
         pub = /train|bus|ferry/.test(g.mode);
       const row = (x, i) =>
-        `<button type="button" class="wzopt" data-wzopt="${A.esc(l.k)}|${i}" aria-pressed="${t.replace('~', '') === x.dep && g.arr === x.arr}"><b>${x.est ? '~' : ''}${x.dep}</b><span>→ ${x.arr}</span><small>${A.esc(x.line)}${x.changes ? ` · ${x.changes} ${x.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')}` : ''}</small></button>`;
+        `<button type="button" class="wzopt" data-wzopt="${A.esc(l.k)}|${i}" aria-pressed="${t.replace('~', '') === x.dep && g.arr === x.arr}"><b>${x.est ? '~' : ''}${x.dep}</b><span>→ ${x.arr}${x.next ? ` (+${x.next})` : ''}</span><small>${A.esc(x.line)}${x.changes ? ` · ${x.changes} ${x.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')}` : ''}</small></button>`;
       return `<div class="wzl"><b>${A.od(l.a.name, l.b.name)}</b><small>${A.wd(l.date)} ${A.dm(l.date)}</small></div>
       <div class="opts">${MODES()
         .map(
@@ -234,10 +225,13 @@
             `<button type="button" data-wzmode="${A.esc(l.k)}|${m}" aria-pressed="${g.mode === m}">${n}</button>`
         )
         .join('')}</div>
+      ${g.mode ? '' : `<p class="muted">${tr('Διάλεξε με τι θα πας.')}</p>`}
       ${o?.busy ? `<p class="muted wzload">${tr('Ψάχνω δρομολόγια…')}</p>` : ''}
       ${o?.L?.length ? whence(o.L) : ''}
       ${o?.L?.length ? `<div class="wzopts">${o.L.map(row).join('')}</div>${o.L.length < 24 ? `<button type="button" class="lnk" data-wzmore="${A.esc(l.k)}" data-net>${tr('Αργότερα')} ›</button>` : ''}` : ''}
       ${pub && o && !o.busy && !o.L?.length ? `<p class="muted">${o.err ? A.esc(o.err) + ` <button type="button" class="lnk" data-wzagain="${A.esc(l.k)}">${tr('Δοκίμασε ξανά')}</button>` : tr('Δεν βρέθηκε δρομολόγιο για αυτή τη διαδρομή. Γράψε την ώρα αν την ξέρεις.')}</p>` : ''}
+      ${pub && o && !o.busy ? TCServer.note(l.a, l.b, o.L || [], {mode: g.mode, err: o.fail}) : ''}
+      ${g.mode === 'flight' ? `<p class="muted">${tr('Ίσως χρειαστεί ανταπόκριση: έλεγξέ το πριν κλείσεις εισιτήριο.')}</p>` : ''}
       ${pub && l.a.lat == null ? `<p class="muted">${tr('Γράψε την ώρα αν την ξέρεις· αλλιώς άφησέ το κενό.')}</p>` : ''}
       <label class="fl"><span>${tr('Ώρα αναχώρησης')}</span><input type="time" data-wz="leg|${A.esc(l.k)}" value="${A.esc(t.replace('~', ''))}"></label>`;
     }
@@ -282,7 +276,7 @@
       () =>
         `${rails() ? `<label class="fl ck"><input type="checkbox" data-wz="pass" ${D.pass.on ? 'checked' : ''}><span>${tr('Έχω πάσο (Interrail, Eurail ή άλλο)')}</span></label>` : ''}
         ${rails() && D.pass.on ? inp('passname', tr('Όνομα πάσου'), D.pass.name, 'Interrail Global Pass') + inp('passdays', tr('Πόσες μέρες ταξιδιού έχει'), D.pass.days, '7', 'number', 'inputmode="numeric" min="1"') : ''}
-        ${inp('budget', `${tr('Πόσα θέλεις να ξοδέψεις συνολικά')} (${D.cur})`, D.budget, '600', 'number', 'inputmode="decimal" min="0"')}
+        ${inp('budget', `${tr('Πόσα θέλεις να ξοδέψεις συνολικά')} (${D.cur})`, D.budget, '600', 'text', 'inputmode="decimal"')}
         ${inp('people', tr('Ποιοι ταξιδεύετε (με κόμμα)'), D.people, tr('π.χ. Άννα, Νίκος'))}`,
       () =>
         `<label class="fl"><span>${tr('Τι έχεις στο μυαλό σου;')}</span><textarea rows="3" data-wz="wish" placeholder="${tr('π.χ. ηλιοβασίλεμα, καλό φαγητό, όχι πολλά μουσεία')}">${A.esc(D.wish)}</textarea></label>${ideasHtml()}<h3>${tr('Κάτι συγκεκριμένο σε μια πόλη; (προαιρετικό)')}</h3>` +
@@ -415,18 +409,16 @@
       }
       A.fitAll?.();
     }
+    let help1 = null;
     function pop(h, t) {
-      A.$('.wzpop')?.remove();
-      const el = document.createElement('div');
-      el.className = 'wzpop';
-      el.innerHTML = `<div role="dialog" aria-label="${A.esc(h)}"><small>${tr('Βήμα')} ${D.i + 1}</small><b>${h}</b><p>${t}</p><button type="button" class="btn pri" data-x>${tr('Κατάλαβα')}</button></div>`;
-      el.addEventListener('click', e => {
-        if (e.target !== el && !e.target.closest('[data-x]')) return;
-        e.stopPropagation();
-        el.classList.add('off');
-        setTimeout(() => el.remove(), A.reduced() ? 0 : 200);
+      help1?.close('');
+      help1 = window.TCWin.open({
+        kind: 'info',
+        title: h,
+        strip: `${tr('Βήμα')} ${D.i + 1}`,
+        cls: 'choose wzpop',
+        html: `<div class="wtxt pad"><h2>${h}</h2><p>${t}</p></div><div class="wact"><button type="button" class="btn pri wide" data-c="" data-x>${tr('Κατάλαβα')}</button></div>`
       });
-      document.body.appendChild(el);
     }
     function go(i) {
       dir = i >= D.i ? 1 : -1;
@@ -540,7 +532,7 @@
             left--;
           }
         });
-        const total = +String(D.budget).replace(',', '.') || 0,
+        const total = Math.max(0, TCNum(D.budget) || 0),
           part = {food: 0.35, move: 0.15, stay: 0.3, see: 0.12, misc: 0.08};
         return A.norm({
           ...B,
@@ -565,7 +557,7 @@
     const kindOf = d =>
       d.kind ||
       TCFill.stayKind(
-        +String(d.budget).replace(',', '.') || 0,
+        TCNum(d.budget) || 0,
         d.cities.reduce((n, c) => n + (c.name.trim() ? c.n : 0), 0),
         d.people.split(',').filter(s => s.trim()).length || 1,
         d.cur
@@ -666,13 +658,15 @@
     }
     function keep(T, prefs) {
       const id = A.createTrip(T);
+      if (!id) return false; // (it did not fit: the days are still on the screen)
       if (window.TCLikes?.on(prefs)) A.S.set('tc.prefs.' + id, prefs);
       A.S.del('tc.wiz');
       D = null;
       opts = {};
       A.renderAll();
       location.hash = '#today';
-      A.toast(tr('Το ταξίδι είναι έτοιμο'));
+      A.done(tr('Το ταξίδι είναι έτοιμο'));
+      return true;
     }
     // what the traveller decided is not the AI's to change: chosen trains, title, people, pass, budget
     function decided(T, T0) {
@@ -720,11 +714,25 @@
               ))
             )
               return false;
-            const {mode, ...x} = d;
-            D = {...EMPTY(), ...x, i: d.start ? 1 : 0};
+            const {mode, said, ...x} = d;
+            D = {...EMPTY(), ...x, by: mode || '', i: d.start ? 1 : 0};
             opts = {};
             await resolve().catch(() => {});
-            if (mode && mode !== 'train') legs().forEach(l => (D.legs[l.k] = {mode, t: ''}));
+            // a town that only the words named and the map does not know is no town
+            if (D.home.guess && navigator.onLine !== false && !TCWish.like(D.home.found || '', D.home.name)) D.home = {name: ''};
+            else if (D.home.guess) D.home = {name: D.home.found || D.home.name, lat: D.home.lat, lon: D.home.lon, land: D.home.land};
+            if (said) TCWish.fit(D, said);
+            // the AI writes the towns in English: the names of the traveller's own words come back
+            if (said && /\p{Script=Greek}/u.test(said) && [D.home, ...D.cities].some(p => p.lat != null && /^[\p{Script=Latin}\s'’-]+$/u.test(p.name))) {
+              const P = (await TCWish.plain(said).catch(() => null))?.draft;
+              for (const p of [D.home, ...D.cities]) {
+                const q = P && p.lat != null && [P.home, ...P.cities].find(x => x.lat != null && TCTimes.km(x, p) < 25);
+                if (q) p.name = q.name;
+              }
+            }
+            // by plane there and back; a flight between two cities of the trip only when they are far apart
+            const near = l => mode === 'flight' && D.home.name.trim() && l.a !== D.home && l.b !== D.home && l.a.lat != null && l.b.lat != null && TCTimes.km(l.a, l.b) < 700;
+            if (mode && mode !== 'train') legs().forEach(l => near(l) || (D.legs[l.k] = {mode, t: ''}));
             save();
             location.hash = '#wizard';
             return true;
@@ -774,7 +782,7 @@
         )
       },
       route(v) {
-        if (v !== 'wizard') A.$('.wzpop')?.remove();
+        if (v !== 'wizard') help1?.close('');
       },
       // the phone's Back: one slide back, then out (the draft stays)
       back(v) {

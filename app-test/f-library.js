@@ -131,8 +131,10 @@
       ]);
       try {
         const T = shift(await TCNet.run(it.title, () => tripFile(it), {retry: () => add(id, start)}), start);
-        A.createTrip(A.norm(T));
-        A.toast(tr('Το ταξίδι μπήκε στα ταξίδια σου'));
+        const got = A.createTrip(A.norm(T));
+        if (!got) return;
+        window.TCTurn.came(got, !!start && start !== A.addDays(A.today(), TCTurn.DEFAULT));
+        A.done(tr('Το ταξίδι μπήκε στα ταξίδια σου'));
         open = null;
         location.hash = '#today';
       } catch (e) {
@@ -144,6 +146,10 @@
       }
     }
     // the open trip, ready to give away
+    function named() {
+      const s = JSON.stringify({...A.T, people: []});
+      return (A.T.people || []).filter(p => p.trim().length > 2 && new RegExp(`(?<!\\p{L})${p.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu').test(s));
+    }
     function gift() {
       const T = JSON.parse(JSON.stringify(A.T));
       T.people = [];
@@ -159,6 +165,16 @@
         T.sos.home = '';
         T.sos.calls = [];
       }
+      // a phone may also stand in the words of the plan
+      const tel = x =>
+        typeof x === 'string'
+          ? x.replace(/(?<![\d-])\+?\d(?:[ ().-]?\d){8,}(?!\d)/g, m => (/^\d{4}-\d\d-\d\d/.test(m) ? m : '•••'))
+          : Array.isArray(x)
+            ? x.map(tel)
+            : x && typeof x === 'object'
+              ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, ['geom', 'date', 'id'].includes(k) ? v : tel(v)]))
+              : x;
+      ['days', 'stays', 'tickets', 'lists'].forEach(k => (T[k] = tel(T[k])));
       return window.TCCodes.hide(T);
     }
     function render() {
@@ -189,6 +205,7 @@
       ${
         A.T
           ? `<div class="sec"><h3>${tr('Δώρισε το ταξίδι σου')}</h3><p class="muted">${tr('Το ταξίδι που έχεις ανοιχτό, χωρίς κωδικούς κρατήσεων, αριθμό πάσου, τηλέφωνα και ονόματα· τα έξοδα και το ημερολόγιο δεν μπαίνουν ποτέ. Μοιράσου το αρχείο και επισύναψέ το στο issue που ανοίγει (θέλει λογαριασμό GitHub, δωρεάν).')}</p>
+        ${named().length ? `<p class="err">${tr('Μέσα στο πρόγραμμα υπάρχει ακόμα')}: ${A.esc(named().join(', '))}. ${tr('Αν δεν θέλεις να φαίνεται, σβήσ’ το πρώτα.')}</p>` : ''}
         <div class="btns"><button class="btn" type="button" data-act="libgive">${tr('Φτιάξε το αρχείο')}</button>${gave ? `<a class="btn pri" href="https://github.com/${REPO}/issues/new?title=${encodeURIComponent(tr('Νέο ταξίδι') + ': ' + plain(A.T.title))}&body=${encodeURIComponent(`${plain(A.T.title)} · ${A.T.days.length} ${trn(A.T.days.length, tr('μέρα'), tr('μέρες'))}\n\n${tr('Επισύναψε εδώ το αρχείο .json')}`)}" target="_blank" rel="noopener" data-net>${tr('Άνοιξε το issue στο GitHub')}</a>` : ''}</div></div>`
           : ''
       }
@@ -228,7 +245,7 @@
         open = null;
         return render();
       }
-      start = start && start >= A.today() ? start : A.addDays(A.today(), 60);
+      start = start && start >= A.today() ? start : A.addDays(A.today(), window.TCTurn.DEFAULT);
       const T = full && !full.err ? full : null,
         sum = T ? T.budget.cats.reduce((n, c) => n + (c.plan || 0), 0) + (T.budget.reserve || 0) : 0,
         rows = T ? T.days.reduce((n, d) => n + d.rows.length, 0) : 0;
@@ -275,6 +292,7 @@
         loadOwn().then(() => {
           first();
           render();
+          window.TCTurn.old(lib()?.trips);
         });
       },
       // the phone's Back: from a trip to the list

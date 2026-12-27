@@ -359,6 +359,7 @@ body {
  <a class="hb done" id="hdone" href="#today" hidden>Τέλος</a>
 </header>
 <div id="netbar" role="status" hidden></div>
+<div id="mntbar" role="status" hidden></div>
 <div id="instbar" hidden></div>
 <main id="main">
 
@@ -378,8 +379,9 @@ body {
  <div class="big"><div class="fig" id="spent"></div><div class="of" id="spentof"></div></div>
  <ul class="log" id="dlog"></ul>
  <form class="add" id="addf">
-  <input class="amt" id="amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ποσό" aria-label="Ποσό" required>
+  <input class="amt" id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="Ποσό" aria-label="Ποσό">
   <select id="cat" aria-label="Κατηγορία"></select>
+  <p class="full fxline" id="fxline" hidden></p>
   <input class="full" id="memo" type="text" placeholder="Τι ήταν (π.χ. σούπερ μάρκετ)" aria-label="Σημείωση" maxlength="80">
   <div class="full chips" id="quick"></div>
   <details class="full fold" id="addmore"><summary><span><b>Περισσότερα</b><small>Νόμισμα, ποιος πλήρωσε, απόδειξη</small></span></summary><div class="addx" id="addx"></div></details>
@@ -466,6 +468,7 @@ body {
 </section>
 
 <section class="view" id="v-privacy"><div class="hero"><h2>Απόρρητο</h2><p>Τι φεύγει από το κινητό, πότε και για πού.</p></div><div id="privacybody"></div></section>
+<section class="view" id="v-sources"><div class="hero"><h2>Πηγές δρομολογίων</h2><p>Από πού έρχονται οι ώρες, με ποια άδεια και τι λείπει.</p></div><div id="sourcesbody"></div></section>
 <section class="view" id="v-report"><div class="hero"><h2>Κάτι δεν πάει καλά</h2></div><div id="reportbody"></div></section>
 <section class="view" id="v-reports"><div class="hero"><h2>Οι αναφορές μου</h2></div><div id="reportsbody"></div></section>
 <section class="view" id="v-days"><div class="hero"><h2>Οι μέρες σου</h2><p>Διόρθωσε ό,τι θες. Τίποτα δεν γράφεται πριν πατήσεις «Αποθήκευση».</p></div><div id="daysbody"></div></section>
@@ -708,10 +711,15 @@ body {
 <script>(function(){var l;try{l=JSON.parse(localStorage.getItem('tc.lang'))}catch(e){}if(!/^(el|en|es|de|it)$/.test(l))l=(navigator.language||'').slice(0,2).toLowerCase();if(/^(es|de|it)$/.test(l))document.write('<script src="i18n-'+l+'.js"><\/script>')})()</script>
 <script src="i18n.js"></script>
 <script src="f-net.js"></script>
+<script src="sources.js"></script>
+<script src="f-server.js"></script>
 <script src="f-ai.js"></script>
 <script src="f-times.js"></script>
 <script src="f-tripgen.js"></script>
 <script src="f-motion.js"></script>
+<script src="f-win.js"></script>
+<script src="f-update.js"></script>
+<script src="f-maint.js"></script>
 <script src="docs.js"></script>
 <script src="map.js"></script>
 <script src="photos.js"></script>
@@ -720,12 +728,14 @@ body {
 <script src="f-alerts.js"></script>
 <script src="f-weather.js"></script>
 <script src="f-docs.js"></script>
+<script src="f-people.js"></script>
 <script src="f-money.js"></script>
 <script src="f-journal.js"></script>
 <script src="f-ask.js"></script>
 <script src="f-tools.js"></script>
 <script src="f-next.js"></script>
 <script src="f-card.js"></script>
+<script src="f-codes.js"></script>
 <script src="f-export.js"></script>
 <script src="f-pass.js"></script>
 <script src="f-planb.js"></script>
@@ -737,6 +747,7 @@ body {
 <script src="f-group.js"></script>
 <script src="f-sync.js"></script>
 <script src="f-depart.js"></script>
+<script src="f-turn.js"></script>
 <script src="f-library.js"></script>
 <script src="f-onboard.js"></script>
 <script src="f-near.js"></script>
@@ -766,6 +777,7 @@ body {
 <script src="f-hours.js"></script>
 <script src="f-swipe.js"></script>
 <script src="f-pick.js"></script>
+<script src="f-merge.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

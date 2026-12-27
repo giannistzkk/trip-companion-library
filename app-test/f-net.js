@@ -54,12 +54,14 @@
       ? tr('Είσαι εκτός σύνδεσης.')
       : e?.name === 'AbortError' || e?.name === 'TimeoutError'
         ? tr('Η υπηρεσία άργησε πολύ να απαντήσει.')
-        : /failed to fetch|networkerror|load failed/i.test(e?.message || '')
+        : /failed to fetch|network ?error|load failed|terminated/i.test(e?.message || '')
           ? tr('Η υπηρεσία δεν απαντά.')
           : /^HTTP (429|5\d\d)$/.test(e?.message || '')
             ? tr('Η υπηρεσία έχει φόρτο ή πρόβλημα. Δοκίμασε ξανά σε λίγα λεπτά.')
             : /^HTTP \d+$/.test(e?.message || '')
               ? tr('Η υπηρεσία δεν μπόρεσε να απαντήσει σε αυτό.')
+              : /^(Syntax|Type|Reference|Range)Error$/.test(e?.name || '')
+                ? tr('Η απάντηση κόπηκε στη μέση ή δεν διαβάζεται. Δοκίμασε ξανά.')
               : e?.message || String(e);
   async function run(label, fn, {retry = null, quiet = false, thin = false, href = ''} = {}) {
     const t = {id: ++n, label, on: false, pc: null, note: '', retry, href, thin};
@@ -109,7 +111,16 @@
     const c = new AbortController(),
       to = setTimeout(() => c.abort(), ms);
     o.signal?.addEventListener?.('abort', () => c.abort());
-    return fetch(u, {...o, signal: c.signal}).finally(() => clearTimeout(to));
+    // the time counts for the whole answer: one that starts and never ends is no answer
+    return (async () => {
+      try {
+        const r = await fetch(u, {...o, signal: c.signal});
+        if (typeof Response === 'undefined' || !(r instanceof Response) || !r.body || r.status < 200) return r;
+        return new Response(await r.arrayBuffer(), {status: r.status, statusText: r.statusText, headers: r.headers});
+      } finally {
+        clearTimeout(to);
+      }
+    })();
   }
   document.addEventListener('click', e => {
     const b = el();

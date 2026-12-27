@@ -404,6 +404,7 @@
     throw explain(all);
   }
   // asks every model one tiny question, for the test on #aikeys
+  let testing = false;
   async function test(onRow) {
     await discover();
     const L = [
@@ -448,9 +449,9 @@
       x => /^https:\/\//.test(x?.url) && typeof x.model === 'string' && String(x.use || '').includes(use)
     );
   };
-  // nothing that says who is asking: addresses of people, phones, links, booking codes
+  // nothing that says who is asking: addresses of people, phones, links, booking codes, PINs and passwords (f-codes.js)
   const strip = s =>
-    String(s)
+    (window.TCCodes ? TCCodes.hide(String(s)) : String(s))
       .replace(/\S+@\S+\.\S+/g, '…')
       .replace(/https?:\/\/\S+/g, '…')
       .replace(/(?<![\d-])\+?\d(?:[ ()]?\d){8,}/g, '…')
@@ -645,7 +646,7 @@
           return;
         }
         await save(p, v);
-        A.toast(tr('Το κλειδί αποθηκεύτηκε'));
+        A.done(tr('Το κλειδί αποθηκεύτηκε'));
         rows = null;
         render();
       });
@@ -667,10 +668,12 @@
       }
       if (ds.act === 'aitest') {
         t.disabled = true;
+        if (testing) return true;
+        testing = true;
         test(r => {
           rows = r;
           render();
-        });
+        }).finally(() => (testing = false));
         return true;
       }
       return false;

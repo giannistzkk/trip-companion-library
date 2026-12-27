@@ -217,7 +217,7 @@
         }
       ]);
       function wrap(s, x, y, lh, maxW) {
-        const words = s.split(' ');
+        const words = TCFiles.words(g, s, maxW);
         let line = '';
         for (const w of words) {
           if (g.measureText(line + w).width > maxW && line) {
@@ -396,7 +396,7 @@
       const wrapT = (g, s, x, y, w, lh, max = 99) => {
         const L = [];
         let line = '';
-        for (const word of s.split(' ')) {
+        for (const word of TCFiles.words(g, s, w)) {
           if (line && g.measureText(line + ' ' + word).width > w) {
             L.push(line);
             line = word;
@@ -568,7 +568,7 @@
       g.font = F(600, 30);
       let yy = 1080;
       const txt = [...Y.countries].join(' · ');
-      const words = txt.split(' ');
+      const words = TCFiles.words(g, txt, 936);
       let line = '';
       for (const w of words) {
         if (g.measureText(line + w).width > 936 && line) {

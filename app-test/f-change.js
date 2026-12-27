@@ -1173,11 +1173,13 @@
       cp({
         ...T,
         _stays: undefined,
+        lists: (T.lists || []).map(l => ({...l, groups: l.groups.map(g => ({...g, items: g.items.map(({id, ...x}) => x)}))})),
         days: T.days.map(d => ({...d, rows: d.rows.map(r => ({...r, geom: '', approx: false, from: r.from?.name, to: r.to?.name}))})),
         stays: T.stays.map(s => ({...s, lat: 0, lon: 0}))
       });
+    // (always as the trip is read from the phone: a row that a tool just added, with fewer fields, is not «another change»)
     const sig = T => {
-      const s = JSON.stringify(bare(T));
+      const s = JSON.stringify(bare(A.norm(cp(T))));
       let h = 0;
       for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
       return s.length + '.' + h;
@@ -1240,12 +1242,12 @@
     const KEYED = ['chk', 'seats', 'seattold', 'hoursown', 'checkhide', 'tkpick', 'delay', 'jr', 'jrx', 'docs', 'exp'],
       CHECKED = ['times', 'timesno', 'timesnew', 'timeserr', 'wx']; // true only for the date they were asked for
     // D: {old date: new date}. Days that are gone: what was on them goes to the day before
-    function shift(id, D) {
+    function shift(id, D, stay = []) {
       const re = new RegExp(Object.keys(D).join('|') || '$^', 'g'),
         to = s => s.replace(re, d => D[d]);
       KEYED.forEach(k => {
         const v = A.S.get(`tc.${k}.${id}`, null);
-        if (!v) return;
+        if (!v || stay.includes(k)) return;
         if (k === 'exp' || k === 'docs') return v.some(x => D[x.date]) && A.S.set(`tc.${k}.${id}`, v.map(x => (D[x.date] ? {...x, date: D[x.date]} : x)));
         const out = {};
         Object.entries(v).forEach(([a, b]) => {
@@ -1281,12 +1283,39 @@
       Object.assign(A.T, A.norm(N));
     }
     function apply(cid) {
-      A.flush?.();
+      let r;
+      if (A.atomic(() => (r = write(cid)))) {
+        if (typeof r === 'string') return r;
+        remember(r);
+        A.renderAll();
+        setTimeout(() => A.lines?.(), 50);
+        return 'ok';
+      }
+      A.renderAll();
+      throw no(tr('Δεν χωράει άλλο στη μνήμη της εφαρμογής') + '. ' + tr('Δεν άλλαξε τίποτα.'));
+    }
+    // what «Αναίρεση» needs, kept when the change is in (the oldest ones make room)
+    function remember(u) {
+      const U = [...A.S.get('tc.chgundo.' + A.curId, []), u].slice(-3);
+      while (U.length) {
+        try {
+          localStorage.setItem('tc.chgundo.' + A.curId, JSON.stringify(U));
+          break;
+        } catch (e) {
+          U.shift();
+        }
+      }
+    }
+    function write(cid) {
       const id = A.curId,
         C = A.S.get('tc.chg.' + id, null);
       if (!C || C.id !== cid || C.base !== sig(A.norm(cp(A.T)))) return 'stale';
-      const T = cp(A.T),
-        D = datesOf(T, C.N, C.from),
+      return commit(C, datesOf(A.T, C.N, C.from));
+    }
+    // C: {id, N, stayMap}, D: {old date: new date}, stay: what is not to follow its day. → what «Αναίρεση» needs
+    function commit(C, D, stay) {
+      const id = A.curId,
+        T = cp(A.T),
         keys = [...KEYED, ...CHECKED, 'near', 'trip'].map(k => `tc.${k}.${id}`),
         was = Object.fromEntries(keys.map(k => [k, raw(k)]));
       // lines that were drawn while the proposal was waiting
@@ -1298,40 +1327,51 @@
           if (g && !g.approx) Object.assign(r, {geom: g.geom, approx: false, from: g.from, to: g.to});
         })
       );
-      try {
-        if (Object.keys(D).length) shift(id, D);
-        if (C.stayMap?.length) {
-          const X = A.S.get('tc.near.' + id, null);
-          if (X) A.S.set('tc.near.' + id, Object.fromEntries(Object.entries(X).filter(([i]) => C.stayMap[i] != null).map(([i, v]) => [C.stayMap[i], v])));
-        }
-        swap(C.N);
-        rekey(id, A.T, Object.keys(D).length > 0);
-        localStorage.setItem('tc.trip.' + id, JSON.stringify(A.T)); // full memory is told here, before anything is lost
-      } catch (e) {
-        keys.forEach(k => back(k, was[k]));
-        swap(T);
-        A.reload();
-        throw no(tr('Δεν χωράει άλλο στη μνήμη της εφαρμογής') + '. ' + tr('Δεν άλλαξε τίποτα.'));
+      if (Object.keys(D).length) shift(id, D, stay);
+      if (C.stayMap?.length) {
+        const X = A.S.get('tc.near.' + id, null);
+        if (X) A.S.set('tc.near.' + id, Object.fromEntries(Object.entries(X).filter(([i]) => C.stayMap[i] != null).map(([i, v]) => [C.stayMap[i], v])));
       }
+      swap(C.N);
+      rekey(id, A.T, D);
+      A.S.set('tc.trip.' + id, A.T);
       const side = {};
       keys.forEach(k => {
         if (k !== 'tc.trip.' + id && raw(k) !== was[k]) side[k] = [was[k], raw(k)];
       });
-      const U = [...A.S.get('tc.chgundo.' + id, []), {id: C.id, T, after: sig(A.T), side, D}].slice(-3);
-      while (U.length) {
-        try {
-          localStorage.setItem('tc.chgundo.' + id, JSON.stringify(U));
-          break;
-        } catch (e) {
-          U.shift();
-        }
-      }
       A.S.del('tc.chg.' + id);
       A.reload();
       A.saveTrip();
+      return {id: C.id, T, after: sig(A.T), side, D};
+    }
+    /* The days get other dates (the editor). dates: the new date of each day, in the order of T.days. What is kept by day (tickets, seats, ticks)
+       follows it; the expenses and the journal only when `along`. → {n: how many expenses, j: days of the journal} that are on these days */
+    function moved(dates) {
+      const D = {};
+      A.T.days.forEach((d, i) => {
+        if (dates[i] === d.date) return;
+        // two days with one date: what is there is of the last one, and nothing is mixed with a day that stays
+        if (A.T.days.some((x, k) => k !== i && x.date === d.date && (k > i || dates[k] === d.date))) return;
+        if (dates.some((x, k) => k !== i && x === dates[i])) return;
+        D[d.date] = dates[i];
+      });
+      return D;
+    }
+    function onDays(dates) {
+      const D = moved(dates),
+        J = {...A.S.get('tc.jrx.' + A.curId, {}), ...A.S.get('tc.jr.' + A.curId, {})};
+      return {n: A.exp.filter(e => D[e.date]).length, j: Object.keys(J).filter(d => D[d]).length};
+    }
+    function dates(L, along) {
+      const N = cp(A.T),
+        D = moved(L);
+      N.days.forEach((d, i) => (d.date = L[i]));
+      A.flush?.();
+      let r;
+      const ok = A.atomic(() => (r = commit({id: 'd' + TCClock.real().toString(36), N}, D, along ? [] : ['exp', 'jr', 'jrx'])));
+      if (ok) remember(r);
       A.renderAll();
-      setTimeout(() => A.lines?.(), 50);
-      return 'ok';
+      return ok ? r.id : null;
     }
     const last = () => A.S.get('tc.chgundo.' + A.curId, []).at(-1) || null;
     const canUndo = cid => last()?.id === cid;
@@ -1376,16 +1416,25 @@
     // ---------- what is kept by «date|place of the row» follows its row when rows come, go or change places
     const BYROW = ['stops', 'win', 'delay', 'tkpick'],
       EVERY = ['tc.offalarm', 'tc.winalarm'];
-    function rekey(id, T, shifted) {
+    // D: {old date: new date}, when the days moved and what is kept by date is on the new one already
+    function rekey(id, T, D = {}) {
+      const shifted = Object.keys(D).length > 0;
       if (!A || !id || !T) return;
       const O = A.S.get('tc.trip.' + id, null);
       if (!O?.days) return;
       const row = r => [r.mode || '', r.from?.name || '', r.to?.name || '', r.mode && r.from ? '' : plain(r.what).replace(/[\d:~]+/g, '')].join('|'),
         M = {};
       let any = false;
+      const was = new Map();
       O.days.forEach(d => {
-        const e = T.days.find(x => x.date === d.date),
-          a = (d.rows || []).map(row),
+        const to = D[d.date] || d.date,
+          rows = (d.rows || []).map(row),
+          e = T.days.find(x => x.date === to);
+        if (!was.has(to) || (e && e.rows.map(row).join() === rows.join())) was.set(to, rows);
+      });
+      [...was].forEach(([date, a]) => {
+        const d = {date},
+          e = T.days.find(x => x.date === date),
           b = e ? e.rows.map(row) : [];
         if (a.length === b.length && a.every((x, i) => x === b[i])) return;
         const used = new Set();
@@ -1414,7 +1463,7 @@
       });
     }
 
-    window.TCChange = {plan, apply, undo, canUndo, rekey, stops: d => stopsOf(d), towns: T => towns(T || A.T), fits, latin, which, other, chosen, stopOf, current: () => A.S.get('tc.chg.' + A.curId, null)};
+    window.TCChange = {sig, plan, apply, undo, canUndo, rekey, dates, onDays, stops: d => stopsOf(d), towns: T => towns(T || A.T), fits, latin, which, other, chosen, stopOf, current: () => A.S.get('tc.chg.' + A.curId, null)};
     return {
       init(api) {
         A = api;

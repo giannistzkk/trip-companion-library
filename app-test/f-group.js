@@ -1,7 +1,8 @@
 /* Trip Companion — group trip without a server. The trip gets a group id (tc.gid.<id>); the friends share it as a file
    (the Android share sheet: Quick Share / Bluetooth / Wi-Fi Direct, WhatsApp, Viber…) or, offline face to face, as
    QR codes (one or more, scanned with the camera of the other phone). Expenses merge by id, deletions travel as
-   tombstones (tc.expdel.<id>), the plan merges with merge() when the friend's copy is newer. «Who owes whom» from
+   tombstones (tc.expdel.<id>), the plan merges row by row (f-merge.js) with a diary of what was deleted or changed (tc.glog.<id>: {log, snap, rows,
+   peers}); a friend with an older version sends no diary, so what vanished since their last packet is found from what they had sent then. «Who owes whom» from
    f-money's balances. window.TCGroup = {receive, packet, pack, unpack, gid, render}; live sync is f-sync.js. */
 (window.TCX = window.TCX || []).push(
   (() => {
@@ -11,6 +12,7 @@
       qr = null,
       scan = {},
       last = null,
+      badSaid = '',
       qrTo = '',
       qrInfo = null;
     const K = (k, id = A.curId) => `tc.${k}.${id}`;
@@ -65,6 +67,7 @@
         v: 1,
         gid: gid(),
         title: A.T.title,
+        cur: A.T.currency,
         from: me(),
         ts: TCClock.real(),
         tsave: A.S.get(K('tsave'), 0),
@@ -77,12 +80,35 @@
           }),
         del: dels(),
         polls: polls(),
+        ...window.TCPeople.pack(),
         notes: myNotes(),
-        ...(withTrip ? {trip: JSON.parse(JSON.stringify(A.T))} : {})
+        ...(withTrip ? {trip: JSON.parse(JSON.stringify(A.T)), rlog: diary().log} : {})
       };
     }
+    // the diary of this trip, with what I changed since the last exchange
+    function diary() {
+      const s = A.S.get(K('glog'), {}),
+        o = TCMerge.observe(s.log || {}, s.snap, A.T, A.S.get(K('tsave'), 0) || TCClock.real(), s.rows),
+        n = {log: o.log, snap: o.snap, rows: o.rows, peers: s.peers || {}};
+      if (JSON.stringify(n) !== JSON.stringify(s)) A.S.set(K('glog'), n);
+      return n;
+    }
+    const twins = () => {
+      const ok = A.S.get(K('gok'), []);
+      const log = A.S.get(K('glog'), {}).log || {},
+        now = TCMerge.keys(A.T);
+      return [
+        ...TCMerge.twins(A.T, log),
+        // a stay, a ticket, a list …
+        ...Object.keys(log)
+          .filter(k => log[k].c && now.has(k))
+          .map(k => ({root: k, gone: true, thing: now.get(k).v, rows: []}))
+      ].filter(x => !ok.includes(okKey(x)));
+    };
+    const okKey = x => x.root + x.rows.length + (x.gone ? 'x' : '');
+    const stamp = () => A.sig(A.T) + TCMerge.hash(JSON.stringify(A.exp));
     // ---------- merging what a friend sent
-    // quiet: came by live sync — no change of screen, no message, no undo step
+    // quiet: came by live sync — no change of screen, and a message only when something of mine went or needs an answer. true = everything of it is in
     async function receive(src, quiet) {
       let P;
       try {
@@ -95,6 +121,11 @@
         A.toast(tr('Το αρχείο δεν είναι αρχείο παρέας.'));
         return;
       }
+      if (damaged(P)) {
+        window.TCLog?.log('group', 'damaged packet');
+        if (!quiet) A.toast(tr('Το αρχείο της παρέας είναι χαλασμένο. Δεν άλλαξε τίποτα. Ζήτα να σου το ξαναστείλουν.'), null, 'bad');
+        return quiet; // (a live packet that cannot be read is not asked for again and again)
+      }
       // which of my trips is this?
       let id = A.trips.find(t => A.S.get(K('gid', t.id), '') === P.gid)?.id;
       if (!id) {
@@ -102,23 +133,108 @@
           A.toast(tr('Δεν έχεις αυτό το ταξίδι ακόμα: ζήτα από τον φίλο σου να σου στείλει το αρχείο με το ταξίδι.'));
           return;
         }
-        A.createTrip(A.norm(P.trip));
-        id = A.curId;
+        id = A.createTrip(A.norm(P.trip));
+        if (!id) return;
         A.S.set(K('gid', id), P.gid);
         A.S.set(K('tsave', id), P.tsave || TCClock.real());
+        A.S.set(K('glog', id), {log: TCMerge.joinLogs({}, P.rlog), ...(({snap, rows}) => ({snap, rows}))(TCMerge.observe({}, null, A.T, 0)), peers: {}});
       } else if (id !== A.curId) A.openTrip(id);
-      const before = {trip: JSON.stringify(A.T), exp: JSON.stringify(A.exp), del: JSON.stringify(dels())};
+      const before = {id: A.curId, trip: JSON.stringify(A.T), exp: JSON.stringify(A.exp), del: JSON.stringify(dels()), names: window.TCPeople.pack().aka},
+        had = new Set(twins().map(x => x.root)),
+        mine = [...TCMerge.keys(A.T).keys()];
+      let r;
+      if (!A.atomic(() => (r = mix(P)))) return; // nothing came in half, and it was said
+      const {added, removed, planned, bad, other} = r;
+      if (added || removed || planned) {
+        // (also when it came by itself; without room for it the exchange still counts)
+        try {
+          localStorage.setItem('tc.gundo', JSON.stringify({...before, now: stamp()}));
+        } catch (e) {
+          A.S.del('tc.gundo');
+        }
+      }
+      const now = TCMerge.keys(A.T),
+        see = {label: tr('Δες'), run: () => (location.hash = '#group')},
+        two = twins().find(x => !had.has(x.root)),
+        say = two
+          ? two.gone
+            ? tr('Ο ένας έσβησε κάτι που ο άλλος άλλαξε. Κρατήθηκε.')
+            : tr('Αλλάξατε και οι δύο την ίδια γραμμή. Κρατήθηκαν και οι δύο.')
+          : quiet && planned && mine.some(k => !now.has(k))
+            ? tr('Η παρέα άλλαξε ή έσβησε κάτι από το πρόγραμμα.')
+            : bad && !(quiet && badSaid === A.curId)
+              ? other && window.TCMoney.conv(1, other, A.T.currency) == null
+                ? trn(bad, tr('Ένα έξοδο είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκε.'), tr('{n} έξοδα είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκαν.'), {c: other})
+                : trn(bad, tr('Ένα έξοδο του αρχείου είναι λάθος και δεν μπήκε.'), tr('{n} έξοδα του αρχείου είναι λάθος και δεν μπήκαν.'))
+              : '';
+      if (bad) badSaid = A.curId;
+      if (quiet) {
+        A.renderAll();
+        render();
+        if (say) A.toast(say, see);
+        return true;
+      }
+      A.renderAll();
+      location.hash = '#group';
+      render();
+      A.toast(
+        say || `${tr('Συγχρονίστηκε')}: +${added} ${trn(added, tr('έξοδο'), tr('έξοδα'))}${removed ? `, −${removed}` : ''}${planned ? ' · ' + tr('νέο πρόγραμμα') : ''}`
+      );
+      return true;
+    }
+    // what is not even of the right kind: nothing of it is used
+    const SUMS = /\|(?:plan|reserve|foodBudget)$|^d\|.*\|checkin$/;
+    const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+    const damaged = P =>
+      ['exp', 'del', 'polls'].some(k => P[k] != null && !Array.isArray(P[k])) ||
+      ['trip', 'notes', 'rlog'].some(k => P[k] != null && !obj(P[k])) ||
+      (P.trip && !Array.isArray(P.trip.days)) ||
+      typeof P.gid !== 'string';
+    // an expense of a friend passes the same limits as the form. null = it does not
+    const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(new Date(s + 'T12:00')) && A.ymd(new Date(s + 'T12:00')) === s;
+    function clean(e, cur) {
+      if (!obj(e) || !e.id || typeof e.amt !== 'number' || !(e.amt > 0) || !(e.amt < A.MAXAMT) || !isDay(e.date)) return null;
+      const x = {
+        id: String(e.id),
+        amt: e.amt,
+        cat: String(e.cat ?? ''),
+        memo: String(e.memo ?? '').slice(0, 80),
+        date: e.date,
+        ts: Number.isFinite(e.ts) ? e.ts : 0
+      };
+      if (typeof e.by === 'string') x.by = e.by;
+      if (Array.isArray(e.for) && e.for.length) x.for = e.for.map(String);
+      if (obj(e.orig) && e.orig.amt > 0 && /^[A-Z]{3}$/.test(e.orig.cur)) x.orig = e.orig;
+      ['fix', 'once'].forEach(k => e[k] && (x[k] = true));
+      if (typeof e.fx === 'string') x.fx = e.fx;
+      // the friend's trip counts in another currency
+      if (cur && cur !== A.T.currency) {
+        const v = window.TCMoney.conv(x.amt, cur, A.T.currency);
+        if (v == null) return null;
+        x.orig = x.orig || {amt: x.amt, cur, rate: v / x.amt, on: ''};
+        x.amt = Math.max(0.01, Math.round(v * 100) / 100);
+      }
+      return x;
+    }
+    // everything of one packet, written together
+    function mix(P) {
+      window.TCPeople.join(P); // (first the names, so that nobody is there twice)
+      if (P.from) P = {...P, from: window.TCPeople.final(P.from)};
       const myDel = new Set(dels()),
         theirDel = new Set(P.del || []);
       let added = 0,
         removed = 0,
         planned = false;
       const have = new Map(A.exp.map(e => [e.id, e]));
+      const pcur = /^[A-Z]{3}$/.test(P.cur || P.trip?.currency) ? P.cur || P.trip.currency : '',
+        other = !!pcur && pcur !== A.T.currency;
+      let bad = 0;
       (P.exp || []).forEach(e => {
-        if (e?.id && !have.has(e.id) && !myDel.has(e.id) && typeof e.amt === 'number') {
-          have.set(e.id, e);
-          added++;
-        }
+        if (e?.id && (have.has(e.id) || myDel.has(e.id))) return;
+        const x = clean(e, pcur);
+        if (!x) return void bad++;
+        have.set(x.id, x);
+        added++;
       });
       theirDel.forEach(i => {
         if (have.delete(i)) removed++;
@@ -127,23 +243,49 @@
         (a, b) => (a.date || '').localeCompare(b.date || '') || (a.ts || 0) - (b.ts || 0)
       );
       A.S.set(K('expdel'), [...new Set([...myDel, ...theirDel])]);
-      let stamp = 0;
-      if (P.trip && (P.tsave || 0) > A.S.get(K('tsave'), 0)) {
-        const merged = A.merge(A.T, A.norm(P.trip, true));
-        Object.assign(A.T, A.norm(merged));
-        planned = true;
-        // my copy is now as new as theirs; newer only when it has things that theirs does not
-        const more = JSON.stringify(A.T).length > JSON.stringify(A.norm(P.trip)).length;
-        stamp = P.tsave + (more ? 1 : 0);
-      }
-      (P.trip?.people || []).forEach(n => {
-        if (!A.T.people.includes(n)) {
-          A.T.people.push(n);
-          planned = true;
+      if (P.trip) {
+        const M = window.TCMerge,
+          mine = A.S.get(K('tsave'), 0),
+          D = diary(),
+          they = A.norm(P.trip),
+          s2 = M.snap(they),
+          who = P.from || '?',
+          theirs = +P.tsave || 0,
+          newer = theirs > mine;
+        // an older version has no diary: what it had sent before and is not there now, was deleted
+        const old = !P.rlog && D.peers[who],
+          L2 = P.rlog ? M.joinLogs({}, P.rlog) : old ? M.observe({}, old, they, theirs, {...D.rows, ...old.rows}).log : {},
+          log = M.joinLogs(D.log, L2),
+          kept = new Set(M.revive(D.log, L2, log)),
+          at = (L, p) => L['=' + p]?.ts || 0;
+        const T = A.norm(
+          M.join(A.T, they, {
+            dead: k => !!log[k]?.d,
+            first: newer ? 'theirs' : 'mine',
+            // (the amounts of the plan are in the friend's own currency: each keeps their own)
+            pick: (p, a, b) => (other && SUMS.test(p) ? a : kept.has(a ?? b) ? (a ?? b) : at(D.log, p) !== at(L2, p) ? (at(D.log, p) > at(L2, p) ? a : b) : a == null || b == null ? (a ?? b) : newer ? b : a)
+          })
+        );
+        planned = A.sig(T) !== A.sig(A.T);
+        // (or only a line of the map that I did not have)
+        if (planned || JSON.stringify(T) !== JSON.stringify(A.T)) {
+          Object.keys(A.T).forEach(k => delete A.T[k]);
+          Object.assign(A.T, T);
+          A.saveTrip();
         }
-      });
-      if (planned) A.saveTrip();
-      if (stamp) A.S.set(K('tsave'), stamp);
+        // when mine now has something that theirs does not, it is the newest of all and the others must get it too. (An older version
+        // never lets go of what I deleted: that is no reason to send again, or it would never end)
+        const o = M.observe({}, null, A.T, 0),
+          s1 = o.snap,
+          K1 = new Set(s1.k),
+          K2 = new Set(s2.k),
+          more =
+            s1.k.some(k => !K2.has(k)) ||
+            Object.keys(s1.f).some(p => s1.f[p] !== s2.f[p] && !(other && SUMS.test(p))) ||
+            (!!P.rlog && (s2.k.some(k => !K1.has(k)) || Object.keys(s2.f).some(p => !(p in s1.f))));
+        A.S.set(K('tsave'), Math.max(mine, theirs) + (more ? 1 : 0));
+        A.S.set(K('glog'), {log, snap: s1, rows: o.rows, peers: P.rlog ? D.peers : {...D.peers, [who]: {...s2, rows: M.observe({}, null, they, 0).rows}}});
+      }
       last = {from: P.from || tr('φίλο'), added, removed, planned, ts: TCClock.real()};
       if (P.from) {
         const M = A.S.get(K('gsyncp'), {});
@@ -174,30 +316,31 @@
         });
         A.S.set(K('jrx'), X);
       }
+      const names = String(A.T.people);
+      window.TCPeople.apply();
+      if (names !== String(A.T.people)) A.saveTrip();
       A.S.set(K('gsync'), last);
-      if (quiet) {
-        A.renderAll();
-        render();
-        return;
-      }
-      A.S.set('tc.gundo', before);
-      A.renderAll();
-      location.hash = '#group';
-      render();
-      A.toast(
-        `${tr('Συγχρονίστηκε')}: +${added} ${trn(added, tr('έξοδο'), tr('έξοδα'))}${removed ? `, −${removed}` : ''}${planned ? ' · ' + tr('νέο πρόγραμμα') : ''}`
-      );
+      return {added, removed, planned, bad, other: other && pcur};
     }
-    function undo() {
+    // going back is a change like any other: the friends get it too, or the next exchange would bring everything again
+    async function undo() {
       const b = A.S.get('tc.gundo', null);
-      if (!b) return;
-      Object.keys(A.T).forEach(k => delete A.T[k]);
-      Object.assign(A.T, A.norm(JSON.parse(b.trip)));
-      A.exp = JSON.parse(b.exp);
-      A.S.set(K('expdel'), JSON.parse(b.del));
-      A.S.del('tc.gundo');
-      A.S.del(K('gsync'));
-      A.saveTrip();
+      if (!b || b.id !== A.curId) return;
+      A.flush?.();
+      if (b.now !== stamp() && !(await A.sure(tr('Μετά από αυτή την αλλαγή άλλαξες κι άλλα στο ταξίδι. Αν γυρίσεις πίσω, χάνονται κι εκείνα.'), tr('Αναίρεση')))) return;
+      if (b.id !== A.curId || !A.S.get('tc.gundo', null)) return;
+      const ok = A.atomic(() => {
+        diary();
+        Object.keys(A.T).forEach(k => delete A.T[k]);
+        Object.assign(A.T, A.norm(JSON.parse(b.trip)));
+        A.exp = JSON.parse(b.exp);
+        A.S.set(K('expdel'), JSON.parse(b.del));
+        window.TCPeople.back(b.names);
+        A.S.del('tc.gundo');
+        A.S.del(K('gsync'));
+        A.saveTrip();
+      });
+      if (!ok) return;
       A.renderAll();
       last = null;
       render();
@@ -248,7 +391,7 @@
       // no camera for the page: a photo from the phone's own
       const p = (await TCFiles.pick({accept: 'image/*', camera: true}))[0];
       if (!p) return;
-      const t = await window.TCCam.fromImage(p);
+      const t = await window.TCCam.fromImage(p).catch(() => null);
       if (!t) A.toast(tr('Δεν διαβάστηκε ο κωδικός. Φωτογράφισε πιο κοντά, χωρίς αντανάκλαση.'));
       else {
         const r = await part(t);
@@ -294,6 +437,7 @@
         <label class="fl"><span>${tr('Εγώ είμαι')}</span><select id="gme"><option value="">—</option>${P.map(p => `<option ${p === me() ? 'selected' : ''}>${A.esc(p)}</option>`).join('')}</select></label>`
           : `<p class="muted">${tr('Βάλε τα ονόματα της παρέας στην Επεξεργασία (Βασικά → Ποιοι ταξιδεύουν).')}</p><div class="btns"><a class="btn small" href="#edit">${tr('Επεξεργασία')}</a></div>`
       }</div>
+      ${twinHtml()}
       ${window.TCSync?.html() || ''}
       <div class="sec"><h3>${tr('Μοιραστείτε το ταξίδι')}</h3>
         <p class="muted">${tr('Στείλε το ταξίδι μαζί με τα έξοδα. Στη λίστα κοινοποίησης διάλεξε Quick Share ή Bluetooth (χωρίς internet), ή WhatsApp, Viber κ.λπ. Ο φίλος το ανοίγει με την εφαρμογή.')}</p>
@@ -313,12 +457,38 @@
         ${qr && qrInfo ? `<p class="muted">${qrInfo.since ? `${tr('Μόνο οι αλλαγές από')} ${new Date(qrInfo.since).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'})}: ${qrInfo.n} ${trn(qrInfo.n, tr('έξοδο'), tr('έξοδα'))}. <button class="lnk" type="button" data-act="gqrall">${tr('Στείλε όλα')}</button>` : `${tr('Όλα τα έξοδα')}: ${qrInfo.n}`} · ${qr.codes.length} ${qr.codes.length === 1 ? tr('κωδικός') : tr('κωδικοί')}</p>` : ''}
         <div class="btns"><button class="btn" type="button" data-act="gqr">${tr('Δείξε τον κωδικό μου')}</button><button class="btn" type="button" data-act="gscan">${tr('Σκάναρε τον κωδικό του φίλου')}</button></div>
         ${pending ? `<p class="muted">${tr('Πήρα')} ${Object.keys(pending.got).length}/${pending.n}…</p>` : ''}</div>
-      ${L ? `<div class="sec"><h3>${tr('Τελευταίος συγχρονισμός')}</h3><p>${A.esc(L.from)} · ${new Date(L.ts).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'})} · +${L.added} ${trn(L.added, tr('έξοδο'), tr('έξοδα'))}${L.removed ? ', −' + L.removed : ''}${L.planned ? ' · ' + tr('νέο πρόγραμμα') : ''}</p>${A.S.get('tc.gundo', null) ? `<div class="btns"><button class="btn small" type="button" data-act="gundo">${tr('Αναίρεση')}</button></div>` : ''}</div>` : ''}
+      ${L ? `<div class="sec"><h3>${tr('Τελευταίος συγχρονισμός')}</h3><p>${A.esc(L.from)} · ${new Date(L.ts).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'})} · +${L.added} ${trn(L.added, tr('έξοδο'), tr('έξοδα'))}${L.removed ? ', −' + L.removed : ''}${L.planned ? ' · ' + tr('νέο πρόγραμμα') : ''}</p>${A.S.get('tc.gundo', null)?.id === A.curId ? `<div class="btns"><button class="btn small" type="button" data-act="gundo">${tr('Αναίρεση')}</button></div>` : ''}</div>` : ''}
       ${P.length >= 2 ? budgetHtml() : ''}
       ${P.length >= 2 ? pollHtml() : ''}
       <div class="sec"><h3>${tr('Ποιος χρωστάει σε ποιον')}</h3>${!bal ? `<p class="muted">${tr('Χρειάζονται τουλάχιστον δύο άτομα στην παρέα.')}</p>` : bal.moves.length ? `<ul class="settle">${bal.moves.map(([a, b, x]) => `<li><span>${A.esc(a)} → ${A.esc(b)}</span><b>${A.money(x)}</b></li>`).join('')}</ul><div class="btns"><button class="btn small" type="button" data-act="gbill">${tr('Στείλε τον λογαριασμό')}</button></div>` : `<p>${tr('Είστε πάτσι.')}</p>`}</div>`;
     }
     // ---------- polls («where do we eat tonight?»)
+    // the same thing in two versions, or deleted by one and changed by the other: which one is right, only the people know
+    function twinHtml() {
+      const L = twins();
+      if (!L.length) return '';
+      const row = r =>
+          `<p><b>${A.esc(A.short(r.v.t) || '—')}</b> <small>${A.wd(r.date)} ${A.dm(r.date)}</small><br>${A.esc(A.txt(r.v.what))}${r.v.how ? `<br><small>${A.esc(A.txt(r.v.how)).slice(0, 160)}</small>` : ''}</p>`,
+        btn = (d, t) => `<button type="button" class="btn small" ${d}>${t}</button>`,
+        name = v => A.esc(A.txt(v.name || v.title || v.city || v.h || (v.date ? A.wd(v.date) + ' ' + A.dm(v.date) : '')));
+      return `<div class="sec" id="gtwin"><h3>${tr('Αλλάξατε και οι δύο το ίδιο')}</h3>${L.map(x =>
+        x.gone
+          ? `<p class="muted">${tr('Ο ένας το έσβησε και ο άλλος το άλλαξε. Μένει;')}</p><ul class="gtw"><li>${x.thing ? `<p><b>${name(x.thing)}</b></p>` : row(x.rows[0])}</li></ul><div class="btns">${btn(`data-gboth="${A.esc(okKey(x))}"`, tr('Κράτα το'))}${btn(`data-gdrop="${A.esc(x.thing ? x.root : x.rows[0].k)}"`, tr('Σβήσ’ το'))}</div>`
+          : `<p class="muted">${tr('Κρατήθηκαν όλες οι εκδοχές. Διάλεξε ποια ισχύει.')}</p><ul class="gtw">${x.rows.map(r => `<li>${row(r)}${btn(`data-gkeep="${A.esc(r.k)}" data-root="${A.esc(x.root)}"`, tr('Κράτα αυτή'))}</li>`).join('')}</ul><div class="btns">${btn(`data-gboth="${A.esc(okKey(x))}"`, tr('Κράτα όλες'))}</div>`
+      ).join('')}</div>`;
+    }
+    function drop(keys) {
+      const u = A.undoable(() => {
+        const T = A.norm(keys.reduce((T, k) => TCMerge.without(T, k), A.T));
+        Object.keys(A.T).forEach(k => delete A.T[k]);
+        Object.assign(A.T, T);
+      });
+      if (u) {
+        A.renderAll();
+        A.toast(tr('Το πρόγραμμα άλλαξε'), {label: tr('Αναίρεση'), run: () => A.undo(u).then(ok => ok && render())});
+      }
+      render();
+    }
     function polls() {
       return A.S.get(K('polls'), []);
     }
@@ -359,9 +529,9 @@
       const each = total / P.length,
         spent = Object.fromEntries(P.map(p => [p, 0]));
       A.exp.forEach(e => {
-        const fw = (e.for && e.for.length ? e.for : P).filter(p => P.includes(p));
+        const fw = window.TCPeople.split(e).for;
         fw.forEach(p => {
-          spent[p] += e.amt / fw.length;
+          if (p in spent) spent[p] += e.amt / fw.length;
         });
       });
       const days = A.T.days.length,
@@ -405,7 +575,8 @@
         if (v !== 'group') qr = null;
       },
       saved() {
-        if (A.curId) A.S.set(K('tsave'), TCClock.real());
+        // (never behind what a friend with a fast clock had sent)
+        if (A.curId) A.S.set(K('tsave'), Math.max(TCClock.real(), A.S.get(K('tsave'), 0) + 1));
       },
       expenseDeleted(e) {
         if (e?.id) A.S.set(K('expdel'), [...new Set([...dels(), e.id])]);
@@ -451,6 +622,19 @@
           undo();
           return true;
         }
+        if (ds.gkeep) {
+          drop((twins().find(q => q.root === ds.root)?.rows || []).map(r => r.k).filter(k => k !== ds.gkeep));
+          return true;
+        }
+        if (ds.gdrop) {
+          drop([ds.gdrop]);
+          return true;
+        }
+        if (ds.gboth) {
+          A.S.set(K('gok'), [...A.S.get(K('gok'), []), ds.gboth].slice(-50));
+          render();
+          return true;
+        }
         if (ds.vote) {
           const [id, i] = ds.vote.split(':'),
             PL = polls(),
@@ -478,17 +662,14 @@
           return true;
         }
         if (ds.act === 'gbill') {
-          const s = bill(),
-            C = window.Capacitor;
-          if (C?.isNativePlatform?.()) C.Plugins.Share.share({text: s}).catch(() => {});
-          else if (navigator.share) navigator.share({text: s}).catch(() => {});
-          else A.copyText(s).then(ok => A.toast(ok ? tr('Αντιγράφηκε') : ''));
+          const s = bill();
+          TCFiles.shareText(s).then(y => y || A.copyText(s).then(ok => ok && A.toast(tr('Αντιγράφηκε'))));
           return true;
         }
         return false;
       },
       removed(id) {
-        ['gid', 'me', 'expdel', 'tsave', 'gsync', 'polls', 'jrx', 'gsyncp'].forEach(k => A.S.del(K(k, id)));
+        ['gid', 'me', 'expdel', 'tsave', 'gsync', 'polls', 'jrx', 'gsyncp', 'glog', 'gok'].forEach(k => A.S.del(K(k, id)));
       },
       _test: {pack, unpack, packet, receive, part, gid}
     };

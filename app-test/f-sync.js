@@ -182,16 +182,16 @@
           c.later.push([P, k, s]);
           return;
         }
-        await window.TCGroup.receive(P, true);
+        if (!(await window.TCGroup.receive(P, true))) return;
         c.id = A.curId;
         A.S.set(K(c.id), {key: c.key, sk: c.sk, seen: {}, last: null, sent: {t: A.S.get('tc.tsave.' + c.id, 0)}});
         wait = null;
         A.S.del('tc.gjoin');
-        A.toast(tr('Μπήκες στην παρέα'));
+        A.done(tr('Μπήκες στην παρέα'));
         for (const [p, kk, ss] of c.later.splice(0)) await apply(c, p, kk, ss);
       } else {
         if (A.curId !== c.id) return;
-        await window.TCGroup.receive(P, true);
+        if (!(await window.TCGroup.receive(P, true))) return; // (it will be asked for again)
       }
       const g = G(c.id) || {},
         ts = A.S.get('tc.tsave.' + c.id, 0);
@@ -297,7 +297,7 @@
         if (mine.id !== A.curId) A.openTrip(mine.id);
         A.S.set(K(mine.id), {key: m[2], sk: G(mine.id)?.sk || rnd(), seen: {}, sent: {}, last: null});
         wait = null;
-        A.toast(tr('Μπήκες στην παρέα'));
+        A.done(tr('Μπήκες στην παρέα'));
       } else {
         wait = {gid: m[1], key: m[2], sk: rnd()};
         A.S.set('tc.gjoin', wait);
@@ -432,9 +432,8 @@
             else window.TCGroup.render();
           },
           glshare: () => {
-            const text = `${tr('Έλα στο ταξίδι μας')} «${A.T.title}»: ${tr('αντίγραψε όλο το μήνυμα και στην εφαρμογή Trip Companion άνοιξε Παρέα → Έχω πρόσκληση.')}\n${code()}`,
-              C = window.Capacitor;
-            if (C?.isNativePlatform?.()) C.Plugins.Share.share({text}).catch(() => {});
+            const text = `${tr('Έλα στο ταξίδι μας')} «${A.T.title}»: ${tr('αντίγραψε όλο το μήνυμα και στην εφαρμογή Trip Companion άνοιξε Παρέα → Έχω πρόσκληση.')}\n${code()}`;
+            if (window.Capacitor?.isNativePlatform?.()) TCFiles.shareText(text);
             else A.copyText(text).then(ok => ok && A.toast(tr('Αντιγράφηκε')));
           },
           gloff: () => leave()

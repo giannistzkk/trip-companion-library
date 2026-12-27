@@ -57,7 +57,7 @@
     if (!s) return;
     const first = kept !== 'yes';
     if (s.now) kept = 'yes';
-    if (first && kept === 'yes' && asked) A.toast(tr('Έτοιμη: ανοίγει και χωρίς internet.'));
+    if (first && kept === 'yes' && asked) A.done(tr('Έτοιμη: ανοίγει και χωρίς internet.'));
     asked = 0;
     next = s.ready ? {v: s.label, web: true} : null;
     if (next && told !== s.ready) {
@@ -125,7 +125,7 @@
       ids = g('tc.trips', []).map(t => t.id),
       n = {t: ids.length, e: 0, d: 0, j: 0, s: 0};
     for (const id of ids) {
-      n.e += g('tc.exp.' + id, []).length;
+      n.e += [].concat(g('tc.exp.' + id, [])).length;
       n.d += g('tc.docs.' + id, []).length;
       n.j += Object.keys(g('tc.jr.' + id, {}) || {}).length;
       n.s += (localStorage.getItem('tc.trip.' + id) || '').length;
@@ -163,7 +163,8 @@
     tl: () => tr('Δεν είναι εκεί; Κοίτα δεξιά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.'),
     tr: () => tr('Δεν είναι εκεί; Κοίτα αριστερά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.')
   };
-  const shut = () => document.querySelector('.iguide')?.remove();
+  let gw = null;
+  const shut = () => gw?.close('');
   function guide() {
     shut();
     const {at, dots, chrome} = spot(),
@@ -172,13 +173,17 @@
         ? tr('Πάτα ••• κάτω δεξιά και μετά «Κοινή χρήση».')
         : FIRST[at]() + (chrome ? `<small>${ELSE[at]()}</small>` : '');
     const row = (n, pic, t) => `<li><b class="num">${n}</b><i aria-hidden="true">${pic}</i><span>${t}</span></li>`;
-    const el = document.createElement('div');
-    el.className = at ? `iguide g${at}` : 'iguide';
-    el.innerHTML = `<div class="gbox" role="dialog" aria-label="${tr('Βάλ’ τη στην οθόνη Αφετηρίας')}">
-      <div class="phead"><b>${tr('Τρία πατήματα')}</b><button type="button" class="px" data-act="instx" aria-label="${tr('Κλείσιμο')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <ol>${row(1, dots ? '•••' : SHARE, first)}${row(2, PLUS, tr('Κατέβα στη λίστα και πάτα «Προσθήκη στην οθόνη Αφετηρίας».'))}${row(3, '<img src="icons/apple-180.png" alt="">', tr('Άφησε ανοιχτό το «Άνοιγμα ως εφαρμογής Ιστού» και πάτα «Προσθήκη».'))}</ol>
-      <div class="gbtn"><button class="btn wide" type="button" data-act="instdone">${tr('Το έβαλα')}</button></div>${arrow}</div>`;
-    document.body.append(el);
+    gw = window.TCWin.open({
+      kind: 'info',
+      icon: 'down',
+      title: tr('Βάλ’ τη στην οθόνη Αφετηρίας'),
+      strip: tr('Τρία πατήματα'),
+      cls: at ? `iguide g${at}` : 'iguide',
+      drag: !/^t/.test(at || ''), // (up there the box hangs from the top: nothing to pull down)
+      html: `<ol>${row(1, dots ? '•••' : SHARE, first)}${row(2, PLUS, tr('Κατέβα στη λίστα και πάτα «Προσθήκη στην οθόνη Αφετηρίας».'))}${row(3, '<img src="icons/apple-180.png" alt="">', tr('Άφησε ανοιχτό το «Άνοιγμα ως εφαρμογής Ιστού» και πάτα «Προσθήκη».'))}</ol>
+      <div class="wact"><button class="btn wide" type="button" data-act="instdone">${tr('Το έβαλα')}</button></div>`
+    });
+    gw.box.insertAdjacentHTML('beforeend', arrow);
   }
   // at hand on every main screen, until it is there or the × is tapped (then after three days)
   const TABS = ['new', 'trips', 'today', 'moves', 'map', 'money', 'tools', 'library'];
@@ -359,7 +364,7 @@
         return true;
       }
       if (ds.act === 'instdone') {
-        A.$('.iguide .gbox').innerHTML = `<div class="gok"><img src="icons/apple-180.png" alt=""><p><b>${tr('Τώρα άνοιξέ τη από το κόκκινο εικονίδιο στην οθόνη Αφετηρίας.')}</b><small>${tr('Την πρώτη φορά με internet, για να κατέβει ολόκληρη.')}</small></p></div><div class="gbtn"><button class="btn pri wide" type="button" data-act="instx">${tr('Εντάξει')}</button></div>`;
+        A.$('.iguide .wbody').innerHTML = `<div class="gok"><img src="icons/apple-180.png" alt=""><p><b>${tr('Τώρα άνοιξέ τη από το κόκκινο εικονίδιο στην οθόνη Αφετηρίας.')}</b><small>${tr('Την πρώτη φορά με internet, για να κατέβει ολόκληρη.')}</small></p></div><div class="wact"><button class="btn pri wide" type="button" data-c="">${tr('Εντάξει')}</button></div>`;
         A.S.set('tc.instz', TCClock.real() + 30 * DAY);
         return true;
       }

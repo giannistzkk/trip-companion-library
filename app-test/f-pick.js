@@ -268,26 +268,21 @@
         else if (d && 'no' in d) put(inp, '');
       });
     }
-    // the sheet itself: what it is for, a close button, what is inside
-    function frame(ctl, inner) {
+    // the window itself is of f-win.js: what it is for, a close button, what is inside
+    let win = null;
+    function frame(ctl, inner, icon) {
       close(true);
-      const l = label(ctl).trim();
-      sheet = document.createElement('div');
-      sheet.className = 'psheet';
-      sheet.innerHTML = `<div class="pback" data-pclose></div><div class="pbox" role="dialog">
-      <div class="phead"><b></b><button type="button" class="px" data-pclose aria-label="${tr('Κλείσιμο')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${inner}</div>`;
-      sheet.querySelector('.phead b').textContent = l;
-      sheet.querySelector('.pbox').setAttribute('aria-label', l);
-      sheet.addEventListener('click', e => {
-        if (e.target.closest('[data-pclose]')) close();
-      });
-      document.body.appendChild(sheet);
-      document.body.classList.add('noscroll');
+      const me = (win = window.TCWin.open({kind: 'ask', title: label(ctl).trim(), html: inner, icon}));
+      sheet = me.el;
       sheet._sel = ctl;
       ctl._pick?.setAttribute('aria-expanded', 'true');
       history.pushState({pick: 1}, '');
-      const me = sheet;
-      requestAnimationFrame(() => me.classList.add('on'));
+      me.onclose = () => {
+        ctl._pick?.setAttribute('aria-expanded', 'false');
+        if (sheet !== me.el) return;
+        sheet = win = null;
+        if (!me.quiet && history.state?.pick) history.back();
+      };
     }
     function open(sel) {
       const opts = [...sel.options],
@@ -328,29 +323,11 @@
       if (on) ul.scrollTop = Math.max(0, on.offsetTop - ul.clientHeight / 2 + on.offsetHeight / 2);
     }
     function close(silent) {
-      if (!sheet) return;
-      const s = sheet;
-      sheet = null;
-      document.body.classList.remove('noscroll');
-      s.classList.remove('on');
-      s.classList.add('off');
-      setTimeout(() => s.remove(), 220);
-      s._sel?._pick?.setAttribute('aria-expanded', 'false');
-      if (!silent && history.state?.pick) history.back();
+      if (!win) return;
+      win.quiet = silent;
+      win.close('');
     }
-    addEventListener('popstate', () => {
-      if (sheet) {
-        const s = sheet;
-        sheet = null;
-        s._sel?._pick?.setAttribute('aria-expanded', 'false');
-        document.body.classList.remove('noscroll');
-        s.classList.add('off');
-        setTimeout(() => s.remove(), 220);
-      }
-    });
-    addEventListener('keydown', e => {
-      if (e.key === 'Escape' && sheet) close();
-    });
+    addEventListener('popstate', () => close(true));
     return {
       init(api) {
         A = api;

@@ -335,11 +335,9 @@
     }
     async function share(r) {
       const t = text(r),
-        P = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins;
-      if (r.img) await window.TCFiles.share(await (await fetch(r.img)).blob(), r.id + '.jpg', t);
-      else if (P?.Share) await P.Share.share({title: r.id, text: t, dialogTitle: tr('Στείλε την αναφορά')});
-      else if (navigator.share) await navigator.share({title: r.id, text: t});
-      else {
+        y = r.img ? ((await window.TCFiles.share(await (await fetch(r.img)).blob(), r.id + '.jpg', t)) === false ? 'closed' : true) : await TCFiles.shareText(t, r.id);
+      if (y === 'closed') throw new Error('cancel'); // (it is not marked as sent)
+      if (!y) {
         await A.copyText(t);
         A.toast(tr('Αντιγράφηκε'));
       }

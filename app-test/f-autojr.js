@@ -123,7 +123,7 @@
       const first = A.T.days[0].date,
         lastD = A.T.days[A.T.days.length - 1].date,
         P = places(),
-        jr = J();
+        no = [];
       let n = 0,
         out = 0,
         days = new Set();
@@ -142,7 +142,10 @@
             out++;
             continue;
           }
-          const fid = await TCFiles.put(await TCFiles.shrink(f, 1600, 0.82), f.name || 'photo.jpg');
+          const b = await TCFiles.shrink(f, 1600, 0.82).catch(e => no.push([f, e]) && null);
+          if (!b) continue;
+          const fid = await TCFiles.put(b, f.name || 'photo.jpg');
+          const jr = J(); // (what is written in the journal meanwhile stays)
           const e = jr[date] || {text: '', photos: []};
           e.photos = e.photos || [];
           e.pm = e.pm || {};
@@ -154,17 +157,18 @@
             place: x.lat != null ? placeOf(x.lat, x.lon, P) : ''
           };
           e.ts = TCClock.real();
+          // each day's photos in the order they were taken
+          e.photos.sort((a, b) => (e.pm?.[a]?.t || '99').localeCompare(e.pm?.[b]?.t || '99'));
           jr[date] = e;
+          if (!putJ(jr)) {
+            TCFiles.del(fid);
+            break;
+          }
           n++;
           days.add(date);
         }
-        // keep each day's photos in the order they were taken
-        days.forEach(dt => {
-          const e = jr[dt];
-          e.photos.sort((a, b) => (e.pm?.[a]?.t || '99').localeCompare(e.pm?.[b]?.t || '99'));
-        });
-        putJ(jr);
         say('');
+        TCFiles.sorry(no);
         A.toast(
           `${trn(n, tr('Μπήκε'), tr('Μπήκαν'))} ${n} ${trn(n, tr('φωτογραφία σε'), tr('φωτογραφίες σε'))} ${days.size} ${days.size === 1 ? tr('μέρα') : tr('μέρες')}${out ? ` · ${out} ${tr('εκτός ημερομηνιών του ταξιδιού')}` : ''}`
         );

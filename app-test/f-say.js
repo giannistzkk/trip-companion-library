@@ -141,6 +141,7 @@
     }
     // the operations a text clearly asks for, or null. {ops} · {verb, day…}: understood, but not which stop
     function rules(q) {
+      q = TCClock.h24(q);
       q = String(q || '')
         .trim()
         .replace(/[.!…]+$/, '');
@@ -163,17 +164,18 @@
       const nm = NIGHT.exec(f);
       if (nm) {
         const n = +nm[1] || NUM[nm[1]] || 0,
-          rel = nm[2] || nm[3];
+          rel = nm[2] || nm[3],
+          minus = /(?:^|\s)[-−]$/.test(f.slice(0, nm.index)); // «add -2 nights» are two fewer
         let s = cutOut(f, nm);
         for (const k of ['remove', 'add', 'move']) s = s.replace(VERB[k], x => ' '.repeat(x.length));
         s = bare(s.replace(/(?<![\p{L}])(θελω|να|μεινω|μεινουμε|κατσω|εκει|want|stay|i|we|quiero|quedarme|ich|will|bleiben|voglio|restare)(?![\p{L}])/gu, x => ' '.repeat(x.length)));
         const b = town(s);
         if (b && n) {
-          const less = (rel && LESS.test(rel)) || (VERB.remove.test(f) && !rel);
-          return {ops: [{op: 'nights', city: b.name, ...(rel || VERB.remove.test(f) || VERB.add.test(f) ? {more: less ? -n : n} : {nights: n})}]};
+          const less = minus || (rel && LESS.test(rel)) || (VERB.remove.test(f) && !rel);
+          return {ops: [{op: 'nights', city: b.name, ...(minus || rel || VERB.remove.test(f) || VERB.add.test(f) ? {more: less ? -n : n} : {nights: n})}]};
         }
         const w = s.trim().split(/\s+/).filter(Boolean);
-        if (!b && n && VERB.add.test(f) && w.length && w.length < 4 && !rel) {
+        if (!b && n && !minus && VERB.add.test(f) && w.length && w.length < 4 && !rel) {
           const at = s.indexOf(w[0]),
             end = s.lastIndexOf(w.at(-1)) + w.at(-1).length;
           return {ops: [{op: 'addCity', city: q.slice(at, end).trim(), nights: n}]};
@@ -368,6 +370,7 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
     const ask = (pick, noai) => ({text: pick.list ? (pick.list.length > 1 ? tr('Περισσότερες από μία στάσεις ταιριάζουν. Ποια εννοείς;') : tr('Αυτή τη στάση εννοείς;')) : said({st: 'pick'}), chg: {st: 'pick', pick}, ...(noai ? {noai: true} : {})});
     // o: {extra, turns, on, free: may the free AI be asked}
     async function answer(q, o = {}) {
+      q = TCClock.h24(q);
       const on = o.on || (() => {}),
         online = navigator.onLine !== false,
         R = o.extra ? null : rules(q);
@@ -541,7 +544,7 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
       else if (c.st === 'no')
         h = `<div class="btns">${c.again ? btn('redo', tr('Δοκίμασε ξανά'), true) : ''}${c.pick ? btn('topick', tr('Διάλεξε στάση')) : ''}<a class="btn" href="#edit">${tr('Άλλαξέ το μόνος σου')}</a></div>`;
       else if (c.st === 'done')
-        h = `<p><b class="ok">${tr('Εφαρμόστηκε')}</b></p>${c.view ? viewHtml(c.view) : ''}<div class="btns">${C().canUndo(c.id) ? btn('undo', tr('Αναίρεση')) : ''}<a class="btn" href="#check">${tr('Έλεγχος πλάνου')}</a><a class="btn" href="#map">${tr('Χάρτης')}</a></div>`;
+        h = `<p><b class="okt">${A.mark()}${tr('Εφαρμόστηκε')}</b></p>${c.view ? viewHtml(c.view) : ''}<div class="btns">${C().canUndo(c.id) ? btn('undo', tr('Αναίρεση')) : ''}<a class="btn" href="#check">${tr('Έλεγχος πλάνου')}</a><a class="btn" href="#map">${tr('Χάρτης')}</a></div>`;
       else if (c.st === 'undone') h = `<p class="muted">${tr('Αναιρέθηκε: το ταξίδι είναι όπως πριν.')}</p>`;
       else if (c.st === 'old') h = `<p class="muted">${tr('Δεν εφαρμόστηκε.')}</p>`;
       return `<div class="chg" data-chgk="${k}" data-chgi="${i}">${/ready|done/.test(c.st) ? `<small>${tr('Πριν → μετά')}</small>` : ''}${h}</div>`;
@@ -578,7 +581,7 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
           return redo(H, i, m, c.ops, c.len);
         }
         put({st: 'done'}, tr('Έγινε. Το ταξίδι άλλαξε όπως το είδες.'));
-        A.toast(tr('Το πρόγραμμα άλλαξε'), {label: tr('Αναίρεση'), run: () => back(H, i, c)});
+        A.done(tr('Το πρόγραμμα άλλαξε'), {label: tr('Αναίρεση'), run: () => back(H, i, c)});
       } else if (a === 'undo') back(H, i, c);
       else if (a === 'drop') put({st: 'old', view: null}, tr('Εντάξει, δεν άλλαξα τίποτα.'));
       else if (a === 'redo') redo(H, i, m, c.ops, c.len);

@@ -74,15 +74,18 @@
         many: true
       });
       if (!files.length) return;
-      const L = list();
-      let last;
+      let last,
+        n = 0;
+      const no = []; // photos that do not open here
       for (const f of files) {
         if (f.size > 40e6) {
           A.toast(tr('Το αρχείο είναι πολύ μεγάλο'));
           continue;
         }
-        const b = await TCFiles.shrink(f);
-        const fid = await TCFiles.put(b, f.name || 'photo.jpg');
+        const b = await TCFiles.shrink(f).catch(e => no.push([f, e]) && null);
+        if (!b) continue;
+        const fid = await TCFiles.put(b, f.name || 'photo.jpg').catch(() => null); // (said by TCFiles)
+        if (!fid) break;
         const date = A.T.days[A.curDay()]?.date || '';
         const title =
           (f.name || '')
@@ -94,8 +97,8 @@
           : /id|ταυτ|passport|διαβατ|insur|ασφάλ/i.test(f.name || '')
             ? 'id'
             : 'ticket';
-        L.push(
-          (last = {
+        const L = list();
+        const doc = {
             id: fid,
             name: f.name || 'photo.jpg',
             title,
@@ -104,13 +107,19 @@
             type: b.type,
             size: b.size,
             ts: TCClock.real()
-          })
-        );
+          };
+        // each one is on the list as soon as it is kept: an app closed in the middle loses none
+        if (!save([...L, doc])) {
+          TCFiles.del(fid);
+          break;
+        }
+        last = doc;
+        n++;
       }
-      save(L);
       editing = last?.id || null;
       render();
-      A.toast(files.length > 1 ? tr('Προστέθηκαν') + ' ' + files.length : tr('Προστέθηκε'));
+      TCFiles.sorry(no);
+      if (n) A.done(n.length > 1 ? tr('Προστέθηκαν') + ' ' + n : tr('Προστέθηκε'));
     }
     function docsFor(date) {
       return list().filter(d => d.date === date);

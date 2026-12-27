@@ -96,13 +96,14 @@
       if (t > D[D.length - 1].date) return ['memories', 'card', 'stats'];
       const N = window.TCX.find(x => x._test?.ends)?._test,
         x = N?.next()?.x;
-      if (x && x.d.date === t && h < 21) return ['onboard', 'planb', 'near'];
+      if (x && [x.d.date, TCTime.dateOf(x.di, x.ri)].includes(t) && (h < 21 || x.w - TCClock.now() < 4 * 36e5)) return ['onboard', 'planb', 'near'];
       return h >= 19 ? ['journal', 'lists', 'near'] : ['near', 'phrases', 'docs'];
     }
     function note(k) {
+      if (A.over() && /^(prep|check|seats)$/.test(k)) return '';
       if (k === 'prep') {
         const r = A.S.get('tc.ready.' + A.curId, null);
-        return r ? `<span data-ready>${r.pc}%</span>` : '';
+        return r ? `<span data-ready${r.pc >= 100 ? ' class="okt"' : ''}>${r.pc}%</span>${r.pc >= 100 ? A.mark() : ''}` : '';
       }
       if (k === 'check') {
         const n = window.TCCheck?.state().bad;
@@ -154,7 +155,7 @@
         gps = A.S.get('tc.live', false),
         keys = ['gemini', 'openrouter', 'groq'].some(p => window.TCAI?.key(p)),
         u = window.TCWeb?.update || window.TCUpdate?.();
-      el.innerHTML = `${u?.web ? `<button class="golink upd" type="button" data-act="webupd"><b>${tr('Νέα έκδοση')} ${A.esc(u.v)}</b><span>${tr('Ενημέρωση τώρα: έχει κατέβει ήδη και τα δεδομένα σου μένουν.')}</span></button>` : u ? `<a class="golink upd" href="${u.url}" target="_blank" rel="noopener" data-net><b>${tr('Νέα έκδοση')} ${A.esc(u.v)}</b><span>${tr('Πάτα για λήψη· άνοιξε το αρχείο για να ενημερωθεί η εφαρμογή. Τα δεδομένα σου μένουν.')}</span></a>` : ''}
+      el.innerHTML = `${u?.web ? `<button class="golink upd" type="button" data-act="webupd"><b class="okt">${A.mark()}${tr('Νέα έκδοση')} ${A.esc(u.v)}</b><span>${tr('Ενημέρωση τώρα: έχει κατέβει ήδη και τα δεδομένα σου μένουν.')}</span></button>` : u ? `<button class="golink upd" type="button" data-act="updwin"><b class="okt">${A.mark()}${tr('Νέα έκδοση')} ${A.esc(u.v)}</b><span>${tr('Δες τι αλλάζει και κατέβασέ τη. Τα δεδομένα σου μένουν.')}</span></button>` : ''}
       ${window.TCWeb?.wantsInstall() ? go('#install', tr('Βάλ’ τη στην οθόνη Αφετηρίας'), tr('Τρία βήματα, δωρεάν, χωρίς App Store.')) : ''}
       ${window.TCWeb?.droid() ? `<button class="golink" type="button" data-act="instgo" data-net><b>${tr('Έχεις Android; Κατέβασε την εφαρμογή')}</b><span>${tr('Με ειδοποιήσεις και widget.')}</span></button>` : ''}
       <h3 class="cap">${tr('Στο ταξίδι')}</h3>
@@ -165,6 +166,7 @@
       ${go('#backup', tr('Αντίγραφο ασφαλείας'), tr('Όλα σε ένα αρχείο· επαναφορά σε αυτό ή σε άλλο κινητό.'))}
       ${A.T ? go('#docs', tr('Κλείδωμα εγγράφων'), window.TCPlat.web ? tr('PIN για ταυτότητα και διαβατήριο.') : tr('PIN ή δακτυλικό για ταυτότητα και διαβατήριο.'), yes(A.S.get('tc.pin', null))) : ''}
       ${go('#privacy', tr('Απόρρητο'), tr('Τι φεύγει από το κινητό, πότε και για πού.'))}
+      ${go('#sources', tr('Πηγές δρομολογίων'), tr('Από πού έρχονται οι ώρες, με ποια άδεια και τι λείπει.'))}
       <h3 class="cap">${tr('Βοήθεια')}</h3>
       ${A.T ? `<button class="golink" type="button" data-act="tour"><b>${tr('Περιήγηση της εφαρμογής')}</b><span>${tr('Τέσσερις οθόνες με τα βασικά.')}</span></button>` : ''}
       ${go('#status', tr('Κατάσταση υπηρεσιών'), tr('Ποιες δωρεάν υπηρεσίες απαντούν τώρα.'))}
@@ -172,7 +174,6 @@
       <button class="golink" type="button" data-act="shareapp"><b>${tr('Στείλε την εφαρμογή σε φίλο')}</b><span>${tr('Ένα μήνυμα με το link για iPhone και για Android.')}</span></button>
       <button class="golink" type="button" data-act="report"><b>${tr('Κάτι δεν πάει καλά')}</b><span>${tr('Γράψε τι έγινε και στείλ’ το. Βλέπεις πρώτα τι θα σταλεί.')}</span></button>
       ${go('#reports', tr('Οι αναφορές μου'), tr('Όσες έγραψες, και όσες περιμένουν internet.'))}
-      <p class="muted">${tr('Ώρες και καθυστερήσεις τρένων')}: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a></p>
       <p class="muted">Trip Companion ${A.esc(window.TC_VERSION || '')}</p>`;
     }
     // plain links on the other tabs, only where the tool belongs

@@ -169,7 +169,7 @@
             what: clean(what),
             platform: window.TCNext.platform(r),
             place: x.got ? r.to : r.from,
-            src: K ? {name: K.src || 'Transitous', day: A.ymd(new Date(K.ts))} : null,
+            src: K ? {name: K.src || TCServer.host() || tr('Δρομολόγιο'), day: A.ymd(new Date(K.ts))} : null,
             seat: seat?.s || null
           });
         })
