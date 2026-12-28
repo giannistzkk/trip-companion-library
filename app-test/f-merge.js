@@ -269,7 +269,8 @@ window.TCMerge = (() => {
     const before = new Set(was.k),
       gone = was.k.filter(k => !now.has(k)),
       fresh = [...now.keys()].filter(k => !before.has(k));
-    const put = (k, o) => (L[k] = {...o, ts, ...(L[k]?.p ? {p: L[k].p} : {})});
+    // (always later than what the diary already says about it: the clock of a friend may be ahead)
+    const put = (k, o) => (L[k] = {...o, ts: Math.max(ts, (L[k]?.ts || 0) + 1), ...(L[k]?.p ? {p: L[k].p} : {})});
     gone.forEach(k => put(k, {d: 1}));
     fresh.forEach(k => L[k]?.d && put(k, {d: 0}));
     // which row a new one was before
@@ -295,7 +296,7 @@ window.TCMerge = (() => {
     const lost = new Set(gone);
     const S = snap(T);
     new Set([...Object.keys(was.f), ...Object.keys(S.f)]).forEach(p => {
-      if (was.f[p] !== S.f[p] && !lost.has(p.slice(0, p.lastIndexOf('|')))) L['=' + p] = {ts};
+      if (was.f[p] !== S.f[p] && !lost.has(p.slice(0, p.lastIndexOf('|')))) L['=' + p] = {ts: Math.max(ts, (L['=' + p]?.ts || 0) + 1)};
     });
     return {log: trim(L), snap: S, rows: rowsOf(T)};
   }
@@ -311,10 +312,13 @@ window.TCMerge = (() => {
     const E = Object.entries(L);
     return E.length <= 3000 ? L : Object.fromEntries(E.sort((a, b) => b[1].ts - a[1].ts).slice(0, 2500));
   };
+  // a time that no clock of a phone says (1e300) could never be passed by a later change
+  const sane = ts => Math.min(+ts || 0, 4e12);
   function joinLogs(a, b) {
     const L = {...a};
     Object.entries(b || {}).forEach(([k, x]) => {
-      if (!x || typeof x !== 'object' || !Number.isFinite(+x.ts)) return;
+      if (!x || typeof x !== 'object' || !Number.isFinite(+x.ts) || k === '__proto__') return;
+      x = {...x, ts: sane(x.ts)};
       const y = L[k];
       const z = !y || x.ts > y.ts || (x.ts === y.ts && x.d && !y.d) ? [x, y || {}] : [y, x];
       L[k] = {...z[0]};
@@ -366,5 +370,5 @@ window.TCMerge = (() => {
   }
   // the trip without one thing, whatever it is (the stays keep their days)
   const without = (T, k) => join(T, T, {dead: q => q === k});
-  return {without, revive, keys, fields, join, observe, joinLogs, twins, three, hash, snap, same, _test: {weave, alike}};
+  return {sane, without, revive, keys, fields, join, observe, joinLogs, twins, three, hash, snap, same, _test: {weave, alike}};
 })();

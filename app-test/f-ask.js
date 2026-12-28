@@ -8,7 +8,7 @@
       busy = false;
     const hist = () => A.S.get('tc.chat.' + A.curId, []);
     const setHist = h => A.S.set('tc.chat.' + A.curId, h.slice(-40));
-    const plain = s => A.txt(s).replace(/\s+/g, ' ').trim();
+    const plain = s => A.plain(s);
     // what the assistant knows: the plan condensed (no map geometry)
     function context() {
       const T = A.T,

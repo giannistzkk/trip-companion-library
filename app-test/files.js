@@ -240,6 +240,8 @@ window.TCFiles = (() => {
   }
   const opened = () => setTimeout(() => (out = false), 2500); // (some phones never say that the sheet closed)
   async function give(blob, name, text) {
+    // (a name out of somebody else's copy may hold a way to another folder: «../shared_prefs/…»)
+    name = String(name || 'file').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^\.+/, '') || 'file';
     const C = window.Capacitor,
       native = !!C?.isNativePlatform?.();
     if (native) {
@@ -319,7 +321,7 @@ window.TCFiles = (() => {
     }
     const lib = await import('./lib/pdf.min.js');
     lib.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.js', document.baseURI).href;
-    const pdf = await lib.getDocument({data: new Uint8Array(await r.blob.arrayBuffer())}).promise,
+    const pdf = await lib.getDocument({data: new Uint8Array(await r.blob.arrayBuffer()), isEvalSupported: false}).promise,
       page = await pdf.getPage(1),
       vp = page.getViewport({scale: width / page.getViewport({scale: 1}).width}),
       c = document.createElement('canvas');
@@ -425,7 +427,7 @@ window.TCFiles = (() => {
       try {
         const lib = await import('./lib/pdf.min.js');
         lib.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.js', document.baseURI).href;
-        const pdf = await lib.getDocument({data: new Uint8Array(await r.blob.arrayBuffer())}).promise;
+        const pdf = await lib.getDocument({data: new Uint8Array(await r.blob.arrayBuffer()), isEvalSupported: false}).promise;
         body.innerHTML = '';
         body.classList.add('pdf');
         zoomable(body);

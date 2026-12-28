@@ -8,13 +8,9 @@
     const FIXED = ['train', 'bus', 'flight', 'ferry'];
     let A,
       st = {key: null, mode: 'missed', delay: 30, alts: null, err: '', busy: false, pick: null, manual: ''};
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const nameOf = p => (!p ? '' : typeof p === 'string' ? p : p.name || '');
-    const hm = m =>
-      `${String(Math.floor((((m % 1440) + 1440) % 1440) / 60)).padStart(2, '0')}:${String(((m % 60) + 60) % 60).padStart(2, '0')}`;
+    const hm = m => A.hhmm(m);
     const ARR =
       /(?:άφιξη|φτάνεις|arr(?:ival|\.)?|ankunft|an\b|arrivée|llegada|arrivo)\s*(?:στις|at|um|à|a las|alle)?\s*~?(\d{1,2})[:.](\d{2})/i;
 

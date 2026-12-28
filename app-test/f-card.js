@@ -18,10 +18,7 @@
       lastBlob = null,
       lastKey = '';
     const opts = () => ({style: 'ticket', fmt: 'post', photos: true, ...A.S.get('tc.card', {})});
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const up = s => (A.capsText ? A.capsText(String(s)) : String(s)).toUpperCase();
     const num = n => Math.round(n || 0).toLocaleString(I18N.loc);
 
@@ -86,13 +83,7 @@
         .slice(0, 3) || '···';
 
     // ---------- canvas helpers
-    const loadImg = u =>
-      new Promise(res => {
-        const i = new Image();
-        i.onload = () => res(i);
-        i.onerror = () => res(null);
-        i.src = u;
-      });
+    const loadImg = u => A.loadImg(u);
     async function images(ids) {
       const out = [];
       for (const f of ids) {

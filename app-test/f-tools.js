@@ -4,7 +4,7 @@
     const tr = window.I18N ? I18N.t : s => s;
     let A;
     const NATIVE = () => !!window.Capacitor?.isNativePlatform?.();
-    const plain = s => A.txt(s).replace(/\s+/g, ' ').trim();
+    const plain = s => A.plain(s);
 
     // ---------- SOS: share where I am + where I sleep tonight
     const pos = () =>
@@ -67,13 +67,16 @@
     }
 
     // ---------- backup / restore
-    const SKIP = /^tc\.(gemini|openrouter|groq|bkpass|pin|gen|restored|aicool|aimodels|plans|sources|inst|bkw|bksnooze)$/; // the AI keys stay on this phone only
+    const SKIP = /^tc\.(gemini|openrouter|groq|bkpass|pin|gen|restored|aicool|aimodels|plans|sources|inst|bkw|bksnooze|cfg|cfgts|rules|rulests|upd|updts)$/; // the AI keys stay on this phone only, and the addresses of the services come only from us
     async function backup(opts) {
       const ls = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         if (/^tc\./.test(k) && !SKIP.test(k)) ls[k] = localStorage.getItem(k);
       }
+      // the documents behind a PIN go encrypted; without this they would never open on another phone (the fingerprint stays here)
+      const P = window.TCSecure?.pin();
+      if (P) ls['tc.pin'] = JSON.stringify({...P, bio: false});
       const files = {};
       for (const k of await TCFiles.keys()) {
         const r = await TCFiles.getRaw(k);
@@ -146,16 +149,31 @@
         A.toast(tr('Δεν είναι αρχείο αντιγράφου ασφαλείας'));
         return;
       }
-      const n = (() => {
-        try {
-          return JSON.parse(j.ls['tc.trips'] || '[]').length;
-        } catch (e) {
-          return 0;
-        }
-      })();
+      // every trip of the list must open; the ones that do not stay out, and it says which
+      const off = [];
+      let list = null;
+      try {
+        list = JSON.parse(j.ls['tc.trips'] || '[]').filter(t => {
+          try {
+            const T = JSON.parse(j.ls['tc.trip.' + t.id]);
+            if (T.days.length && A.norm(T).days.length) return true;
+          } catch (e) {}
+          off.push(String(t?.title || '?'));
+          return false;
+        });
+      } catch (e) {}
+      if (!list || (off.length && !list.length)) {
+        A.toast(tr('Το αντίγραφο είναι χαλασμένο. Η επαναφορά δεν έγινε. Όλα είναι όπως πριν.'));
+        return;
+      }
+      if (off.length) j.ls['tc.trips'] = JSON.stringify(list);
+      const n = list.length;
+      // a copy of an older version does not say how they open: only the phone where they were locked can
+      const locked = Object.values(j.files || {}).some(r => r.enc) && !j.ls['tc.pin'],
+        pin = locked && localStorage.getItem('tc.pin');
       if (
         !(await A.sure(
-          `${tr('Επαναφορά από')} ${String(j.ts || '').slice(0, 10)}: ${n} ${trn(n, tr('ταξίδι'), tr('ταξίδια'))}, ${Object.keys(j.files || {}).length} ${trn(Object.keys(j.files || {}).length, tr('αρχείο'), tr('αρχεία'))}. ${tr('Ό,τι υπάρχει τώρα στο κινητό θα αντικατασταθεί. Συνέχεια;')}`,
+          `${tr('Επαναφορά από')} ${String(j.ts || '').slice(0, 10)}: ${n} ${trn(n, tr('ταξίδι'), tr('ταξίδια'))}, ${Object.keys(j.files || {}).length} ${trn(Object.keys(j.files || {}).length, tr('αρχείο'), tr('αρχεία'))}. ${off.length ? `${tr('Δεν διαβάζονται και θα λείπουν')}: ${off.join(', ')}. ` : ''}${locked && !pin ? tr('Τα έγγραφα με PIN αυτού του αντιγράφου δεν θα ανοίγουν σε αυτό το κινητό.') + ' ' : ''}${tr('Ό,τι υπάρχει τώρα στο κινητό θα αντικατασταθεί. Συνέχεια;')}`,
           tr('Επαναφορά')
         ))
       )
@@ -192,7 +210,8 @@
       mine().forEach(k => localStorage.removeItem(k));
       try {
         for (const [k, v] of Object.entries(j.ls))
-          if (/^tc\./.test(k) && !SKIP.test(k) && typeof v === 'string') localStorage.setItem(k, v);
+          if (/^tc\./.test(k) && (k === 'tc.pin' || !SKIP.test(k)) && typeof v === 'string') localStorage.setItem(k, v);
+        if (pin) localStorage.setItem('tc.pin', pin);
         Object.entries(keep).forEach(([k, v]) => localStorage.setItem(k, v));
         localStorage.setItem('tc.restored', JSON.stringify(names));
       } catch (e) {
@@ -219,7 +238,7 @@
       }
       el.innerHTML = `<div class="sec"><h3>${tr('Αντίγραφο ασφαλείας')}</h3><p>${window.TCPlat.ios ? tr('Ένα αρχείο με όλα: ταξίδια, έξοδα, λίστες, ημερολόγιο, έγγραφα και φωτογραφίες. Κράτησέ το στο iCloud Drive, στο email σου ή σε άλλο κινητό. Τα κλειδιά AI δεν μπαίνουν μέσα.') : tr('Ένα αρχείο με όλα: ταξίδια, έξοδα, λίστες, ημερολόγιο, έγγραφα και φωτογραφίες. Κράτησέ το στο Google Drive, στο email σου ή σε άλλο κινητό. Το κλειδί Gemini δεν μπαίνει μέσα.')}</p>
       <p class="muted">${last ? tr('Τελευταίο αντίγραφο:') + ' ' + new Date(last).toLocaleDateString(I18N.loc) : tr('Δεν έχεις κρατήσει αντίγραφο ακόμα.')} · ${tr('Κείμενα')} ${TCFiles.size(used * 2)}</p>${window.TCWeb?.note() || ''}
-      <label class="fl"><span>${tr('Κωδικός (προαιρετικός): κρυπτογραφεί το αρχείο')}</span><input type="password" id="bkpass" autocomplete="new-password"></label>
+      <label class="fl"><span>${tr('Κωδικός (προαιρετικός): κρυπτογραφεί το αρχείο')}</span><input type="password" id="bkpass" autocomplete="new-password"></label>${window.TCSecure?.pin() ? `<p class="muted">${tr('Έχεις έγγραφα με PIN. Βάλε κωδικό και στο αντίγραφο, για να μην τα ανοίξει όποιος βρει το αρχείο.')}</p>` : ''}
       <div class="btns"><button class="btn pri" type="button" data-act="bkup">${tr('Δημιουργία αντιγράφου')}</button></div>${window.TCSecure?.autoHtml?.() || ''}</div>
       <div class="sec"><h3>${tr('Επαναφορά')}</h3><p>${tr('Διάλεξε ένα αρχείο αντιγράφου. Αντικαθιστά ό,τι υπάρχει τώρα στο κινητό.')}</p><div class="btns"><button class="btn" type="button" data-act="bkrestore">${tr('Επαναφορά από αρχείο')}</button></div></div>`;
     }

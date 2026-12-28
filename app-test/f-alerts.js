@@ -15,7 +15,7 @@
     const setCfg = c => A.S.set('tc.notif', c);
     const TRANSPORT = ['train', 'metro', 'tram', 'bus', 'flight', 'ferry', 'car', 'cable'];
     const isMove = r => r.move || TRANSPORT.includes(r.mode);
-    const plain = s => A.txt(s).replace(/\s+/g, ' ').trim();
+    const plain = s => A.plain(s);
 
     // ---------- the day's time zone (plans are written in local time; the phone may still be at home)
     const TZ = [
@@ -282,8 +282,7 @@
     }
     // The zone of one row: where it leaves from (a landing: where it lands), else the last place before it on that day, else the first
     // one after it. A day that starts with a flight from Athens to Madrid goes on in the time of Madrid.
-    const ARRIVE = /^\W*(?:προσγει|άφιξη|φτάνεις|arriv|landing|llegada|ankunft|arrivo|atterr)/i,
-      lands = row => ARRIVE.test(plain(row?.what)),
+    const lands = row => A.arrives(plain(row?.what)),
       zp = p => (p && typeof p === 'object' && p.lat != null && p.lon != null ? tzAt(+p.lat, +p.lon) : null);
     function zone(di, ri) {
       const R = A.T.days[di]?.rows || [],

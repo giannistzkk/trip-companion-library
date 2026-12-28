@@ -6,9 +6,25 @@ window.TCDocs = (() => {
   const utf8 = new TextDecoder('utf-8');
 
   // ---------- zip (docx / odt) with the browser's own inflate
-  async function inflateRaw(u8) {
-    const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return new Uint8Array(await new Response(s).arrayBuffer());
+  // (never more than max: a small file made on purpose can open to gigabytes and close the app)
+  async function inflateRaw(u8, max = 60e6) {
+    const r = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),
+      L = [];
+    let n = 0;
+    for (let x; !(x = await r.read()).done; ) {
+      if ((n += x.value.length) > max) {
+        r.cancel().catch(() => {});
+        throw new Error(tr('Το αρχείο είναι πολύ μεγάλο'));
+      }
+      L.push(x.value);
+    }
+    const out = new Uint8Array(n);
+    let at = 0;
+    for (const x of L) {
+      out.set(x, at);
+      at += x.length;
+    }
+    return out;
   }
   async function unzip(buf, want) {
     const u8 = new Uint8Array(buf),
@@ -634,5 +650,5 @@ window.TCDocs = (() => {
       info: a.extra ? [{h: tr('Σημειώσεις'), items: [a.extra.trim()]}] : []
     };
   }
-  return {extract, textToTrip, voiceToTrip, leadDate, monOf, fold};
+  return {inflateRaw, extract, textToTrip, voiceToTrip, leadDate, monOf, fold};
 })();

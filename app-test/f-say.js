@@ -8,11 +8,8 @@
     const tr = window.I18N ? I18N.t : s => s;
     let A;
     const C = () => window.TCChange;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const fill = (s, o) => Object.entries(o).reduce((t, [k, v]) => t.split(`{${k}}`).join(v), s);
+    const plain = s => A.plain(s);
+    const fill = (s, o) => A.fillIn(s, o);
     // the same number of letters as the text, so that places in it can be cut out of the original
     const fold = s =>
       [...String(s || '')]

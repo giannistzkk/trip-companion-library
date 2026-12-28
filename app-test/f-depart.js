@@ -16,20 +16,12 @@
       busy = '',
       pick = false,
       seq = 0;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const fold = s =>
-      String(s || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/ς/g, 'σ');
+    const plain = s => A.plain(s);
+    const fold = s => A.fold(s);
     const N = () => window.TCX.find(x => x._test?.ends)?._test;
     const native = () => (window.Capacitor?.isNativePlatform?.() ? window.TCClock.plug('TCNative') : null);
     const keyOf = x => x.d.date + '|' + x.ri;
-    const has = p => p && typeof p === 'object' && p.lat != null && p.lon != null;
+    const has = p => A.onMap(p);
     const on = () => A.S.get('tc.notif', {}).delay !== false;
 
     // ---------- the ticket

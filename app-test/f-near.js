@@ -37,15 +37,10 @@
       wc: t => t.amenity === 'toilets',
       rest: t => t.tourism === 'viewpoint' || t.leisure === 'park'
     };
+    // a place is a place only with real numbers: they are written into the page and into the link to the map
+    const real = L => (Array.isArray(L) ? L : []).filter(x => Number.isFinite(x?.lat) && Number.isFinite(x.lon) && x.tags);
     const store = () => A.S.get('tc.near.' + A.curId, {});
-    function km(a, b) {
-      const Rr = 6371,
-        r = Math.PI / 180,
-        dl = (b.lat - a.lat) * r,
-        dn = (b.lon - a.lon) * r;
-      const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2;
-      return 2 * Rr * Math.asin(Math.sqrt(h));
-    }
+    const km = (a, b) => window.TCTimes.km(a, b);
     function bearing(a, b) {
       const r = Math.PI / 180,
         y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r),
@@ -88,7 +83,7 @@
                 opening_hours: x.tags?.opening_hours
               }
             }))
-            .filter(x => x.lat != null);
+            .filter(x => real([x]).length);
         } catch (er) {
           clearTimeout(to);
           down[u] = TCClock.real();
@@ -168,7 +163,7 @@
             if (!best || k < best.k) best = {k, v, s};
           });
           if (best?.k <= 5) {
-            list = best.v.items;
+            list = real(best.v.items);
             src = best.s.name + ' · ' + tr('αποθηκευμένα');
           } else {
             try {
@@ -277,7 +272,7 @@
         N = store(),
         W = A.S.get('tc.win.' + A.curId, {});
       Object.values(N).forEach(v =>
-        (v.items || []).forEach(x => {
+        real(v.items).forEach(x => {
           const k = Object.keys(MATCH).find(m => MATCH[m](x.tags));
           if (k)
             F.push({

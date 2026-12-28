@@ -19,10 +19,7 @@
       NEAR = 200,
       SOON = 45,
       V = 2; // how places are matched: kept answers of an older way are asked again
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const has = p => p && typeof p === 'object' && p.lat != null && p.lon != null && Number.isFinite(+p.lat);
     const hm = m =>
       m === 1440 ? '24:00' : `${A.pad(Math.floor((((m % 1440) + 1440) % 1440) / 60))}:${A.pad(((m % 60) + 60) % 60)}`;
@@ -131,7 +128,7 @@
           if (!n || NOT.test(n) || rail.has(n) || (st && has(st) && window.TCTimes.km(st, r.to) < 0.08)) return;
           const m = A.mins(r.t),
             z = /[–—-]\s*(\d{1,2})[:.](\d{2})/.exec(plain(r.t)),
-            w = /^\W*(?:περπάτημα|με τα πόδια|walk)/i.test(plain(r.what))
+            w = /^[^\p{L}\d]*(?:περπάτημα|με τα πόδια|walk)/iu.test(plain(r.what))
               ? +(/(\d{1,2})\s*(?:′|'|λεπτ|min)/.exec(plain(r.what))?.[1] || 0)
               : 0,
             nx = d.rows

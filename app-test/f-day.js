@@ -20,26 +20,20 @@
       c5 = m => Math.ceil(m / 5) * 5;
     const cp = x => JSON.parse(JSON.stringify(x));
     const has = p => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const hm = m => `${A.pad(Math.floor(m / 60) % 24)}:${A.pad(m % 60)}`;
+    const plain = s => A.plain(s);
+    const hm = m => A.hhmm(m);
     const fold = s =>
       String(s || '')
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim();
-    const fill = (s, o) => Object.entries(o).reduce((t, [k, v]) => t.split(`{${k}}`).join(v), s);
+    const fill = (s, o) => A.fillIn(s, o);
     const store = () => A.S.set(KEY, D);
 
     // ---------- a day as walls and stops
     const isStop = r => !!r._s || r._k === 'lunch' || r._k === 'rest';
-    const range = r => {
-      const z = [...plain(r.t).matchAll(/(\d{1,2}):(\d{2})/g)].map(m => +m[1] * 60 + +m[2]);
-      return [z[0] ?? null, z[1] ?? null];
-    };
+    const range = r => A.fromTo(r.t);
     // rows of a trip that was not made by f-fill.js (AI) get the same marks: a sight has a place, an hour and is not a journey
     function mark(d) {
       d.rows.forEach((r, i) => {

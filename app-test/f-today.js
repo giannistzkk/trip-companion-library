@@ -16,16 +16,8 @@
       tourEl = null,
       tourW = null,
       sw = null;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const fold = s =>
-      String(s || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/ς/g, 'σ');
+    const plain = s => A.plain(s);
+    const fold = s => A.fold(s);
     // ---------- folding
     function foldToday() {
       const root = A.$('#today');
@@ -640,8 +632,9 @@
     function liveOf(N) {
       const Nx = window.TCX.find(x => x._test?.ends)?._test,
         n = Nx?.next(),
-        x = n?.x;
-      if (!x || ![x.d.date, TCTime.dateOf(x.di, x.ri)].includes(A.today()) || x.w - TCClock.now() > 14 * 3600e3) {
+        x = n?.x,
+        soon = x && x.w - TCClock.now() < 4 * 3600e3; // (22:40, and the train is at 00:30)
+      if (!x || (![x.d.date, TCTime.dateOf(x.di, x.ri)].includes(A.today()) && !soon) || x.w - TCClock.now() > 14 * 3600e3) {
         N.cancelOngoing().catch(() => {});
         return;
       }

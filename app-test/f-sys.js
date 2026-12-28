@@ -380,11 +380,13 @@ window.TCPlat = (() => {
       .split('.')
       .map(n => +n || 0)
       .reduce((s, n, i) => s + n * Math.pow(1000, 2 - i), 0);
+  // the address of an APK comes from the network, so only one of our own releases is ever opened; for any other, the known page of ours
+  const ours = u => (u ? {...u, url: /^https:\/\/github\.com\/tripcompanion-app\/[\w./-]+\.apk$/i.test(u.url || '') ? u.url : window.TCLinks.apk} : null);
   async function checkUpdate() {
     if (window.TCPlat.web || !navigator.onLine || !window.TC_VERSION) return; // (an APK is only for the Android app)
     const lastC = get('tc.updts', 0);
     if (TCClock.real() - lastC < 12 * 3600e3) {
-      upd = get('tc.upd', null);
+      upd = ours(get('tc.upd', null));
       if (upd && vnum(upd.v) <= vnum(window.TC_VERSION)) upd = null; // it has been installed since
       return;
     }
@@ -395,7 +397,7 @@ window.TCPlat = (() => {
       const j = await r.json();
       const v = String(j.tag_name || '').replace(/^v/, ''),
         apk = (j.assets || []).find(a => /\.apk$/i.test(a.name));
-      upd = vnum(v) > vnum(window.TC_VERSION) && apk ? {v, url: apk.browser_download_url, page: j.html_url, size: apk.size || 0} : null;
+      upd = vnum(v) > vnum(window.TC_VERSION) && apk ? ours({v, url: apk.browser_download_url, page: j.html_url, size: +apk.size || 0}) : null;
       set('tc.upd', upd);
     } catch (e) {}
   }

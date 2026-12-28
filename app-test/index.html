@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0d0d0d">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' 'sha256-UUy8H4RwllPkByAr1YZ1YG0HrQqzQDDzWobDoofEcs0=' 'sha256-5hR1W0TVMi5NavpZAG5X2ctInzwLHPs3zMMDKPWUA0g=' 'sha256-lOUwHtLtYkXcREMW/1S0Vx6c7GwAOfmxxi7pdRmBQFE=' 'sha256-dv79mrXLM3b2ZxKoMw0+VEhVXfGAMaPlPxtt0N20daQ=' 'sha256-DUckzCBCbAE4m7r3nFqGrhHA7q6fwhstC2eZ9BBt2+c=' 'sha256-mcQejwPnwxCHfayhN7t8Ien3KRF27by722ZwpUqklpg='; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
 <script>(function () {
   try {
     new RegExp('(?<=a)b');
@@ -270,6 +271,32 @@ body {
  <div class="bl"><svg class="bc" viewBox="0 0 100 100" fill="#fff"><path d="M21 38v-7a4 4 0 014-4h8a4 4 0 014 4v7h-4v-7h-8v7z"/><path d="M10 43a5 5 0 015-5h4v44h-4a5 5 0 01-5-5zM22 38h14v44H22zM39 38h4a5 5 0 015 5v34a5 5 0 01-5 5h-4z"/><path d="M14 82h6v4h-6zM38 82h6v4h-6z"/></svg><div class="bh"><svg class="bp" viewBox="0 0 100 100"><path fill="#fff" transform="translate(73 38) rotate(45) scale(.54)" d="M0-50C4-50 6-45 6-40V-12L48 10V18L7 8 6 32 20 43V48L4 45 0 50-4 45-20 48V43L-6 32-7 8-48 18V10L-6-12V-40C-6-45-4-50 0-50z"/></svg></div></div>
  <div class="bt"><span>T</span><span>R</span><span>I</span><span>P</span><i></i><span>C</span><span>O</span><span>M</span><span>P</span><span>A</span><span>N</span><span>I</span><span>O</span><span>N</span></div>
 </div>
+<script id="oldjs">
+// i18n-off
+/* The page of the app is shown by the phone's own WebView. One that was never updated (before version 97, 2022) cannot read the code and left an
+   empty screen: here it is said in words what to do. Only in the Android app, and written so that an old one can read it. */
+(function () {
+  if (!window.TCSplash || Array.prototype.findLast) return;
+  var u = navigator.userAgent, old = /Android [6-9]\b/.test(u), n = old ? 'Google Chrome' : 'Android System WebView',
+    L = {
+      el: ['Θέλει μια ενημέρωση', 'Το «' + n + '» του κινητού σου είναι παλιό και η εφαρμογή δεν ανοίγει. Ενημέρωσέ το από το Google Play και άνοιξέ την ξανά. Τα ταξίδια σου είναι στη θέση τους.', 'Άνοιγμα Google Play'],
+      en: ['An update is needed', 'The “' + n + '” of your phone is old and the app cannot open. Update it from Google Play and open the app again. Your trips are still there.', 'Open Google Play'],
+      es: ['Falta una actualización', '«' + n + '» de tu teléfono es antiguo y la aplicación no se abre. Actualízalo en Google Play y vuelve a abrirla. Tus viajes siguen ahí.', 'Abrir Google Play'],
+      de: ['Ein Update fehlt', '„' + n + '“ auf deinem Handy ist veraltet und die App öffnet sich nicht. Aktualisiere es bei Google Play und öffne die App wieder. Deine Reisen sind noch da.', 'Google Play öffnen'],
+      it: ['Serve un aggiornamento', '“' + n + '” del tuo telefono è vecchio e l’app non si apre. Aggiornalo da Google Play e riapri l’app. I tuoi viaggi sono ancora lì.', 'Apri Google Play']
+    }, l = navigator.language.slice(0, 2);
+  try {
+    l = JSON.parse(localStorage.getItem('tc.lang')) || l;
+  } catch (e) {}
+  var t = L[l] || L.en, e = document.createElement('div');
+  e.id = 'oldweb';
+  e.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#fff;color:#000;padding:96px 24px 24px;font:18px/1.5 Archivo,sans-serif';
+  e.innerHTML = '<h1 style="font-size:28px;line-height:1.2;margin:0 0 16px">' + t[0] + '</h1><p style="margin:0 0 28px">' + t[1] + '</p><a style="display:block;background:#000;color:#fff;text-align:center;text-decoration:none;padding:16px;font-weight:700" href="https://play.google.com/store/apps/details?id=' + (old ? 'com.android.chrome' : 'com.google.android.webview') + '">' + t[2] + '</a>';
+  document.body.appendChild(e);
+  window.TCSplash.painted();
+})();
+// i18n-on
+</script>
 <script id="bootjs">
 /* The opening screen (#boot): red, the suitcase, the airplane takes off, the name turns like a departure board,
    then the red slides away. Every movement is CSS on transform/opacity, so it runs smoothly while the app is still loading;
@@ -548,7 +575,7 @@ body {
  </div>
  <div class="mapcalcbar"><button class="btn small" type="button" data-act="mapcalc" data-net hidden id="mapcalc">Δοκίμασε ξανά</button></div>
  <div class="mapwrap"><ul class="maplist" id="maplist" role="listbox" hidden></ul><div id="mapel"></div>
-  <div class="mapbtns"><button type="button" id="mapoff" data-act="offmap" aria-label="Χάρτης χωρίς internet"></button><button type="button" data-act="mapkey" aria-label="Τι σημαίνουν οι γραμμές"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1.5"/></svg></button></div>
+  <div class="mapbtns"><button type="button" id="mapoff" data-act="offmap" aria-label="Χάρτης χωρίς internet"></button><button type="button" data-act="mapkey" aria-label="Τι σημαίνουν οι γραμμές"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1.5"/></svg></button><button type="button" id="mapnorth" data-act="mapnorth" aria-label="Ο βορράς πάνω" hidden><svg viewBox="0 0 24 24"><path class="n" d="M12 2l4.2 10H7.8z"/><path d="M12 22l4.2-10H7.8z"/></svg></button></div>
   <div class="mapmsg" id="mapmsg" hidden></div>
   <button type="button" class="mappoi" id="mappoi" data-act="mappoi" hidden></button>
   <div class="mapattr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-net>OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener" data-net>OpenFreeMap</a></div></div>

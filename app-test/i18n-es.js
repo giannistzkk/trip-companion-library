@@ -3109,5 +3109,12 @@
   'Διάλεξε με τι θα πας.': 'Elige cómo irás.',
   'Σε': 'En',
   'Ένα έξοδο είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκε.': 'Un gasto está en {c} y no hay tipo de cambio: no se ha añadido.',
-  '{n} έξοδα είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκαν.': '{n} gastos están en {c} y no hay tipo de cambio: no se han añadido.'
+  '{n} έξοδα είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκαν.': '{n} gastos están en {c} y no hay tipo de cambio: no se han añadido.',
+  'Τα έγγραφα με PIN αυτού του αντιγράφου δεν θα ανοίγουν σε αυτό το κινητό.': 'Los documentos con PIN de esta copia no se abrirán en este teléfono.',
+  'Έχεις έγγραφα με PIN. Βάλε κωδικό και στο αντίγραφο, για να μην τα ανοίξει όποιος βρει το αρχείο.': 'Tienes documentos con PIN. Pon también una contraseña a la copia, para que no los abra quien encuentre el archivo.',
+  'Το αντίγραφο είναι χαλασμένο. Η επαναφορά δεν έγινε. Όλα είναι όπως πριν.': 'La copia está dañada. No se restauró nada. Todo sigue como antes.',
+  'Δεν διαβάζονται και θα λείπουν': 'No se pueden leer y faltarán',
+  'Αυτή η πρόσκληση αλλάζει την παρέα του ταξιδιού: δεν θα λαμβάνεις πια από τους τωρινούς φίλους και το ταξίδι θα πηγαίνει σε όποιον έφτιαξε την πρόσκληση.': 'Esta invitación cambia el grupo del viaje: ya no recibirás nada de tus amigos actuales y el viaje irá a quien hizo la invitación.',
+  'Αλλαγή παρέας': 'Cambiar de grupo',
+  'Ο βορράς πάνω': 'El norte arriba'
 };

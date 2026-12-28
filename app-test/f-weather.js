@@ -8,7 +8,18 @@ window.TCWeather =
     let A,
       busy = null;
     const key = () => 'tc.wx.' + A.curId;
-    const data = () => A.S.get(key(), {ts: 0, days: {}});
+    // only numbers: what a service sends is written into the page
+    const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const clean = w => {
+      const r = {...w};
+      for (const k of ['code', 'tmax', 'tmin', 'pp', 'mm', 'years', 'wet']) if (k in r) r[k] = num(r[k]);
+      return r;
+    };
+    const data = () => {
+      const D = A.S.get(key(), null) || {},
+        L = Object.entries(D.days && typeof D.days === 'object' ? D.days : {});
+      return {ts: num(D.ts) || 0, days: Object.fromEntries(L.filter(([, w]) => w && typeof w === 'object').map(([d, w]) => [d, clean(w)]))};
+    };
     const WMO = c =>
       c == null
         ? ''

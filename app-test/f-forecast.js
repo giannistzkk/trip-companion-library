@@ -16,10 +16,7 @@
       FULL = 7;
     const sum = L => L.reduce((a, b) => a + b, 0),
       cents = n => Math.round(n * 100) / 100;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     // «~€25», «1.200 CZK», «£8» → in the currency of the trip, with the kept rates. {amt, miss: 'CZK' when there is no rate}
     function cost(t, T) {
       const own = T?.currency || A.CUR,

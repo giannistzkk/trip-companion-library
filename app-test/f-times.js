@@ -35,10 +35,7 @@
     const has = p =>
       p && typeof p === 'object' && Number.isFinite(+p.lat) && Number.isFinite(+p.lon) && (+p.lat || +p.lon);
     const N = () => window.TCX.find(x => x._test?.ends)?._test;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const hm = (t, z) =>
       new Intl.DateTimeFormat('en-GB', {
         hour: '2-digit',
@@ -647,8 +644,7 @@
         ${bk ? `<p class="harm">${tr('Έχεις κράτηση, έλεγξε με τον σιδηρόδρομο.')}</p>` : ''}
         <div class="seg2" role="group"><button type="button" data-ckpick="keep" aria-pressed="${p === 'keep'}">${tr('Κράτα το δικό μου')}</button>${bk ? '' : `<button type="button" data-ckpick="new" aria-pressed="${p === 'new'}">${tr('Άλλαξε')}</button>`}</div>${links(o.x)}</div>`;
     }
-    const clock = m =>
-      `${String(Math.floor((((m % 1440) + 1440) % 1440) / 60)).padStart(2, '0')}:${String(((m % 60) + 60) % 60).padStart(2, '0')}`;
+    const clock = m => A.hhmm(m);
     function page() {
       const el = A.$('#timesbody');
       if (!el || !A.T) return;

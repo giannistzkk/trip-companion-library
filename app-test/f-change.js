@@ -16,12 +16,9 @@
     const cp = x => JSON.parse(JSON.stringify(x));
     const has = p => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
     const km = (a, b) => (has(a) && has(b) ? TCTimes.km(a, b) : 0);
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const fill = (s, o) => Object.entries(o).reduce((t, [k, v]) => t.split(`{${k}}`).join(v), s);
-    const hm = m => `${A.pad(Math.floor(m / 60) % 24)}:${A.pad(m % 60)}`;
+    const plain = s => A.plain(s);
+    const fill = (s, o) => A.fillIn(s, o);
+    const hm = m => A.hhmm(m);
     const place = p => ({name: p.name, lat: p.lat, lon: p.lon});
     const no = (t, more) => Object.assign(new Error(t), {why: true}, more);
     const FAR = ['train', 'flight', 'ferry', 'bus', 'car'];
@@ -102,10 +99,7 @@
     }
 
     // ---------- the rows of a day
-    const range = r => {
-      const z = [...plain(r.t).matchAll(/(\d{1,2}):(\d{2})/g)].map(m => +m[1] * 60 + +m[2]);
-      return [z[0] ?? null, z[1] ?? null];
-    };
+    const range = r => A.fromTo(r.t);
     // what only the traveller moves: journeys, check-in and out, luggage, going back to sleep
     // i18n-off
     const FIXED =
@@ -113,12 +107,7 @@
     const STATION = /^(στον σταθμο|at the station|en la estacion|am bahnhof|in stazione)/;
     const OWN = /κρατησ|κλεισμεν|εχω κλεισει|booked|booking|reserv|gebucht|prenotat|\bpnr\b|κωδικοσ|\bcode\b/i;
     // i18n-on
-    const folded = s =>
-      String(s || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/ς/g, 'σ');
+    const folded = s => A.fold(s);
     // a sight that one reaches by bus or metro is a visit, not a journey: «<b>Park</b>, 10:00–12:00»
     const visitBy = r => !['train', 'flight', 'ferry'].includes(r.mode) && !!r.to?.name && latin(/<b>([^<→]+)<\/b>/.exec(r.what || '')?.[1] || '') === latin(r.to.name);
     const journey = r => FAR.includes(r.mode) && r.move !== false && !!(r.from || r.to) && !visitBy(r);

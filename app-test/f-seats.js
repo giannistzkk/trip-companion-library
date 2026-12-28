@@ -10,10 +10,7 @@
     const DAYS = [60, 30, 14, 7, 2];
     let A,
       open = '';
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const store = () => A.S.get('tc.seats.' + A.curId, {});
     const save = S => A.S.set('tc.seats.' + A.curId, S);
     const NEED = () => ({

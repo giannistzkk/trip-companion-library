@@ -16,10 +16,7 @@
     const F = (w, px) => `${w} ${px}px Archivo, sans-serif`;
     let A,
       codes = false;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const up = s => (A.capsText ? A.capsText(String(s)) : String(s)).toUpperCase();
 
     const hide = x => window.TCCodes.hide(x);
@@ -379,7 +376,7 @@
       renderView();
       A.$('#xwork')?.scrollIntoView?.({block: 'nearest'});
       const name = fname('pdf');
-      let last = 0;
+      let last = -Infinity;
       try {
         await paint();
         const bl = await pdf(undefined, (v, what, more) => {

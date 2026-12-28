@@ -8,16 +8,8 @@
     const tr = window.I18N ? I18N.t : s => s;
     let A,
       st = {file: null, text: '', res: null, busy: false, err: '', applied: false, ai: true};
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const fold = s =>
-      String(s || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/ς/g, 'σ');
+    const plain = s => A.plain(s);
+    const fold = s => A.fold(s);
     const pad = n => String(n).padStart(2, '0');
     // («12 set 2027», «3 out 2027»: with the year they are months)
     const monOf = (w, y) => window.TCDocs.monOf(w) || (y && {set: 9, out: 10}[w.toLowerCase()]) || 0;

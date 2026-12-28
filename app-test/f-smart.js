@@ -13,10 +13,7 @@
     let A,
       tr8 = {busy: false, out: '', err: '', file: null},
       speaking = false;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     // ---------- rain plan
     function outdoor(d) {
       return d.rows

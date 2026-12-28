@@ -910,11 +910,15 @@ window.TCMap = (() => {
         // which a WebView before Chrome 130 ignores for an address like tcm://
         transformRequest: url => ({url: url.replace(OFM + '/sprites/', 'tcm://s/')}),
         attributionControl: false,
+        // it turns with two fingers, never tilts; the library asks for a clear twist first (25 px of arc), and a map that is left almost
+        // straight goes back to north by itself
+        bearingSnap: SNAP,
         dragRotate: false,
         pitchWithRotate: false,
+        touchPitch: false,
         maxPitch: 0
       });
-      map.touchZoomRotate.disableRotation();
+      map.on('rotate', compass);
       map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
       // my position button
       map.addControl(
@@ -1107,8 +1111,23 @@ window.TCMap = (() => {
     const fr = ground.length ? ground : data.lines.features;
     const b = bounds({features: opts.day != null && fr.length ? fr : [...fr, ...data.stays.features]});
     whole = b;
-    if (b) map.fitBounds(b, {padding: PAD, maxZoom: 14, duration: opts.animate === false ? 0 : 600});
+    // a day always starts with the north up
+    if (b) map.fitBounds(b, {padding: PAD, maxZoom: 14, bearing: 0, duration: opts.animate === false ? 0 : 600});
+    else map.jumpTo({bearing: 0});
+    compass();
     return {map, count: data.count};
+  }
+  // the compass: only on a map that is turned. The needle shows the north; a tap turns the map back, in the same place
+  const SNAP = 12; // degrees
+  function compass() {
+    const b = document.getElementById('mapnorth'),
+      a = map?.getBearing() || 0;
+    if (!b) return;
+    b.hidden = Math.abs(a) < 0.5;
+    b.querySelector('svg').style.transform = `rotate(${-a}deg)`;
+  }
+  function north() {
+    map?.easeTo({bearing: 0, duration: matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 300});
   }
   // room for the buttons at both sides
   const PAD = {top: 44, bottom: 44, left: 36, right: 66};
@@ -1154,6 +1173,7 @@ window.TCMap = (() => {
       map.fitBounds(b, {
         padding: PAD,
         maxZoom: 14,
+        bearing: map.getBearing() || 0, // (as the traveller turned it)
         duration: matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 700
       });
   }
@@ -1245,6 +1265,7 @@ window.TCMap = (() => {
     popup,
     km,
     reset,
+    north,
     select: k => select(k),
     get map() {
       return map;

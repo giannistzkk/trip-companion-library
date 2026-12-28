@@ -10,10 +10,7 @@
       /(?:πλατφόρμα|αποβάθρα|γραμμή|platform|track|gleis|bahnsteig|binario|voie|v[ií]a|and[eé]n|spoor|peron|nástupiště)\s*(?:n[oº.]?\s*)?([0-9]{1,2}[a-z]?)/i;
     let A,
       tick = 0;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const nameOf = p => (!p ? '' : typeof p === 'string' ? p : p.name || '');
     const coords = p => (p && typeof p === 'object' && p.lat != null && p.lon != null ? `${p.lat},${p.lon}` : '');
     function when(d, di, r, ri) {

@@ -6,10 +6,7 @@
     const tr = window.I18N ? I18N.t : s => s;
     let A,
       busy = false;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const J = () => A.S.get('tc.jr.' + A.curId, {});
     const putJ = v => A.S.set('tc.jr.' + A.curId, v);
 
@@ -80,14 +77,7 @@
       }
       return r;
     }
-    function dist(a, b) {
-      const R = 6371,
-        r = Math.PI / 180,
-        dl = (b.lat - a.lat) * r,
-        dn = (b.lon - a.lon) * r;
-      const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2;
-      return 2 * R * Math.asin(Math.sqrt(h));
-    }
+    const dist = (a, b) => window.TCTimes.km(a, b);
     // every named point of the trip (stays, stations) to name where a photo was taken
     function places() {
       const P = [];

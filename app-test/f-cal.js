@@ -18,11 +18,8 @@
       codes = false, // asked every time
       missed = false, // it did not work the first way
       wait = null; // what was just given to the calendar, until the traveller says if it went in
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const has = p => p && typeof p === 'object' && p.lat != null && p.lon != null;
+    const plain = s => A.plain(s);
+    const has = p => A.onMap(p);
     const cfg = () => ({alarm: 60, off: [], ...A.S.get('tc.calcfg', {})});
     const rec = () => A.S.get('tc.cal.' + A.curId, null);
     const modeName = m =>

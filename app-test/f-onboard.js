@@ -19,10 +19,7 @@
       board = null, // what is shown while stops and sights come: {el, stop}
       tried = {}, // key → when it was last asked for by itself
       mk = {watch: null, pos: null};
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const KEY = x => x.d.date + '|' + x.ri;
     const store = k => A.S.get(`tc.${k}.${A.curId}`, {});
     const put = (k, key, v) => {
@@ -32,14 +29,7 @@
     };
     const N = () => window.TCX.find(x => x._test?.ends)?._test;
     const ll = p => (p && typeof p === 'object' && p.lat != null && p.lon != null ? {lat: +p.lat, lon: +p.lon} : null);
-    function km(a, b) {
-      const R = 6371,
-        r = Math.PI / 180,
-        dl = (b.lat - a.lat) * r,
-        dn = (b.lon - a.lon) * r;
-      const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2;
-      return 2 * R * Math.asin(Math.sqrt(h));
-    }
+    const km = (a, b) => window.TCTimes.km(a, b);
     const hm = (ms, tz) => {
       try {
         return new Intl.DateTimeFormat('en-GB', {

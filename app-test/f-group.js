@@ -54,10 +54,7 @@
     }
     async function unpack(s) {
       const u = unb64u(s.slice(1));
-      if (s[0] === 'z')
-        return JSON.parse(
-          await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
-        );
+      if (s[0] === 'z') return JSON.parse(new TextDecoder().decode(await window.TCDocs.inflateRaw(u, 20e6)));
       return JSON.parse(new TextDecoder().decode(u));
     }
     function packet(withTrip, since = 0) {
@@ -136,7 +133,7 @@
         id = A.createTrip(A.norm(P.trip));
         if (!id) return;
         A.S.set(K('gid', id), P.gid);
-        A.S.set(K('tsave', id), P.tsave || TCClock.real());
+        A.S.set(K('tsave', id), TCMerge.sane(P.tsave) || TCClock.real());
         A.S.set(K('glog', id), {log: TCMerge.joinLogs({}, P.rlog), ...(({snap, rows}) => ({snap, rows}))(TCMerge.observe({}, null, A.T, 0)), peers: {}});
       } else if (id !== A.curId) A.openTrip(id);
       const before = {id: A.curId, trip: JSON.stringify(A.T), exp: JSON.stringify(A.exp), del: JSON.stringify(dels()), names: window.TCPeople.pack().aka},
@@ -219,7 +216,7 @@
     // everything of one packet, written together
     function mix(P) {
       window.TCPeople.join(P); // (first the names, so that nobody is there twice)
-      if (P.from) P = {...P, from: window.TCPeople.final(P.from)};
+      P = {...P, from: typeof P.from === 'string' && P.from ? window.TCPeople.final(P.from) : ''};
       const myDel = new Set(dels()),
         theirDel = new Set(P.del || []);
       let added = 0,
@@ -250,7 +247,7 @@
           they = A.norm(P.trip),
           s2 = M.snap(they),
           who = P.from || '?',
-          theirs = +P.tsave || 0,
+          theirs = M.sane(P.tsave),
           newer = theirs > mine;
         // an older version has no diary: what it had sent before and is not there now, was deleted
         const old = !P.rlog && D.peers[who],
@@ -294,8 +291,7 @@
       }
       // polls: same id = same poll; each person's latest vote wins
       const PL = polls();
-      (P.polls || []).forEach(q => {
-        if (!q?.id) return;
+      polls(P.polls || []).forEach(q => {
         const e = PL.find(x => x.id === q.id);
         if (!e) {
           PL.push(q);
@@ -310,6 +306,7 @@
       if (P.from && P.notes) {
         const X = A.S.get(K('jrx'), {});
         Object.entries(P.notes).forEach(([d, t]) => {
+          if (!isDay(d) || typeof t !== 'string') return; // (the key comes from somebody else: «__proto__» would reach every object)
           X[d] = X[d] || {};
           if (t) X[d][P.from] = t;
           else delete X[d][P.from];
@@ -489,8 +486,18 @@
       }
       render();
     }
-    function polls() {
-      return A.S.get(K('polls'), []);
+    // only what is really a poll: one that is not would close the page of the group for everybody
+    const poll = q =>
+      obj(q) && typeof q.id === 'string' && Array.isArray(q.opts)
+        ? {
+            ...q,
+            q: String(q.q ?? ''),
+            opts: q.opts.slice(0, 10).map(String),
+            votes: Object.fromEntries(Object.entries(obj(q.votes) ? q.votes : {}).filter(([, v]) => Number.isInteger(v?.i)))
+          }
+        : null;
+    function polls(L = A.S.get(K('polls'), [])) {
+      return (Array.isArray(L) ? L : []).map(poll).filter(Boolean);
     }
     function myNotes() {
       const J = A.S.get('tc.jr.' + A.curId, {}),

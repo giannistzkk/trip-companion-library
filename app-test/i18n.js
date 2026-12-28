@@ -3223,7 +3223,14 @@ window.I18N = (() => {
     'Διάλεξε με τι θα πας.': 'Choose how you will go.',
     'Σε': 'In',
     'Ένα έξοδο είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκε.': 'Without an exchange rate for {c}, one expense was not added.',
-    '{n} έξοδα είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκαν.': 'Without an exchange rate for {c}, {n} expenses were not added.'
+    '{n} έξοδα είναι σε {c} και δεν υπάρχει ισοτιμία: δεν μπήκαν.': 'Without an exchange rate for {c}, {n} expenses were not added.',
+    'Τα έγγραφα με PIN αυτού του αντιγράφου δεν θα ανοίγουν σε αυτό το κινητό.': 'The documents with a PIN in this backup will not open on this phone.',
+    'Έχεις έγγραφα με PIN. Βάλε κωδικό και στο αντίγραφο, για να μην τα ανοίξει όποιος βρει το αρχείο.': 'You have documents with a PIN. Set a password for the backup too, so that nobody who finds the file can open them.',
+    'Το αντίγραφο είναι χαλασμένο. Η επαναφορά δεν έγινε. Όλα είναι όπως πριν.': 'The backup is damaged. Nothing was restored. Everything is as before.',
+    'Δεν διαβάζονται και θα λείπουν': 'These cannot be read and will be missing',
+    'Αυτή η πρόσκληση αλλάζει την παρέα του ταξιδιού: δεν θα λαμβάνεις πια από τους τωρινούς φίλους και το ταξίδι θα πηγαίνει σε όποιον έφτιαξε την πρόσκληση.': 'This invitation changes the group of the trip: you will no longer receive from your current friends, and the trip will go to whoever made the invitation.',
+    'Αλλαγή παρέας': 'Change group',
+    'Ο βορράς πάνω': 'Turn north up'
   };
   const has = (o, s) => o && Object.prototype.hasOwnProperty.call(o, s);
   const t = s => (has(MORE, s) ? MORE[s] : lang === 'en' && has(EN, s) ? EN[s] : s);

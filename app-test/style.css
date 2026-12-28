@@ -133,7 +133,6 @@ button:disabled {
   }
 }
 /* label: the timetable's small caps */
-.lbl,
 .sec h3,
 .sub,
 .clock small,
@@ -3738,9 +3737,6 @@ p.err {
   font-size: 14px;
   line-height: 1.45;
 }
-.libgo {
-  padding: 0 0 14px;
-}
 .live.off .btn {
   flex: none;
   white-space: nowrap;
@@ -3907,9 +3903,6 @@ p.err {
 .qrbox {
   animation: pop 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-.libgo {
-  animation: rise 0.25s var(--ease) both;
-}
 .lvh small::before {
   content: '';
   display: inline-block;
@@ -3934,18 +3927,6 @@ p.err {
   color: var(--mut);
   font-variant-numeric: tabular-nums;
   min-height: 1em;
-}
-.groqbox {
-  margin-top: 14px;
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
-}
-.groqbox summary {
-  cursor: pointer;
-  font-weight: 700;
-  min-height: 40px;
-  display: flex;
-  align-items: center;
 }
 /* ---------- on the train */
 .onh {
@@ -4684,8 +4665,7 @@ html[data-hc] .btn {
   color: var(--red);
 }
 /* search */
-#sq,
-#hubq {
+#sq {
   width: 100%;
   min-height: 48px;
   border: 0;
@@ -4694,12 +4674,8 @@ html[data-hc] .btn {
   font-size: 18px;
   padding: 4px 0;
 }
-#sq:focus,
-#hubq:focus {
+#sq:focus {
   outline: 0;
-}
-.hubq {
-  padding: 6px 16px 0;
 }
 .srch {
   list-style: none;
@@ -7537,6 +7513,12 @@ html:is([data-fs='l'], [data-fs='xl']) .glance > :nth-child(n + 3) {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
+}
+.mapbtns button[hidden] {
+  display: none;
+}
+.mapbtns .n {
+  fill: currentColor;
 }
 .mapbtns .p {
   font-size: 13px;

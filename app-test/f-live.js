@@ -13,19 +13,9 @@
       pos = null,
       last = {},
       err = '';
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const on = () => !!A.S.get('tc.live', false);
-    function dist(a, b) {
-      const R = 6371e3,
-        r = Math.PI / 180,
-        dl = (b.lat - a.lat) * r,
-        dn = (b.lon - a.lon) * r;
-      const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2;
-      return 2 * R * Math.asin(Math.sqrt(h));
-    }
+    const dist = (a, b) => window.TCTimes.km(a, b) * 1000; // metres
     const pt = p =>
       p && typeof p === 'object' && p.lat != null && p.lon != null
         ? {lat: +p.lat, lon: +p.lon, name: p.name || ''}

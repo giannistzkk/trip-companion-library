@@ -15,10 +15,7 @@
       day = null,
       note = null;
     const mod = k => window.TCX.find(x => x._test && k in x._test)?._test;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const NK = () => 'tc.rehnotes.' + A.curId;
     // the notes stay with the real trip: they are written past the copy
     const notes = () => {

@@ -8,10 +8,7 @@
     let A,
       bcity = null,
       pickFor = null;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const done = d => d.date <= A.today();
     const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
     const ph = () => window.TCX.find(x => x._test?.countryOf)?._test;

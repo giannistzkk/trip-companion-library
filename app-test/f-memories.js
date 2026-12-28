@@ -13,18 +13,9 @@
     let A,
       vid = {busy: false, p: 0, url: '', blob: null, type: ''},
       alb = {busy: false, p: 0};
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     const F = (w, px) => `${w} ${px}px Archivo, sans-serif`;
-    const loadImg = u =>
-      new Promise(res => {
-        const i = new Image();
-        i.onload = () => res(i);
-        i.onerror = () => res(null);
-        i.src = u;
-      });
+    const loadImg = u => A.loadImg(u);
     function data() {
       const J = A.S.get('tc.jr.' + A.curId, {});
       const days = A.T.days.map((d, i) => ({d, i, e: J[d.date]})).filter(x => x.e && (x.e.text || x.e.photos?.length));

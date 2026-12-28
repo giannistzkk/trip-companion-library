@@ -29,14 +29,21 @@
           tr('Ελέγχω ότι όλα ταιριάζουν…')
         ]);
     };
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     // the list that came with the app (www/library/) is always there; a newer one from the network adds to it
     let own = null;
+    // the list comes from the network: numbers must be numbers, texts texts, and what has no name or file is left out
+    const good = n =>
+      Array.isArray(n?.trips)
+        ? {
+            ...n,
+            trips: n.trips
+              .filter(t => t && typeof t.id === 'string' && typeof t.file === 'string' && !/^[a-z]+:|^\/|\.\./i.test(t.file))
+              .map(t => ({...t, title: String(t.title ?? ''), days: Math.max(0, Math.round(+t.days) || 0), countries: (Array.isArray(t.countries) ? t.countries : []).map(String)}))
+          }
+        : null;
     const lib = () => {
-      const n = A.S.get('tc.lib', null);
+      const n = good(A.S.get('tc.lib', null));
       if (!own) return n;
       if (!n) return own;
       const ids = new Set(n.trips.map(t => t.id));

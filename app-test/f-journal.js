@@ -21,7 +21,7 @@
       return D.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.n - b.n));
     };
     const pageName = p => (p.n ? `${tr('Μέρα')} ${p.n}` : tr('Εκτός ταξιδιού'));
-    const plain = s => A.txt(s).replace(/\s+/g, ' ').trim();
+    const plain = s => A.plain(s);
     async function thumbs(el) {
       for (const im of el.querySelectorAll('img[data-fid]')) {
         const u = await TCFiles.url(im.dataset.fid);
@@ -88,13 +88,7 @@
       renderView();
     }
     // ---------- summary picture
-    const loadImg = u =>
-      new Promise(res => {
-        const i = new Image();
-        i.onload = () => res(i);
-        i.onerror = () => res(null);
-        i.src = u;
-      });
+    const loadImg = u => A.loadImg(u);
     async function card() {
       const K = window.TCX.find(x => x._test?.FMT);
       if (K)

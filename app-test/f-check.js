@@ -12,13 +12,10 @@
       showHid = false;
     const DEF = {bad: 10, warn: 20, sleep: 6, heavy: 16, row: 3, air: 90, extra: 10, day: 0};
     const cfg = () => ({...DEF, ...A.S.get('tc.checkcfg', {})});
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    const hm = m => `${A.pad(Math.floor((((m % 1440) + 1440) % 1440) / 60))}:${A.pad(((m % 60) + 60) % 60)}`;
-    const fill = (s, o) => Object.entries(o).reduce((t, [k, v]) => t.split(`{${k}}`).join(v), s);
-    const has = p => p && typeof p === 'object' && p.lat != null && p.lon != null;
+    const plain = s => A.plain(s);
+    const hm = m => A.hhmm(m);
+    const fill = (s, o) => A.fillIn(s, o);
+    const has = p => A.onMap(p);
     const km = (a, b) => window.TCTimes.km(a, b);
     const about = r => /~|περίπου|approx|ca\./i.test(plain(r.t));
     const MAIN = ['train', 'bus', 'flight', 'ferry'];
@@ -49,7 +46,6 @@
         plain(r.what) + ' ' + plain(r.how)
       ) ||
       (r.mode === 'bus' && has(r.from) && has(r.to) && km(r.from, r.to) < 9);
-    const ARRIVE = /^\W*(?:προσγει|άφιξη|φτάνεις|arriv|landing|llegada|ankunft|arrivo|atterr)/i;
     // the rows of the trip with minutes since its first midnight, so that a night train or a late evening just goes on
     function read(trip) {
       const seats = window.TCSeats?.list(trip) || [];
@@ -59,7 +55,7 @@
           let m = A.mins(r.t);
           if (m != null && last >= 18 * 60 && m < 5 * 60) m += 1440; // after midnight
           if (m != null) last = Math.max(last, m);
-          const got = ARRIVE.test(plain(r.what)), // «you land», «you arrive»: the end of a journey
+          const got = A.arrives(plain(r.what)), // «you land», «you arrive»: the end of a journey
             len = got ? 0 : length(r);
           return {
             r,

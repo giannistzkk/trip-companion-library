@@ -550,10 +550,7 @@
       [/μακεδον|σκόπια|macedon/i, 'Βόρεια Μακεδονία', 'sr', '194 ασθενοφόρο · 192 αστυνομία', 'C, F', '~10%.', 'MKD'],
       [/αλβαν|albani/i, 'Αλβανία', 'en', '127 ασθενοφόρο · 129 αστυνομία', 'C, F', '~10%.', 'ALL']
     ];
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     // the country a day ends in («Ισπανία → Γαλλία» → France)
     function countryOf(d) {
       const parts = plain(d?.country)

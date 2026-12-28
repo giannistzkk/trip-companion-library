@@ -16,6 +16,9 @@
     try {
       FX = JSON.parse(localStorage.getItem('tc.fx')) || null;
     } catch (e) {}
+    // only real numbers: a rate from the network counts money and is written into the page
+    const numbers = R => Object.fromEntries(Object.entries(R && typeof R === 'object' ? R : {}).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && Number.isFinite(v) && v > 0));
+    if (FX) FX = {...FX, rates: numbers(FX.rates)};
     const saveFx = () => {
       try {
         localStorage.setItem('tc.fx', JSON.stringify(FX));
@@ -34,14 +37,14 @@
             src = [];
           try {
             const r = await (await TCNet.fetch('https://api.frankfurter.dev/v1/latest?base=EUR')).json();
-            Object.assign(rates, r.rates || {});
+            Object.assign(rates, numbers(r.rates));
             date = r.date || '';
             src.push('ECB');
           } catch (e) {}
           try {
             const r = await (await TCNet.fetch('https://open.er-api.com/v6/latest/EUR')).json();
             if (r.result === 'success') {
-              for (const k in r.rates) if (!(k in rates)) rates[k] = r.rates[k];
+              for (const [k, v] of Object.entries(numbers(r.rates))) if (!(k in rates)) rates[k] = v;
               if (!date) date = (r.time_last_update_utc || '').slice(5, 16);
               src.push('ExchangeRate-API');
             }

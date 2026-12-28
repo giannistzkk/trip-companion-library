@@ -77,6 +77,38 @@
     return v;
   };
   const pad = n => String(n).padStart(2, '0');
+  // ---------- the small tools that many files share (each has its answers in tests/shared.js)
+  // on one line, without tags
+  const plain = s => txt(s).replace(/\s+/g, ' ').trim();
+  // small letters without accents, one kind of σ: to compare names
+  const fold = s =>
+    String(s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ς/g, 'σ');
+  // «{n} μέρες» with {n: 3}
+  const fillIn = (s, o) => Object.entries(o).reduce((t, [k, v]) => t.split(`{${k}}`).join(v), s);
+  // minutes of the day → 09:05 (after midnight it starts again)
+  const hhmm = m => `${pad(Math.floor((((m % 1440) + 1440) % 1440) / 60))}:${pad(((m % 60) + 60) % 60)}`;
+  // «09:30–11:00» → [570, 660]; what is missing is null
+  const fromTo = t => {
+    const z = [...plain(t).matchAll(/(\d{1,2}):(\d{2})/g)].map(m => +m[1] * 60 + +m[2]);
+    return [z[0] ?? null, z[1] ?? null];
+  };
+  // a place that has a point on the map
+  const onMap = p => !!p && typeof p === 'object' && p.lat != null && p.lon != null;
+  // a picture that is ready to be drawn; null when it does not open
+  const loadImg = u =>
+    new Promise(res => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => res(null);
+      i.src = u;
+    });
+  // «Άφιξη στη Ρώμη», «Ankunft Graz»: the row is the end of a journey
+  const arrives = s => /^[^\p{L}\d]*(?:προσγε[ιί]|[άα]φιξη|φτ[άα]νεις|arriv|landing|llegada|ankunft|arrivo|atterr)/iu.test(s);
+  // ---------- (end of the shared tools)
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const today = () => ymd(TCClock.date());
   const addDays = (s, n) => {
@@ -145,8 +177,10 @@
   const S = {
     get(k, d) {
       try {
-        const v = localStorage.getItem(k);
-        return v == null ? d : JSON.parse(v);
+        const s = localStorage.getItem(k),
+          v = s == null ? d : JSON.parse(s);
+        // where a list or an object is expected, nothing else is given (a broken copy must not close the app)
+        return d && typeof d === 'object' && (!v || typeof v !== 'object' || Array.isArray(v) !== Array.isArray(d)) ? d : v;
       } catch (e) {
         return d;
       }
@@ -411,8 +445,11 @@
     toast(tr('Αναιρέθηκε') + (other ? ' · ' + (trips.find(x => x.id === u.id)?.title || '') : ''));
     return true;
   }
-  let trips = S.get('tc.trips', []); // [{id,title,from,to}]
+  let trips = S.get('tc.trips', []).filter(t => t?.id); // [{id,title,from,to}]
   let curId = S.get('tc.cur', null);
+  try {
+    if (S.get('tc.trips', []).length > trips.length) localStorage.setItem('tc.trips', JSON.stringify(trips)); // (rows that are nothing, from a broken copy)
+  } catch (e) {}
   look('tc.trips');
   let T = null,
     exp = [],
@@ -996,9 +1033,10 @@
       urls
         .map(
           x =>
-            `<a href="${esc(x.p)}" target="_blank" rel="noopener"><img src="${esc(x.u)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>`
+            `<a href="${esc(x.p)}" target="_blank" rel="noopener"><img src="${esc(x.u)}" alt="" loading="lazy"></a>`
         )
         .join('') + `<small>${tr('Φωτογραφίες: Wikipedia · Wikimedia Commons')}</small>`;
+    box.querySelectorAll('img').forEach(i => i.addEventListener('error', () => i.parentNode.remove()));
     box.style.setProperty('--n', urls.length);
     box.hidden = false;
   }
@@ -1182,7 +1220,7 @@
     window.TCMotion?.enter($(`#dlog [data-del="${e.id}"]`)?.closest('li'));
     return true;
   }
-  let delAt = 0;
+  let delAt = -Infinity; // (a page may be only an instant old at the first tap)
   function delExp(id) {
     const e = exp.find(x => x.id === id);
     if (!e) return;
@@ -3570,6 +3608,10 @@ MY PLAN:
       legStep(+ds.legstep);
       return;
     }
+    if (ds.act === 'mapnorth') {
+      TCMap.north();
+      return;
+    }
     if (ds.act === 'mapkey') {
       mapKey();
       return;
@@ -4189,6 +4231,14 @@ MY PLAN:
     openTrip,
     shareFile,
     fileName,
+    plain,
+    fold,
+    fillIn,
+    hhmm,
+    fromTo,
+    onMap,
+    loadImg,
+    arrives,
     copyText,
     fitAll,
     reduced,

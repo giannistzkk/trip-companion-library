@@ -6,10 +6,7 @@
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
     let A;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     // what the pass says about a train: rail-rules.js, read top-down, the first line that fits the name and the countries.
     // rules.json of the public repo wins when it is newer: a railway that changes is fixed there, without a new APK
     const land = p => (p?.lat != null && window.TCLand?.at(+p.lat, +p.lon).replace('MC', 'FR')) || '';

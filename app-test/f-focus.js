@@ -10,10 +10,7 @@
     let A,
       prep = null,
       ready = null;
-    const plain = s =>
-      A.txt(s || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plain = s => A.plain(s);
     // ---------- how ready the trip is for offline
     // one number, kept in tc.ready.<id>; every place that shows it has data-ready and is updated when it changes
     const W = {map: 0.4, stops: 0.25, near: 0.2, weather: 0.15};

@@ -93,7 +93,7 @@
         const e = await event(
           c,
           `${c.topic}-${kind}${i}`,
-          await seal(c.key, JSON.stringify({s, i, n, p: body.slice(i * PART, (i + 1) * PART)})),
+          await seal(c.key, JSON.stringify({s, i, n, by: c.pub, p: body.slice(i * PART, (i + 1) * PART)})),
           at,
           until
         );
@@ -159,6 +159,9 @@
       } catch (x) {
         return; // not made with our key
       }
+      // the phone that made it is written inside too: a relay cannot give an old message again as somebody else's (older versions do not write it)
+      if (o.by && o.by !== e.pubkey) return;
+      if (!Number.isInteger(o.i) || o.i < 0 || o.i >= o.n || typeof o.p !== 'string') return;
       const k = e.pubkey + m[2],
         seen = (c.id ? G(c.id)?.seen : c.seen) || {};
       if ((seen[k] || 0) >= o.s || !(o.n >= 1 && o.n <= MAXP)) return;
@@ -289,13 +292,19 @@
       connect();
       drawQr();
     }
-    function join(s) {
+    function join(s, yes) {
       const m = /TCJ1:(\w+):([0-9a-f]{64})/.exec(String(s));
       if (!m) return false;
       const mine = A.trips.find(t => A.S.get('tc.gid.' + t.id, '') === m[1]);
       if (mine) {
+        const was = G(mine.id);
+        // it would leave the friends of now without a word, and the trip would go to whoever made this invitation
+        if (was?.key && was.key !== m[2] && !yes) {
+          A.sure(tr('Αυτή η πρόσκληση αλλάζει την παρέα του ταξιδιού: δεν θα λαμβάνεις πια από τους τωρινούς φίλους και το ταξίδι θα πηγαίνει σε όποιον έφτιαξε την πρόσκληση.'), tr('Αλλαγή παρέας')).then(y => y && join(s, true));
+          return true;
+        }
         if (mine.id !== A.curId) A.openTrip(mine.id);
-        A.S.set(K(mine.id), {key: m[2], sk: G(mine.id)?.sk || rnd(), seen: {}, sent: {}, last: null});
+        A.S.set(K(mine.id), {key: m[2], sk: was?.sk || rnd(), seen: {}, sent: {}, last: null});
         wait = null;
         A.done(tr('Μπήκες στην παρέα'));
       } else {

@@ -8,7 +8,8 @@ window.TCCodes = (() => {
   const RX = (s, f = 'giu') => new RegExp(s, f);
   // i18n-off
   const B0 = '(?<![\\p{L}\\p{N}])',
-    TAG = '(?:</?[bi]>|\\s|[*_"«»\'“”])*',
+    // (at most 12: with no limit a text full of such signs, made on purpose, kept the phone busy for ever)
+    TAG = '(?:</?[bi]>|\\s|[*_"«»\'“”]){0,12}',
     // «number», «no.», «(PNR)» between the word and the code
     MID = `(?:${TAG}(?:confirmation|reservation|confirmaci[óo]n|reserva|conferma|prenotazione|επιβεβα[ίι]ωσης|numbers?|num(?:ber)?\\.?|n[or°º]\\.?|n[úu]mero|numero|nummer|codes?|c[óo]digo|codice|id|ref(?:erence)?\\.?|pnr|αριθμ[όο]ς|αρ\\.?|κωδικ[όο]ς|κρ[άα]τησης|\\([^()]{1,24}\\))(?![\\p{L}\\p{N}]))*`,
     SEP = `${TAG}(?:[:=#·]|[–—-](?=\\s)|\\.(?=\\s)|(?<!\\p{L})(?:is|are|ist|lautet|es|[èe]|είναι|ειναι)(?=[\\s:]))?${TAG}[:#]?${TAG}`;
