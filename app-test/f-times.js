@@ -1,4 +1,4 @@
-/* Trip Companion — are the times of my trains right? (window.TCTimes, #times)
+/* Dromolo — are the times of my trains right? (window.TCTimes, #times)
    Every time and train number here comes from one source: the open timetables of the railways, asked through f-server.js. No AI writes or guesses them. Everything that asks for a timetable goes through here:
    · options(): the real departures between two places on a day (AI trips, step-by-step trip). When that day is not published yet:
      the same weekday now, marked est (the day they are from) and shown as «estimate», without train numbers in the trip;
@@ -58,6 +58,7 @@
     };
     // is the timetable of that day still to come? (an old answer counts only for a day that is far away)
     const late = date => {
+      if (TCServer.shut()) return false;
       const w = win();
       return !!w && date >= w.to && (beyond(date) || (new Date(date + 'T12:00:00Z') - TCClock.real()) / DAY > 14);
     };
@@ -189,7 +190,7 @@
     // real departures from → to on a day, from the wanted time on. When the timetable of that day is not out yet: the same weekday
     // in one or two weeks, marked est with that day (shown with «~» and «estimate»)
     async function options(from, to, date, at = '09:00', n = 5, mode = 'train') {
-      if (!has(from) || !has(to)) return [];
+      if (!has(from) || !has(to) || TCServer.shut()) return [];
       const z = tzAt(from),
         m = /^~?(\d{1,2})[:.](\d{2})/.exec(at) || [0, 9, 0],
         q = async (day, min = +m[1] * 60 + +m[2]) => {
@@ -484,7 +485,7 @@
     }
     // all that are due, one after the other; the first failure ends it and what was known stays
     async function sweep(all, p) {
-      if (busy || !A.T || navigator.onLine === false || TCClock.on) return false;
+      if (busy || !A.T || navigator.onLine === false || TCClock.on || TCServer.shut()) return false;
       const id = A.curId,
         L = all ? trains().filter(x => x.w > TCClock.now() && checkable(x)) : due();
       if (!L.length) return true;
@@ -552,6 +553,7 @@
       `${tr('Εκτίμηση από το δρομολόγιο της')} ${day(o.est)}${o.src ? ` (${A.esc(o.src + (TCServer.host() ? `, ${tr('μέσω')} ${TCServer.host()}` : ''))})` : ''}: ${tr('της δικής σου μέρας δεν έχει δημοσιευτεί ακόμα.')}`;
     // questions that wait for an answer
     function asks() {
+      if (TCServer.shut()) return [];
       const S = store(),
         no = refused(),
         now = TCClock.now();
@@ -569,6 +571,7 @@
         if (dl.live) return ['ok live', tr('ζωντανά: στην ώρα του')];
       }
       if (s?.st === 'ok') return ['ok', ago(s.ts)];
+      if (TCServer.shut()) return ['no', ''];
       if (s?.st === 'diff' && refused()[keyOf(x)] !== s.dep)
         return s.loose ? ['no', `${tr('δρομολόγιο')} ${s.dep}`] : ['bad', `${tr('μήπως')} ${s.dep};`];
       if (s?.st === 'unpub') return ['no', tr('δεν έχει βγει δρομολόγιο ακόμα')];
@@ -588,7 +591,7 @@
       const x = trains().find(y => y.d === d && y.ri === ri);
       if (!x) return '';
       const [c, t] = words(x);
-      return `<small class="ck ${c}">${A.esc(t)}</small>`;
+      return !t ? '' : `<small class="ck ${c}">${A.esc(t)}</small>`;
     }
     function question(o) {
       const e = N().ends(o.x),
@@ -660,12 +663,22 @@
         else if (s?.st === 'unpub') n.unpub++;
         else if (s?.st === 'none') n.none++;
       });
+      // nothing is compared: the hours are the traveller's own, and each train has the page of its railway
+      if (TCServer.shut()) {
+        el.innerHTML = L.length
+          ? `<p class="pad">${tr('Τις ώρες τις γράφεις εσύ, από το εισιτήριό σου. Εδώ βρίσκεις την επίσημη σελίδα για κάθε τρένο.')}</p><ul class="cklist">${L.map(x => {
+              const e = N().ends(x);
+              return `<li><span class="lgt"><b>${A.esc(A.short(x.r.t))}</b> <small>${A.wd(x.d.date)} ${A.dm(x.d.date)}</small></span> <div>${A.od(e.from, e.to)}${TCServer.doors(x.r.from, x.r.to)}</div></li>`;
+            }).join('')}</ul>`
+          : `<p class="pad muted">${tr('Δεν υπάρχουν τρένα με ώρα στο υπόλοιπο ταξίδι.')}</p>`;
+        return;
+      }
       const head = [
         n.ok && `${n.ok} ${trn(n.ok, tr('συμφωνεί'), tr('συμφωνούν'))}`,
         n.diff && `<b class="bad">${n.diff} ${trn(n.diff, tr('διαφέρει'), tr('διαφέρουν'))}</b>`,
         n.none && `${n.none} ${trn(n.none, tr('δεν βρέθηκε'), tr('δεν βρέθηκαν'))}`,
         n.unpub && `${n.unpub} ${trn(n.unpub, tr('δεν βγήκε ακόμα'), tr('δεν βγήκαν ακόμα'))}`,
-        n.err && `${n.err} ${tr('ο έλεγχος απέτυχε')}`
+        n.err && trn(n.err, tr('{n} έλεγχος δεν πέτυχε'), tr('{n} έλεγχοι δεν πέτυχαν'))
       ].filter(Boolean);
       const li = x => {
         const e = N().ends(x),
@@ -763,6 +776,8 @@
     // ---------- the same with the app closed: only trains that the simple question confirmed once, so that a change is a change
     function watch() {
       const P = window.Capacitor?.isNativePlatform?.() ? window.TCClock.plug('TCNative') : null;
+      // (what the phone was asked to do before is taken back too)
+      if (P?.watchTimes && TCServer.shut()) return void P.watchTimes({list: '[]'}).catch(() => {});
       if (!P?.watchTimes || !TCServer.base()) return;
       const now = TCClock.now(),
         on = A.S.get('tc.notif', {}).on;
@@ -781,6 +796,7 @@
               const next = at.filter(t => t > now + 36e5).sort((a, b) => a - b);
               return {
                 key: t.id + '~' + keyOf(x),
+                own: TCServer.own(),
                 url: TCServer.base() + TCServer.planUrl(x.r.from, x.r.to, x.w - 5 * MIN, 6, 'train'),
                 dep: x.w,
                 // the phone keeps a few alarms per train; opening the app sets the next ones
@@ -803,6 +819,7 @@
       if (u)
         L.push({
           key: u.key,
+          own: TCServer.own(),
           out: true,
           url: TCServer.base() + TCServer.planUrl(u.r.from, u.r.to, u.w - 5 * MIN, 6, 'train'),
           dep: u.w,
@@ -813,6 +830,8 @@
       P.watchTimes({list: JSON.stringify(L)}).catch(() => {});
     }
     window.TCTimes = {
+      // trains whose hour changed and wait for an answer
+      changed: () => asks().length,
       // what is known about a row's time: {src, ts, est, arr}, only while it still says the time that was checked
       known(d, ri) {
         const x = trains().find(y => y.d === d && y.ri === ri),
@@ -843,6 +862,7 @@
       init(api) {
         A = api;
         soon(5000);
+        if (TCServer.shut()) setTimeout(watch, 4000);
         addEventListener('online', () => soon(3000));
         document.addEventListener('visibilitychange', () => !document.hidden && soon(3000));
       },

@@ -1,4 +1,4 @@
-/* Trip Companion — smart helpers:
+/* Dromolo — smart helpers:
    · Rain plan: when the forecast gives rain (≥ 60%), Today shows which plans are outdoors and offers an indoor plan —
      with the AI (proposal applied with «Εφάρμοσε», like Plan B) or, without a key, simple indoor ideas offline.
    · Sign / menu translation (#translate): a photo of a sign or a menu, translated and explained by Gemini or Groq
@@ -51,7 +51,7 @@
             }
           }
         ];
-        if (!window.TCAI.hasKey()) throw new Error(tr('Χρειάζεται ένα δωρεάν κλειδί AI (Ρυθμίσεις → Κλειδιά AI).'));
+        if (!window.TCAI.hasKey()) throw new Error(tr('Βάλε πρώτα ένα δωρεάν κλειδί AI.'));
         const out = await A.gemini('', {contents: [{role: 'user', parts}], temperature: 0.2});
         let j;
         try {
@@ -61,7 +61,7 @@
         }
         tr8.out = j;
       } catch (e) {
-        tr8.err = e.message || String(e);
+        tr8.err = TCNet.why(e);
       } finally {
         tr8.busy = false;
         render();
@@ -70,10 +70,15 @@
     function render() {
       const el = A.$('#trbody');
       if (!el) return;
+      const phr = `<a class="golink" href="#phrases"><b>${tr('Πες το στη γλώσσα τους')}</b><span>${tr('Δείξε τη φράση στο κινητό σου. Χωρίς internet.')}</span></a>`;
+      if (!A.gkey()) {
+        el.innerHTML = `<div class="pad"><p>${tr('Για να διαβάσει φωτογραφία, η εφαρμογή θέλει ένα δωρεάν κλειδί AI. Χωρίς κάρτα.')}</p><div class="btns"><a class="btn pri" href="#aikeys">${tr('Βάλε κλειδί, 2 λεπτά')}</a></div></div>${phr}`;
+        return;
+      }
       el.innerHTML = `<div class="pad"><div class="btns" style="margin-top:0"><button class="btn pri" type="button" data-act="trcam" data-net ${tr8.busy ? 'disabled' : ''}>${tr('Φωτογράφισε πινακίδα ή μενού')}</button><button class="btn" type="button" data-act="trpick" data-net ${tr8.busy ? 'disabled' : ''}>${tr('Από τη συλλογή')}</button></div>
-      ${!A.gkey() ? `<p class="muted">${tr('Χρειάζεται ένα δωρεάν κλειδί AI (Ρυθμίσεις → Κλειδιά AI).')}</p>` : ''}
       ${tr8.busy ? `<p class="muted">${tr('Μεταφράζω…')}</p>` : ''}${tr8.err ? `<p class="err">${A.esc(tr8.err)}</p>` : ''}</div>
-      ${tr8.out ? `<div class="sec trout"><h3>${A.esc(tr8.out.title || tr('Μετάφραση'))}</h3><p>${A.esc(tr8.out.text || '').replace(/\n/g, '<br>')}</p><div class="btns"><button class="btn small" type="button" data-act="speaktr">${tr('Άκουσέ το')}</button></div></div>` : ''}`;
+      ${tr8.out || tr8.busy ? '' : phr}
+      ${tr8.out ? `<div class="sec trout"><h3>${A.esc(tr8.out.title || tr('Μετάφραση'))}</h3><p>${A.esc(tr8.out.text || '').replace(/\n/g, '<br>')}</p><div class="btns"><button class="btn small" type="button" data-act="speaktr">${tr('Άκουσέ το')}</button></div>${window.TCFlag?.line('smart') || ''}</div>` : ''}`;
     }
     // ---------- speech
     const vlang = () => I18N.speech || (A.LANG === 'en' ? 'en-GB' : 'el-GR');
@@ -95,7 +100,7 @@
           });
         else A.toast(tr('Το κινητό δεν έχει φωνή ανάγνωσης.'));
       } catch (e) {
-        A.toast(e.message || String(e));
+        A.toast(TCNet.why(e));
       }
       speaking = false;
       mark();

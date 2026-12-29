@@ -1,4 +1,4 @@
-/* Trip Companion — every day of a new trip before it is saved (#days, window.TCDay): hours, stops, walking, cost and a small sketch, and
+/* Dromolo — every day of a new trip before it is saved (#days, window.TCDay): hours, stops, walking, cost and a small sketch, and
    the changes one makes with a tap: another sight, calmer, fuller, lock, drag, delete, a stop of one's own.
    A day = rows. Trains, bookings and what has its own hour are walls; stops and lunch are laid out again between the walls after every
    change (lay()). Nothing overlaps: a change that does not fit is refused with a word, never squeezed in.
@@ -533,7 +533,7 @@
         return `<li data-ri="${j}" class="${r._lock ? 'locked' : ''}"><span class="t">${hm(r._m)}<small>${r._min}′</small></span><div>
           ${st && r._go ? `<small class="go">${fill(r.mode === 'bus' ? tr('{n}′ με μέσα μεταφοράς') : tr('{n}′ με τα πόδια'), {n: r._go})}</small>` : ''}
           <b>${st ? `<i class="n">${++no}</i> ` : ''}${st ? A.esc(st.name) : A.rich(r.what)}</b>
-          ${st ? `<p>${A.rich(r.how.replace(/^~\d+′[^.]*\.\s*/, ''))}</p>` : ''}
+          ${st ? `<p>${A.rich(r.how.replace(window.TCFill.WALKED, ''))}</p>` : ''}
           ${o && ['closed', 'soon'].includes(o.st) ? `<p class="harm">${o.st === 'closed' ? tr('Κλειστό εκείνη την ώρα') : tr('Κλείνει σε λιγότερο από 45′')}</p>` : ''}
           <div class="dact">${st && !r._lock && r._eve == null ? `<button type="button" class="lnk" data-dyalt="${j}">${tr('Άλλο αξιοθέατο')}</button>` : ''}</div>
           ${alt?.ri === j ? alts() : ''}</div>

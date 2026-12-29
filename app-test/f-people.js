@@ -1,4 +1,4 @@
-/* Trip Companion — the names of the group (window.TCPeople). An expense keeps who paid and for whom by name, so a name that changes or leaves
+/* Dromolo — the names of the group (window.TCPeople). An expense keeps who paid and for whom by name, so a name that changes or leaves
    must take its expenses with it.
    · tc.aka.<id> = {old name: {to: new name, ts}}: a person was renamed. It goes to the friends with the packet of the group (f-group.js), and
      final(name) follows it, always forwards in time, so «Anna → Anna K → Anna» ends where it should. A new person with an old name = {to: itself}.

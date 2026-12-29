@@ -1,4 +1,4 @@
-/* Trip Companion — «When and from where does my next train leave?» answered in one glance, offline:
+/* Dromolo — «When and from where does my next train leave?» answered in one glance, offline:
    the next train (or, in a trip without trains, the next bus / flight / ferry) from the trip's own rows, in the local
    time of the country it leaves from, with the station, the countdown and the way to the station.
    Shown in full in #next, as a card at the top of «Μετακινήσεις» and as one line on Today. */
@@ -128,7 +128,7 @@
               .join('')}</ul></div>`
           : ''
       }
-      ${big && !pf ? `<p class="muted pad0">${tr('Η αποβάθρα βγαίνει στους πίνακες του σταθμού συνήθως 10–20 λεπτά πριν. Ώρες στην τοπική ώρα της χώρας αναχώρησης.')}</p>` : ''}
+      ${big && !pf ? `<p class="muted pad0">${tr('Η αποβάθρα βγαίνει στους πίνακες του σταθμού συνήθως 10–20 λεπτά πριν.')}${TCHelp.q(tr('Ώρες στην τοπική ώρα της χώρας αναχώρησης.'))}</p>` : ''}
     </div>`;
     }
     function paint() {

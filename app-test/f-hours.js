@@ -1,4 +1,4 @@
-/* Trip Companion — is it open when I get there? (#hours, window.TCHours)
+/* Dromolo — is it open when I get there? (#hours, window.TCHours)
    Source: the opening_hours that OpenStreetMap has for the place, read by opening_hours.js (LGPL, lib/opening_hours.min.js, loaded
    only here). A place of the plan and a place of the map are the same only when the name AND the distance (200 m) agree; when in
    doubt nothing is shown. «A / B» is one stop with two places: each is looked up, and the stop is closed only when both are.
@@ -362,7 +362,7 @@
           {thin: !force, quiet: !force, href: '#hours'}
         );
       } catch (e) {
-        err = window.TCNet?.why?.(e) || String(e.message || e);
+        err = TCNet.why(e);
       } finally {
         busy = false;
       }

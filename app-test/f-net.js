@@ -1,4 +1,4 @@
-/* Trip Companion — waiting for the network, and typing:
+/* Dromolo — waiting for the network, and typing:
    · TCNet.run(label, fn, {retry, quiet, thin}): while fn works, a line under the header says what is loading (with a percentage when
      fn calls p(part 0..1, note)); after 8″ it says that it is slow; when it fails it says so, with «Try again».
      quiet: a refresh in the background, whose failure needs nobody (the saved data stay on screen).
@@ -49,8 +49,12 @@
     b.querySelector('em').textContent = t.pc == null ? '' : Math.round(t.pc * 100) + '%';
     b.querySelector('i').style.width = t.pc == null ? '' : t.pc * 100 + '%';
   }
-  const why = e =>
-    navigator.onLine === false
+  // what went wrong, in words and in the language of the traveller. Only a text of ours is shown as it is: what the phone,
+  // the browser or a service says goes to the log
+  const why = e => {
+    if (I18N.ours(e?.message)) return e.message;
+    window.TCLog?.log('why', `${e?.name || ''} ${e?.message || e}`);
+    return navigator.onLine === false
       ? tr('Είσαι εκτός σύνδεσης.')
       : e?.name === 'AbortError' || e?.name === 'TimeoutError'
         ? tr('Η υπηρεσία άργησε πολύ να απαντήσει.')
@@ -62,7 +66,8 @@
               ? tr('Η υπηρεσία δεν μπόρεσε να απαντήσει σε αυτό.')
               : /^(Syntax|Type|Reference|Range)Error$/.test(e?.name || '')
                 ? tr('Η απάντηση κόπηκε στη μέση ή δεν διαβάζεται. Δοκίμασε ξανά.')
-              : e?.message || String(e);
+                : tr('Κάτι δεν πήγε καλά. Δοκίμασε ξανά.');
+  };
   async function run(label, fn, {retry = null, quiet = false, thin = false, href = ''} = {}) {
     const t = {id: ++n, label, on: false, pc: null, note: '', retry, href, thin};
     T.set(label, t);
@@ -101,12 +106,14 @@
       return r;
     } catch (e) {
       end();
-      if (!quiet) T.set(label, {...t, err: why(e)});
+      if (!quiet) T.set(label, {...t, err: why(e), at: TCClock.real(), off: navigator.onLine === false || /failed to fetch|network ?error|load failed|terminated/i.test(e?.message || '')});
       window.TCLog?.log('net', `${label}: ${e?.message || e}`);
       draw();
       throw e;
     }
   }
+  // Wikipedia asks who is calling and where to write. In the Android app every request says it (MainActivity); a browser needs this header
+  const who = u => window.TCPlat?.web && /^https:\/\/[a-z-]+\.wiki(pedia|media)\.org\/(w\/api\.php|api\/)/.test(u) && {'Api-User-Agent': `Dromolo/${window.TC_VERSION || 1} (${window.TCLinks.web}; ${window.TCLinks.mail})`};
   function nfetch(u, o = {}, ms = 20000) {
     const c = new AbortController(),
       to = setTimeout(() => c.abort(), ms);
@@ -114,7 +121,7 @@
     // the time counts for the whole answer: one that starts and never ends is no answer
     return (async () => {
       try {
-        const r = await fetch(u, {...o, signal: c.signal});
+        const r = await fetch(u, {...o, ...(who(u) ? {headers: {...o.headers, ...who(u)}} : {}), signal: c.signal});
         if (typeof Response === 'undefined' || !(r instanceof Response) || !r.body || r.status < 200) return r;
         return new Response(await r.arrayBuffer(), {status: r.status, statusText: r.statusText, headers: r.headers});
       } finally {
@@ -136,7 +143,28 @@
     } else if (t.href) location.hash = t.href;
   });
   addEventListener('hashchange', draw);
-  window.TCNet = {run, fetch: nfetch, why, _test: {T, draw}};
+  // what the internet stopped is tried again by itself when it is back
+  addEventListener('online', () =>
+    setTimeout(() => {
+      [...T.values()].forEach(t => {
+        if (!t.err || !t.off || !t.retry || TCClock.real() - t.at > 6e5) return;
+        T.delete(t.label);
+        Promise.resolve(t.retry()).catch(() => {});
+      });
+      draw();
+    }, 1500)
+  );
+  // true = Wi-Fi, false = mobile data or data saving, null = the phone does not say (every iPhone)
+  const wifi = () => {
+    const c = navigator.connection;
+    if (!c) return null;
+    if (c.saveData) return false;
+    return !c.type || ['unknown', 'other'].includes(c.type) ? null : ['wifi', 'ethernet'].includes(c.type);
+  };
+  // what is coming, in its place, from the first moment: a title and the empty rows of what will stand there
+  const wait = (title, rows = 4) =>
+    `<div class="skel" role="status"><b>${title}</b>${'<i><u></u><s></s></i>'.repeat(rows)}</div>`;
+  window.TCNet = {wait, run, fetch: nfetch, why, wifi, _test: {T, draw}};
 
   // ---------- the keyboard
   const typing = x =>

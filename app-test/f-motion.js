@@ -1,4 +1,4 @@
-/* Trip Companion — small movements that say what happened (window.TCMotion): a row that is added opens, a row that is removed
+/* Dromolo — small movements that say what happened (window.TCMotion): a row that is added opens, a row that is removed
    closes, a tool opens out of the row that was tapped. The windows of f-win.js move here too: a question comes out like a ticket, the
    strip of a notice flips like a departure board, a warning gets a red line; a small message slides in and out on the same side; a tick
    is drawn with one stroke. Only transform and opacity move, for 150–300 ms (the new version up to 900), leaving is faster than coming,

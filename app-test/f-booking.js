@@ -1,4 +1,4 @@
-/* Trip Companion — bookings from an email or a ticket PDF: share the PDF / email to the app (Android share sheet) or pick
+/* Dromolo — bookings from an email or a ticket PDF: share the PDF / email to the app (Android share sheet) or pick
    it here, and the booking is read — offline with rules (times, stations, train, coach, seat, booking code, price) or,
    with the user's Gemini key, by the AI (also photos of tickets). Check it, then «Πρόσθεσε»: the file goes to the
    documents wallet on that day, the train row of the plan gets the seat and the code (or a new row is added), and the
@@ -219,7 +219,7 @@ One leg per train (a change of trains = two legs). Use the local times printed o
           try {
             st.res = await viaAI(st.file, st.text);
           } catch (e) {
-            st.err = (e.message || String(e)) + ' · ' + tr('Διάβασμα με κανόνες.');
+            st.err = TCNet.why(e) + ' · ' + tr('Διάβασμα με κανόνες.');
           }
         }
         if (!st.res || !st.res.legs.length) {
@@ -239,7 +239,7 @@ One leg per train (a change of trains = two legs). Use the local times printed o
             'Από φωτογραφία διαβάζει μόνο το AI (κλειδί Gemini). Συμπλήρωσε τα στοιχεία με το χέρι ή απλώς κράτησε τη φωτογραφία στα έγγραφα.'
           );
       } catch (e) {
-        st.err = e.message || String(e);
+        st.err = TCNet.why(e);
       } finally {
         st.busy = false;
         render();
@@ -376,6 +376,7 @@ One leg per train (a change of trains = two legs). Use the local times printed o
         window.TCDepart?.open(sh.planb, sh.late);
         return;
       } // the notification of a delay
+      if (sh.move) return window.TCMove?.go(sh.move); // the other app of ours
       if (sh.times) {
         const id = /^(?:out\|)?([^~|]+)~/.exec(sh.key || '')?.[1];
         if (id && !A.switchTo(id)) return;
@@ -423,7 +424,7 @@ One leg per train (a change of trains = two legs). Use the local times printed o
         location.hash = '#booking';
         setTimeout(read, 60);
       } catch (e) {
-        A.toast(e.message || String(e));
+        A.toast(TCNet.why(e));
       }
     }
     return {
@@ -459,7 +460,7 @@ One leg per train (a change of trains = two legs). Use the local times printed o
               N.shared()
                 .then(sh => {
                   // (also a notification or the widget that opened a closed app)
-                  if (sh && (sh.path || sh.text || sh.planb || sh.times || sh.quick)) received(sh);
+                  if (sh && (sh.path || sh.text || sh.planb || sh.times || sh.quick || sh.move)) received(sh);
                 })
                 .catch(() => {}),
             700

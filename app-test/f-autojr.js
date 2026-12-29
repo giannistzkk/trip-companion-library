@@ -1,4 +1,4 @@
-/* Trip Companion — journal from photos: pick many photos from the gallery; each one goes to the right day by the date
+/* Dromolo — journal from photos: pick many photos from the gallery; each one goes to the right day by the date
    it was taken (EXIF), and gets its place from its GPS (nearest place of the trip). Then a timeline (#timeline) of the
    trip day by day, and the photos as points on the trip map. Offline; the photos stay on the phone. */
 (window.TCX = window.TCX || []).push(
@@ -165,7 +165,7 @@
         if (n) location.hash = '#timeline';
         else A.renderAll();
       } catch (err) {
-        say(err.message || String(err));
+        say(TCNet.why(err));
       } finally {
         busy = false;
       }
@@ -189,6 +189,7 @@
       const total = days.reduce((s, x) => s + (x.e.photos?.length || 0), 0),
         geo = days.reduce((s, x) => s + Object.values(x.e.pm || {}).filter(p => p.lat != null).length, 0);
       el.innerHTML = `<div class="pad"><div class="btns" style="margin-top:0"><button class="btn pri" type="button" data-act="ajpick">${tr('Πρόσθεσε φωτογραφίες')}</button>${geo ? `<a class="btn" href="#map" data-act="ajmap">${tr('Στον χάρτη')} (${geo})</a>` : ''}</div><p class="muted" id="ajst">${total ? `${total} ${trn(total, tr('φωτογραφία'), tr('φωτογραφίες'))} · ${days.length} ${trn(days.length, tr('μέρα'), tr('μέρες'))}` : tr('Διάλεξε φωτογραφίες από τη συλλογή: μπαίνουν μόνες τους στη σωστή μέρα, με τον τόπο από το GPS τους.')}</p></div>
+      ${days.length ? '' : `<ol class="tlroute">${A.T.days.map(d => `<li><small>${A.wd(d.date)} ${A.dm(d.date)}</small><b>${A.ar(A.esc(plain(d.title || d.route)))}</b></li>`).join('')}</ol>`}
       <ol class="tline">${days
         .map(({d, i, e}) => {
           const pm = e.pm || {},

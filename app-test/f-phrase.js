@@ -1,4 +1,4 @@
-/* Trip Companion — survival cards per country, offline: phrases to show on the phone (station, ticket, food, emergency)
+/* Dromolo — survival cards per country, offline: phrases to show on the phone (station, ticket, food, emergency)
    in the local language, plus emergency numbers, tipping, plugs and currency. The day's country picks the card by itself;
    on the first day in a new country Today shows a short «welcome» box. Tap a phrase → full screen, big, to show someone. */
 (window.TCX = window.TCX || []).push(
@@ -595,7 +595,7 @@
     }
     function card(c, short) {
       const I = info(c);
-      return `<dl class="kv svc"><dt>${tr('Έκτακτη ανάγκη')}</dt><dd><a href="tel:112"><b>112</b></a>${I.emerg ? ' · ' + A.esc(I.emerg) : ''}</dd>
+      return `<dl class="kv"><dt>${tr('Έκτακτη ανάγκη')}</dt><dd><a href="tel:112"><b>112</b></a>${I.emerg ? ' · ' + A.esc(I.emerg) : ''}</dd>
       <dt>${tr('Νόμισμα')}</dt><dd>${I.cur}${I.cur !== A.CUR ? ' · ' + tr('άλλο νόμισμα από του ταξιδιού') : ''}</dd>
       <dt>${tr('Πρίζες')}</dt><dd>${tr('Τύπος')} ${I.plug}${/G|J|L/.test(I.plug) ? ' · ' + tr('χρειάζεσαι αντάπτορα') : ''}</dd>
       <dt>${tr('Φιλοδώρημα')}</dt><dd>${A.esc(I.tip)}</dd></dl>${short ? '' : ''}`;
@@ -620,7 +620,7 @@
               ([g, ix]) =>
                 `<div class="sec"><h3>${g} · ${LANGN[I.lang]}</h3><ul class="phl">${ix.map(i => `<li><button type="button" data-phr="${I.lang}:${i}"><b lang="${I.lang}">${A.esc(loc[i])}</b><small>${tr(KEYS[i])}</small></button></li>`).join('')}</ul></div>`
             ).join('') +
-            `<p class="muted pad">${tr('Πάτα μια φράση για να τη δείξεις μεγάλη. Στο … βάλε το όνομα του τόπου ή του φαγητού.')}</p>`
+            `<p class="muted pad">${tr('Πάτα μια φράση για να τη δείξεις μεγάλη.')}${TCHelp.q(tr('Στο … βάλε το όνομα του τόπου ή του φαγητού.'))}</p>`
           : `<div class="pad"><p class="muted">${tr('Εδώ μιλούν τη γλώσσα της εφαρμογής· δεν χρειάζεσαι φράσεις.')}</p></div>`
       }`;
     }

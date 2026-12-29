@@ -1,4 +1,4 @@
-/* Trip Companion — the only place that talks to the timetable server (window.TCServer), and the screen «Sources» (#sources).
+/* Dromolo — the only place that talks to the timetable server (window.TCServer), and the screen «Sources» (#sources).
    The address is never in the code: it comes from config.json of the library (services.times). The switch: our own server is used
    only when config.json also says "timesOn": true, or in a trial version (TC_VERSION has «trial»). While it is off the app asks the
    address that config.json has had until now, and everything stays as it was.
@@ -8,6 +8,8 @@
      then up to 3 km away; tidy() makes one train of the two halves of a train that crosses a border and drops what is no journey;
    · place() finds a town or a station by name (Photon; Wikipedia for names in the language of the user);
    · gap()/note() say which railway is missing and open its own page, so that a slow way round never looks like the only one;
+   · shut(): in the version of Google Play, until our own server is open. No timetable is asked anywhere: the traveller writes the hours
+     from the ticket, note() says so with the page of the railway, places are found by Photon and Wikipedia. The switch above opens it;
    · official() tells the railway's own data from what others put together (shown as an estimate). */
 window.TCServer = (() => {
   const tr = s => (window.I18N ? I18N.t(s) : s);
@@ -35,11 +37,14 @@ window.TCServer = (() => {
   // ---------- the address and the switch
   const service = n => {
     const u = window.TCCfg?.cfg()?.services?.[n]?.[0];
-    return link(u) ? u.replace(/\/+$/, '') : '';
+    // (Transitous does not serve apps like the one in Google Play, whatever config.json says)
+    return link(u) && !(window.TCPlat?.play && /transitous/i.test(u)) ? u.replace(/\/+$/, '') : '';
   };
   const trial = () => /trial/i.test(window.TC_VERSION || '');
   const own = () => !!service('times') && (window.TCCfg.cfg().timesOn === true || trial());
   const base = () => (own() ? service('times') : service('transitous'));
+  const shut = () => !!window.TCPlat?.play && !own();
+  const SHUT = () => tr('Γράψε την ώρα από το εισιτήριό σου.');
   // who answers, for the small letters: nothing for our own server (there the railway itself is named), else the name of the host
   const host = () => (own() || !base() ? '' : new URL(base()).hostname.replace(/^api\./, ''));
   const via = () => (host() ? ` (${tr('μέσω')} ${host()})` : '');
@@ -62,6 +67,7 @@ window.TCServer = (() => {
     }
   }
   async function ask(path, {gb = false, again = true} = {}) {
+    if (shut()) throw Object.assign(new Error(SHUT()), {shut: true});
     if (!base()) {
       await window.TCCfg?.load?.();
       if (!base()) throw down();
@@ -404,7 +410,7 @@ window.TCServer = (() => {
     const L = arr(await r.json());
     return [L.find(x => x.type === 'STOP') || L[0]].filter(Boolean);
   }
-  const find = (text, o = {}) => (own() ? place(text, o) : o.station ? stop(text) : theirs(text, o.cc || ''));
+  const find = (text, o = {}) => (own() || shut() ? place(text, o) : o.station ? stop(text) : theirs(text, o.cc || ''));
 
   // ---------- what is inside, and what is missing
   const S = () => {
@@ -500,12 +506,17 @@ window.TCServer = (() => {
     `https://www.google.com/maps/dir/?api=1&origin=${+f.lat},${+f.lon}&destination=${+t.lat},${+t.lon}&travelmode=transit`;
   // buttons: the railways of the two countries and Google Maps
   function doors(f, t, G = null) {
-    const C = G ? G.map(g => g.cc) : [rails(f), rails(t)],
-      L = [...new Set(C)].flatMap(cc => (SITES[cc] ? [SITES[cc]] : !cc && +f.lon < -25 ? [SITES.US, SITES.CA] : []));
+    const C = G ? G.map(g => g.cc) : [has(f) && rails(f), has(t) && rails(t)],
+      L = [...new Set(C)].flatMap(cc => (SITES[cc] ? [SITES[cc]] : !cc && +f?.lon < -25 ? [SITES.US, SITES.CA] : []));
     return `<div class="btns">${L.map(([n, u]) => `<a class="btn small" href="${u}" target="_blank" rel="noopener" data-net>${esc(n)}</a>`).join('')}${has(f) && has(t) ? `<a class="btn small" href="${gmaps(f, t)}" target="_blank" rel="noopener" data-net>Google Maps</a>` : ''}</div>`;
   }
   // L: the journeys that were found, [{at, to}] · mode · err: why there is no answer. '' when there is nothing to say
   function note(f, t, L = [], {mode = 'train', err = null} = {}) {
+    // the page of a railway only where it is known which one it is
+    if (shut()) {
+      const D = doors(f, t, mode === 'train' ? null : []);
+      return `<div class="gapn"><p>${SHUT()}${mode === 'train' && /href="(?!https:\/\/www\.google)/.test(D) ? ' ' + tr('Δες τις ώρες στην επίσημη σελίδα.') : ''}</p>${D}</div>`;
+    }
     if (!own() || !has(f) || !has(t)) return '';
     const box = (p, G) => `<div class="gapn"><p>${p}</p>${doors(f, t, G)}</div>`;
     const ts = L.find(o => o.kept)?.kept;
@@ -526,7 +537,7 @@ window.TCServer = (() => {
       return box(tr('Αυτές οι διαδρομές είναι αργές. Ίσως υπάρχει πιο γρήγορη που δεν την έχουμε.'));
     return L.length ? '' : `<div class="gapn">${doors(f, t)}</div>`;
   }
-  return {own, base, host, via, ask, plan, planUrl, find, gap, note, doors, official, sources, S, named, land, SITES, keptNote,
+  return {own, shut, base, host, via, ask, plan, planUrl, find, gap, note, doors, official, sources, S, named, land, SITES, keptNote,
     _test: {reset() { till = 0; noGb = 0; places.clear(); }, kept, fold, tidy}};
 })();
 (window.TCX = window.TCX || []).push(
@@ -541,6 +552,10 @@ window.TCServer = (() => {
       if (!el) return;
       const Z = window.TCServer,
         d = Z.S();
+      if (Z.shut()) {
+        el.innerHTML = `<div class="pad">${Z.note(null, null, [], {mode: ''}).replace(/<div class="btns"><\/div>/, '')}</div>`;
+        return;
+      }
       if (!Z.own()) {
         const h = Z.host();
         el.innerHTML = `<div class="pad"><p>${tr('Οι ώρες έρχονται από ανοιχτά δεδομένα που δημοσιεύουν οι σιδηρόδρομοι και οι χώρες.')}</p>${h ? `<div class="btns"><a class="btn wide" href="https://${A.esc(h)}/sources/" target="_blank" rel="noopener" data-net>${A.esc(h)}</a></div>` : ''}</div>`;
@@ -555,14 +570,30 @@ window.TCServer = (() => {
           .sort((a, b) => a.localeCompare(b, I18N.loc));
       const li = s =>
         `<li><b>${A.esc(s.name)}</b>${s.official === false ? ` <span class="est">${tr('εκτίμηση')}</span>` : ''}<p>${A.esc(s.credit)}${s.date ? ` – ${day(s.date)}` : ''}</p><small>${A.esc(s.licence)}</small><div class="btns">${href(s.page) ? `<a class="btn small" href="${href(s.page)}" target="_blank" rel="noopener" data-net>${tr('Σελίδα της πηγής')}</a>` : ''}${href(s.url || s.licence_url) ? `<a class="btn small" href="${href(s.url || s.licence_url)}" target="_blank" rel="noopener" data-net>${tr('Άδεια χρήσης')}</a>` : ''}</div></li>`;
-      el.innerHTML = `<div class="pad"><p>${tr('Τα δρομολόγια τα δημοσιεύουν οι σιδηρόδρομοι και οι χώρες. Ο server μας τα ενώνει και βρίσκει τη διαδρομή: μια ώρα μπορεί να έχει αλλάξει μετά την ημερομηνία της πηγής.')}</p><p class="muted">${tr('«Εκτίμηση» γράφουμε όταν το αρχείο το έφτιαξε κάποιος άλλος από τα στοιχεία του σιδηρόδρομου.')}</p></div>
+      el.innerHTML = `<div class="pad"><p>${tr('Τα δρομολόγια τα δημοσιεύουν οι σιδηρόδρομοι και οι χώρες. Ο server μας τα ενώνει και βρίσκει τη διαδρομή: μια ώρα μπορεί να έχει αλλάξει μετά την ημερομηνία της πηγής.')}</p><p class="muted">${tr('Γράφουμε «εκτίμηση» όταν το αρχείο το έφτιαξε κάποιος άλλος από τα στοιχεία του σιδηρόδρομου.')}</p></div>
       <div class="pad" style="padding-bottom:0"><h3 class="cap">${tr('Τι λείπει')}</h3><p>${A.esc(miss.join(', '))}</p></div>
       ${C.map(cc => `<div class="pad" style="padding-bottom:0"><h3 class="cap">${A.esc(cc === 'EU' ? tr('Σε πολλές χώρες') : Z.named(cc))}</h3></div><ul class="fnd prv">${d.sources.filter(s => s.country === cc).map(li).join('')}</ul>`).join('')}`;
+    }
+    // two lines of index.html that promise the timetable
+    const SAYS = () => [
+      ['#v-times .hero p', tr('Η επίσημη σελίδα για κάθε τρένο σου.')],
+      ['#v-onboard .hero p', tr('Πού είσαι στη διαδρομή, πότε κατεβαίνεις, τι φαίνεται από το παράθυρο.')]
+    ];
+    function says() {
+      if (!window.TCPlat.play) return;
+      for (const [q, t] of SAYS()) {
+        const e = A.$(q);
+        if (!e) continue;
+        e.dataset.was ??= e.textContent;
+        e.textContent = window.TCServer.shut() ? t : e.dataset.was;
+      }
     }
     return {
       init(api) {
         A = api;
+        says();
       },
+      route: says,
       views: {
         sources: Object.assign(
           () => {

@@ -1,10 +1,9 @@
-/* Trip Companion — photos of the places in a day's title.
+/* Dromolo — photos of the places in a day's title.
    Free and keyless: Wikipedia (find the place, its English article) + the article's own photos (Wikimedia Commons).
    Results are remembered in localStorage and the pictures are kept in Cache Storage, so they also show offline. */
 window.TCPhotos = (() => {
   const KEY = 'tc.img',
-    CACHE = 'tc-img',
-    H = {headers: {'Api-User-Agent': 'TripCompanion/1.7 (offline travel app)'}};
+    CACHE = 'tc-img';
   let memo;
   try {
     memo = JSON.parse(localStorage.getItem(KEY)) || {};
@@ -18,7 +17,7 @@ window.TCPhotos = (() => {
   };
   const api = (host, p) => `https://${host}/w/api.php?format=json&origin=*&` + new URLSearchParams(p);
   const getJ = async u => {
-    const r = await TCNet.fetch(u, H);
+    const r = await TCNet.fetch(u);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   };

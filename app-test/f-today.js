@@ -1,4 +1,4 @@
-/* Trip Companion — Today that keeps only what matters now, and finding things:
+/* Dromolo — Today that keeps only what matters now, and finding things:
    · past rows of today fold into one line; secondary blocks (food, documents, journal…) open with a tap; the choice is
      remembered (tc.fold);
    · change day by swiping the day's header with one finger, or anywhere on Today with two fingers (the tab swipe stays one
@@ -62,7 +62,7 @@
       // together, under one heading, in the order one needs them
       if (L.length && !root.querySelector(':scope > .morecap')) {
         const first = [tr('Απόψε'), tr('Φαγητό'), tr('Αν κάτι πάει στραβά')],
-          last = [tr('Έξοδα της μέρας'), tr('Ημερολόγιο')],
+          last = [tr('Έξοδα της μέρας'), tr('Το ημερολόγιό μου')],
           at = s => {
             const k = s.querySelector('h3').dataset.fold;
             return first.includes(k) ? first.indexOf(k) : last.includes(k) ? 20 + last.indexOf(k) : 10;
@@ -92,12 +92,21 @@
     }
     // the first words of a closed block
     function about(sec, h) {
+      const x = [...sec.querySelectorAll('.xfer > li')];
+      if (x.length) {
+        const li = x.find(y => y.classList.contains('bad')) || x[0];
+        return (
+          tr('{a}: {n} για αλλαγή')
+            .replace('{a}', plain(li.querySelector('b').textContent))
+            .replace('{n}', plain(li.querySelector('.t').textContent)) + (x.length > 1 ? ` · +${x.length - 1}` : '')
+        );
+      }
       const m = [...sec.querySelectorAll('.meals small')].map(x => plain(x.textContent));
       if (m.length) return m.join(' · ');
       const el = [...sec.querySelectorAll('.card h4, p, li, dd, textarea')].find(
         x => !h.contains(x) && plain(x.placeholder || x.textContent)
       );
-      const t = plain(el?.placeholder || el?.textContent);
+      const t = plain(el?.placeholder || (el?.children.length ? el.innerHTML.replace(/<\/(b|small|span|div|em)>/g, '</$1> ') : el?.textContent)).replace(/\s+/g, ' ');
       return t.length > 64 ? t.slice(0, 62).replace(/\s+\S*$/, '') + '…' : t;
     }
     // the day at a glance: weather, wake-up, leaving and sleep side by side, everything visible
@@ -159,48 +168,18 @@
       if (cells.length && nx && (!cd || +cd.dataset.ncd - TCClock.now() > 12 * 36e5))
         (tags?.isConnected ? tags : root.querySelector('.glance')).after(nx);
     }
-    // opening and closing are the same movement: the height goes from one state to the other
+    // one block at a time, with the movement of every list of the app (f-fold.js)
     function slide(sec, fold) {
-      const h = sec.querySelector(':scope > h3');
-      h.setAttribute('aria-expanded', String(!fold));
-      sec._an?.cancel();
-      const from = sec.offsetHeight;
-      sec.classList.toggle('folded', fold);
-      const to = sec.offsetHeight;
-      if (A.reduced?.() || !sec.animate || from === to) return;
-      if (fold) {
-        sec.classList.remove('folded'); // its content stays visible until it is closed
-        sec.classList.add('closing');
-      }
-      sec.classList.add('sliding');
-      sec._an = sec.animate([{height: from + 'px'}, {height: to + 'px'}], {
-        duration: 280,
-        easing: 'cubic-bezier(.2,.75,.25,1)'
-      });
-      const end = () => {
-        sec.classList.remove('sliding', 'closing');
-        sec.classList.toggle('folded', fold);
-        sec._an = null;
-      };
-      sec._an.onfinish = end;
-      sec._an.oncancel = end;
+      sec.querySelector(':scope > h3').setAttribute('aria-expanded', String(!fold));
+      window.TCFold.slide(sec, v => sec.classList.toggle('folded', !v), !fold);
     }
     function toggleSec(h) {
       const sec = h.closest('.sec'),
         fold = !sec.classList.contains('folded') && !sec.classList.contains('closing');
-      if (!fold)
-        A.$$('#today > .sec.foldable:not(.folded)').forEach(x => {
-          if (x !== sec) slide(x, true);
-        });
+      if (!fold) A.$$('#today > .sec.foldable:not(.folded)').forEach(x => x !== sec && slide(x, true));
       slide(sec, fold);
       A.S.set('tc.fold1', fold ? '' : h.dataset.fold);
-      // the block above has closed: the heading that was tapped must not leave the screen
-      setTimeout(() => {
-        const m = A.$('#main').getBoundingClientRect().top,
-          y = h.getBoundingClientRect().top;
-        if (!fold && h.isConnected && y < m)
-          h.scrollIntoView({block: 'start', behavior: A.reduced?.() ? 'auto' : 'smooth'});
-      }, 300);
+      if (!fold) window.TCFold.keep(h);
     }
     // ---------- day swipe
     function step(dir) {
@@ -338,7 +317,7 @@
         })
       );
       Object.entries(A.S.get('tc.jr.' + A.curId, {})).forEach(([d, e]) => {
-        if (e.text) add(tr('Ημερολόγιο'), e.text.slice(0, 120), A.dm(d), {hash: '#journal'});
+        if (e.text) add(tr('Το ημερολόγιό μου'), e.text.slice(0, 120), A.dm(d), {hash: '#journal'});
       });
       T.lists.forEach(l =>
         l.groups.forEach(g =>
@@ -379,14 +358,15 @@
     function renderSearch(keepFocus) {
       const el = A.$('#searchbody');
       if (!el || !A.T) return;
-      const R = results();
+      const R = results(),
+        tools = window.TCHub?.find(q) || [];
       const list = !q.trim()
-        ? `<p class="muted pad">${tr('Γράψε π.χ. «κωδικός», ένα όνομα πόλης, ξενοδοχείου ή τρένου.')}</p>`
-        : R.length
-          ? `<ul class="srch">${R.map((x, i) => `<li style="--i:${Math.min(i, 12)}"><button type="button" data-sgo="${A.esc(JSON.stringify(x.go))}"><small>${A.esc(x.kind)}</small>${found(x.t)}${x.sub ? `<span>${mark(x.sub.slice(0, 160))}</span>` : ''}</button></li>`).join('')}</ul>`
+        ? `<p class="muted pad">${tr('Γράψε π.χ. «κωδικός», ένα όνομα πόλης, ξενοδοχείου ή τρένου.')}</p><div class="chips pad sqc">${[...new Set(A.T.days.flatMap(d => plain(d.title || d.route).split(/ → | \+ |: /)))].slice(0, 12).map(c => `<button type="button" data-sq="${A.esc(c)}">${A.esc(c)}</button>`).join('')}</div>`
+        : R.length || tools.length
+          ? `${tools.length ? `<h3 class="cap">${tr('Εργαλεία και ρυθμίσεις')}</h3><div class="tls">${tools.join('')}</div>` : ''}${R.length ? `${tools.length ? `<h3 class="cap">${tr('Στο ταξίδι')}</h3>` : ''}<ul class="srch">${R.map((x, i) => `<li style="--i:${Math.min(i, 12)}"><button type="button" data-sgo="${A.esc(JSON.stringify(x.go))}"><small>${A.esc(x.kind)}</small>${found(x.t)}${x.sub ? `<span>${mark(x.sub.slice(0, 160))}</span>` : ''}</button></li>`).join('')}</ul>` : ''}`
           : `<p class="pad">${tr('Δεν βρέθηκε τίποτα.')}</p>`;
       if (!A.$('#sq'))
-        el.innerHTML = `<div class="pad"><input type="search" id="sq" placeholder="${tr('Αναζήτηση στο ταξίδι…')}" autocomplete="off" value="${A.esc(q)}"></div><div id="sres"></div>`;
+        el.innerHTML = `<div class="pad"><input type="search" id="sq" placeholder="${tr('Ψάξε οτιδήποτε…')}" autocomplete="off" value="${A.esc(q)}"></div><div id="sres"></div>`;
       A.$('#sres').innerHTML = list;
       if (keepFocus) {
         const i = A.$('#sq');
@@ -440,7 +420,6 @@
       me.onclose = () => {
         if (tourW === me) tourEl = tourW = null;
         A.S.set('tc.tour29', true);
-        setTimeout(() => window.TCStart?.ask(), 500);
       };
       const draw = () => {
         const T = TOUR(),
@@ -685,10 +664,6 @@
         setTimeout(stampCheck, 400);
       },
       route(v) {
-        if (v === 'today' && A.T && !A.S.get('tc.tour29', false) && !tourEl)
-          setTimeout(() => {
-            if (A.view === 'today' && !A.S.get('tc.tour29', false)) tour(0);
-          }, 700);
       },
       renew: () => live(),
       views: {
@@ -697,6 +672,12 @@
         }
       },
       click(t, ds) {
+        if (ds.sq) {
+          q = ds.sq;
+          A.$('#sq').value = q;
+          renderSearch();
+          return true;
+        }
         if (ds.act === 'pastshow') {
           A.$('#today .rows')?.classList.toggle('showpast');
           t.querySelector('i').textContent = A.$('#today .rows.showpast') ? tr('κρύψε') : tr('δείξε');

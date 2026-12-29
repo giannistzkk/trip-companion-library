@@ -1,4 +1,4 @@
-/* Trip Companion — the one way a trip is changed on request (window.TCChange). The assistant (#ask) and «Change with AI» (#ai-add) both
+/* Dromolo — the one way a trip is changed on request (window.TCChange). The assistant (#ask) and «Change with AI» (#ai-add) both
    come here: words become operations (f-say.js), and here the operations become a whole new copy of the trip.
      {op: 'remove', day, stop} · {op: 'add', day, stop, t} · {op: 'move', day, stop, to, t} · {op: 'time', day, stop, t} · {op: 'calm', day}
      {op: 'swap', day, with} (two days in the same town)
@@ -284,7 +284,7 @@
       return has(s) ? place(s) : null;
     }
     const near = (a, b) => !!a && !!b && (has(a) && has(b) ? km(a, b) < 0.15 : latin(a.name) === latin(b.name));
-    const WALK = /^\s*~?\d+\s*(?:′|'|min)[^.]*\.\s*/;
+    const WALK = () => window.TCFill.WALKED; // (f-fill.js may come later)
     // the row after a change starts from another place: its line and its «20′ on foot from …» are of the old one
     function relink(T, i, ri, gone) {
       const r = T.days[i].rows[ri];
@@ -292,7 +292,7 @@
       const p = before(T, i, ri);
       r.geom = '';
       r.approx = false;
-      if (WALK.test(plain(r.how))) r.how = r.how.replace(WALK, '');
+      if (WALK().test(plain(r.how))) r.how = r.how.replace(WALK(), '');
       if (!p || !has(r.to)) {
         r.from = p;
         return;
@@ -386,7 +386,7 @@
       const r = {
         t: old && range(old)[1] == null && old.t ? hm(m) : `${hm(m)}–${hm(m + min)}`,
         what: old?.what || x.what,
-        how: old ? [WALK.exec(x.how)?.[0].trim() || '', (old.how || '').replace(WALK, '')].filter(Boolean).join(' ') : x.how,
+        how: old ? [WALK().exec(x.how)?.[0].trim() || '', (old.how || '').replace(WALK(), '')].filter(Boolean).join(' ') : x.how,
         mode: x.mode || '',
         move: !!x.move,
         from: x.from || null,
@@ -833,7 +833,7 @@
       lands(T, N, seq);
       slots.forEach(s => {
         if (s.link?.lost)
-          notes.push(fill(tr('Δεν βρήκα δρομολόγιο {a} → {b}. Η ώρα μένει κενή· δες το στις «Ώρες τρένων».'), {a: s.link.a.name, b: s.b.name}));
+          notes.push(fill(window.TCServer?.shut() ? tr('Για {a} → {b} γράψε την ώρα από το εισιτήριό σου.') : tr('Δεν βρήκα δρομολόγιο {a} → {b}. Η ώρα μένει κενή· δες το στο «Ισχύουν οι ώρες μου;».'), {a: s.link.a.name, b: s.b.name}));
         else if (s.link && !s.link.pick) notes.push(fill(tr('{a} → {b}: η ώρα της πτήσης μένει κενή, δεν την ξέρω.'), {a: s.link.a.name, b: s.b.name}));
         else if (s.link && (s.link.pick.to - s.link.pick.at) / 36e5 > 9) notes.push(fill(tr('{a} → {b} κρατάει {n} ώρες.'), {a: s.link.a.name, b: s.b.name, n: Math.round((s.link.pick.to - s.link.pick.at) / 36e5)}));
         if (s.early?.length) (s.cutNames ||= []).unshift(...s.early);
@@ -959,7 +959,7 @@
         throw no(fill(tr('Περισσότερες από μία στάσεις ταιριάζουν στο «{x}».'), {x: p.stop}), {fix: tr('Διάλεξε ποια εννοείς.'), pick: W.list[0].i, list: W.list});
       // it is there, but it is a train or a check-in
       if (w?.v > 0.5)
-        throw no(fill(tr('Το «{x}» είναι μετακίνηση ή check-in: δεν το αλλάζω από εδώ, για να μη χαλάσει η υπόλοιπη μέρα.'), {x: nameOf(w.r)}), {fix: tr('Άλλαξέ το από την Επεξεργασία, ή δες τις «Ώρες τρένων».')});
+        throw no(fill(tr('Το «{x}» είναι μετακίνηση ή check-in: δεν το αλλάζω από εδώ, για να μη χαλάσει η υπόλοιπη μέρα.'), {x: nameOf(w.r)}), {fix: tr('Άλλαξέ το από την Επεξεργασία, ή δες το «Ισχύουν οι ώρες μου;».')});
       const E = p.day != null && p.day !== '' ? which(T, p.stop, {today: A.curDay(), from}) : {},
         far = E.one || (E.sure && E.list[0]) || null;
       throw no(fill(tr('Δεν βρίσκω το «{x}» στο πρόγραμμα.'), {x: p.stop || '?'}), {

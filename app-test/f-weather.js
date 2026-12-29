@@ -1,4 +1,4 @@
-/* Trip Companion — weather per day from Open-Meteo (free, no key).
+/* Dromolo — weather per day from Open-Meteo (free, no key).
    Up to 16 days ahead: the forecast. Further away: what that date was like in the last 3 years (archive), marked as «usually».
    Kept on the phone (tc.wx.<trip id>) so it shows offline too. The place of a day = where you sleep, else where you end up. */
 window.TCWeather =
@@ -191,10 +191,10 @@ window.TCWeather =
         .map((d, j) => {
           const i = start + j;
           const w = D.days[d.date];
-          return `<li class="${d.date === A.today() ? 'now' : ''}"><button type="button" data-day="${i + 1}"><span class="dt"><b>${A.wd(d.date)} ${A.dm(d.date)}</b><small>${A.esc(w?.place || A.txt(d.title || d.route).slice(0, 24))}</small></span><span class="wx">${w ? line(w, true) : `<span class="wxd muted">—</span>`}</span></button></li>`;
+          return `<li class="${d.date === A.today() ? 'now' : ''}"><button type="button" data-day="${i + 1}"><span class="dt"><b>${A.wd(d.date)} ${A.dm(d.date)}</b><small>${A.esc(w?.place || A.txt(d.title || d.route))}</small></span><span class="wx">${w ? line(w, true) : `<span class="wxd muted wxw">${busy ? tr('Φορτώνει…') : navigator.onLine === false ? tr('Χωρίς internet') : tr('Δεν το ξέρω')}</span>`}</span></button></li>`;
         })
         .join('')}</ul>
-      <p class="muted pad">${tr('Πρόγνωση έως 16 μέρες μπροστά. Για πιο μακρινές μέρες: τι καιρό είχε η ίδια ημερομηνία τα 3 προηγούμενα χρόνια.')} ${D.ts ? tr('Ενημέρωση') + ' ' + new Date(D.ts).toLocaleString(I18N.loc, {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) + '.' : ''} ${tr('Δεδομένα: Open-Meteo.')}</p>
+      <p class="muted pad">${tr('Πρόγνωση έως 16 μέρες μπροστά.')}${TCHelp.q(tr('Για πιο μακρινές μέρες: τι καιρό είχε η ίδια ημερομηνία τα 3 προηγούμενα χρόνια.'))} ${D.ts ? tr('Ενημέρωση') + ' ' + new Date(D.ts).toLocaleString(I18N.loc, {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) + '.' : ''} ${tr('Δεδομένα: Open-Meteo.').replace('Open-Meteo', '<a href="https://open-meteo.com/" target="_blank" rel="noopener" data-net>Open-Meteo</a>')}</p>
       <div class="btns pad"><button class="btn" type="button" data-act="wxrefresh" data-net>${tr('Ανανέωση')}</button></div>`;
     }
     const mod = {
@@ -204,10 +204,10 @@ window.TCWeather =
       },
       views: {
         wx() {
-          renderView();
           refresh().then(ch => {
-            if (ch) renderView();
+            if (ch || A.$('#wxbody .wxw')) renderView();
           });
+          renderView();
         }
       },
       todayTop(d) {

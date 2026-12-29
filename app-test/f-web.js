@@ -1,7 +1,10 @@
-/* Trip Companion — what only the web app needs (iPhone: Safari → Add to Home Screen). Inside the Android app this file does nothing.
+/* Dromolo — what only the web app needs (iPhone: Safari → Add to Home Screen). Inside the Android app this file does nothing.
    · sw.js (written by build-web.js) keeps the whole app for use without internet; a new version waits until «Ενημέρωση» is tapped
-   · #install: a big button, and how to add it to the home screen, only on an iPhone and only while it is not there. No page can add itself
-     there (Safari has no such command), so the button opens a guide whose arrow points at Safari's own button; #instbar keeps it at hand
+   · how to add it to the home screen, only on an iPhone and only while it is not there. No page can add itself there (Safari has no such
+     command). One step at a time, the same in the window (guide) and on the page #install: first which button there is — the owner of the
+     phone chooses where Safari keeps it, and no page can tell — and «I don't see it» shows the next possible one. It is asked for when a trip
+     is about to be made or kept (gate), not at the door
+   · an Android phone: the download, with where the file went and a plain link
    · the data: asks the browser to keep them for good, and reminds of a backup after important changes */
 (() => {
   const P = window.TCPlat;
@@ -15,12 +18,21 @@
     asked = 0,
     persisted = null;
   const DAY = 864e5;
-  const inApp = () =>
-    P.ios && (!/Safari\//.test(navigator.userAgent) || /FBAN|FBAV|Instagram/.test(navigator.userAgent));
-  const wantsInstall = () => P.ios && !P.installed && !TCClock.on;
+  // came from the page with the old name and address, which was empty there. On an iPhone Safari and the icon keep different things: the trips
+  // may be in the old icon, and only it can hand them over
+  const OLDPAGE = 'tc.fromold';
+  if (/[?&]tc\b/.test(location.search)) {
+    try {
+      localStorage.setItem(OLDPAGE, '1');
+      history.replaceState(null, '', location.pathname + location.hash);
+    } catch (e) {}
+  }
+  const inApp = () => !!window.TCInApp?.is();
+  const wantsInstall = () => P.ios && !P.installed && !TCClock.on && !inApp(); // (inside another app it cannot be added: f-inapp.js)
   // an Android phone that opened the page: the real app is a download away
   const droid = () => /Android/.test(navigator.userAgent) && !P.installed && !TCClock.on;
   async function apk() {
+    if ((await window.TCInApp?.ask('get')) === '') return;
     if (A.S.get('tc.trips', []).length) {
       const c = await A.choose(
         tr('Κατέβασε την εφαρμογή'),
@@ -34,11 +46,20 @@
       if (c !== 'get') return;
     }
     const a = document.createElement('a');
-    a.href = window.TCLinks.apk;
+    a.href = window.TCLinks.android;
     a.rel = 'noopener';
     document.body.append(a);
     a.click();
     a.remove();
+    const row = (n, s) => `<li><b class="num">${n}</b><span>${s}</span></li>`;
+    window.TCWin.open({
+      kind: 'info',
+      icon: 'down',
+      title: tr('Η λήψη ξεκινά'),
+      cls: 'choose getapk',
+      html: `<ol>${row(1, tr('Άνοιξε τις «Λήψεις» του κινητού.'))}${row(2, `${tr('Πάτα το αρχείο')} <b>${A.esc(a.href.split('/').pop())}</b>`)}${row(3, tr('Πάτα «Εγκατάσταση».'))}</ol>
+      <div class="wact"><a class="btn wide" href="${A.esc(a.href)}" rel="noopener">${tr('Δεν ξεκίνησε; Κατέβασέ την από εδώ')}</a><button class="btn wide pri" type="button" data-c="">${tr('Εντάξει')}</button></div>`
+    });
   }
 
   // ---------- without internet, and new versions
@@ -87,7 +108,7 @@
   async function start() {
     const S = navigator.serviceWorker;
     if (!S || TCClock.on || (location.hostname === 'localhost' && !location.port)) return;
-    if (wantsInstall() && !A.S.get('tc.inst', 0)) return; // it will be downloaded by the installed app, not twice
+    if (wantsInstall() && !A.S.get('tc.inst', 0) && !A.T) return; // it will be downloaded by the installed app, not twice
     if (!navigator.onLine && !S.controller) return;
     if (reg && kept === 'yes') {
       if (TCClock.real() - last < 36e5) return;
@@ -143,141 +164,207 @@
   // ---------- how to install
   const SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',
     PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 8v8M8 12h8"/></svg>';
-  // where the browser's own share button is: Safari 26 hides it behind ••• at the bottom right, older ones have it at the bottom in the middle,
-  // an iPad at the top right. Chrome: left of the address on an upright iPhone, right of it on its side and in older versions (seen in Chromium's
-  // toolbar_view_controller.mm, Dec 2026); its bar may also be at the bottom, and no page can tell. In any other browser we do not know
+  const DOTS = '<svg viewBox="0 0 24 24" class="dots" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
+    LINES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>';
+  // Which button opens the way there, most likely first. From Apple's iPhone User Guide (Dec 2026):
+  // · iOS 27, «Turn a website into an app»: layout Compact = the Page Menu (lines, left in the address) → Share; Bottom or Top = Share itself
+  // · iOS 26, same page: Compact = ••• → Share; Bottom or Top = Share itself
+  // · up to 18: Share itself, in the middle of the bar below while the phone is upright: the only place that is sure, so the only arrow
+  // · iPad: Share itself, or in the menu. Chrome (Google Help): Share next to the address, which may be above or below. Others: their menu
   function spot(ua = navigator.userAgent, touch = navigator.maxTouchPoints, wide = innerWidth > innerHeight) {
-    if (/CriOS/.test(ua)) return {at: /iPhone|iPod/.test(ua) && !wide ? 'tl' : 'tr', chrome: true};
-    if (/FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\//.test(ua)) return {at: ''};
-    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1)) return {at: 'tr'};
-    return +(/Version\/(\d+)/.exec(ua)?.[1] || 0) >= 26 ? {at: 'br', dots: true} : {at: 'bc'};
+    if (/CriOS/.test(ua)) return {ways: ['sq'], near: true};
+    if (/FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|YaBrowser|Brave/.test(ua)) return {ways: ['sq', 'menu']};
+    const v = +(/Version\/(\d+)/.exec(ua)?.[1] || 0);
+    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1)) return {ways: v >= 26 ? ['sq', 'dots', 'lines'] : ['sq'], pad: true};
+    if (v >= 27) return {ways: ['lines', 'sq', 'dots']};
+    if (v >= 26 || !v) return {ways: ['dots', 'sq', 'lines']};
+    return {ways: ['sq'], ...(wide ? {} : {at: 'bc'})};
   }
-  // what to tap first, and where to look when it is not there
-  const FIRST = {
-    tl: () => tr('Πάτα το τετράγωνο με το βέλος, αριστερά από τη διεύθυνση.'),
-    tr: () => tr('Πάτα το τετράγωνο με το βέλος, πάνω δεξιά.'),
-    bc: () => tr('Πάτα το τετράγωνο με το βέλος, κάτω στη μέση.'),
-    '': () => tr('Πάτα «Κοινή χρήση» στο μενού του browser.')
+  const WAY = {
+    sq: [SHARE, () => tr('Βλέπεις το τετράγωνο με το βέλος;')],
+    dots: [DOTS, () => tr('Βλέπεις τρεις τελείες;')],
+    lines: [LINES, () => tr('Βλέπεις γραμμές δίπλα στη διεύθυνση;')],
+    menu: [LINES, () => tr('Βλέπεις το μενού του browser;')]
   };
-  const ELSE = {
-    tl: () => tr('Δεν είναι εκεί; Κοίτα δεξιά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.'),
-    tr: () => tr('Δεν είναι εκεί; Κοίτα αριστερά από τη διεύθυνση, ή κάτω αν έχεις εκεί τη διεύθυνση.')
-  };
+  // step: find (which button) → share (when it opened a menu) → add → last → done; safari = none of them was there, hint = the row is hidden
+  const at = {step: 'find', i: 0};
+  function card() {
+    const {ways, at: where, near} = spot(),
+      way = ways[at.i] || ways[0],
+      row = (pic, s, on = true) => `<div class="irow${on ? ' on' : ''}">${pic}<span>${s}</span></div>`,
+      dim = '<div class="irow"><s></s></div>',
+      two = (a, la, b, lb) =>
+        `<div class="btns"><button class="btn pri wide" type="button" data-ig="${a}">${la}</button>${b ? `<button class="btn wide" type="button" data-ig="${b}">${lb}</button>` : ''}</div>`,
+      found = tr('Το βρήκα'),
+      no = tr('Δεν το βλέπω');
+    const S = {
+      find: () => [
+        1,
+        `<div class="ibig">${WAY[way][0]}</div>`,
+        WAY[way][1](),
+        where ? tr('Κάτω στη μέση.') : near ? tr('Δίπλα στη διεύθυνση, πάνω ή κάτω.') : '',
+        two(way === 'sq' ? 'add' : 'share', found, 'next', no)
+      ],
+      share: () => [1, dim + row(SHARE, tr('Κοινή χρήση')) + dim, tr('Πάτα το, και μετά «Κοινή χρήση».'), '', two('add', found, 'next', no)],
+      add: () => [
+        2,
+        dim + row(PLUS, tr('Προσθήκη στην οθόνη Αφετηρίας')) + dim,
+        way === 'sq' ? tr('Πάτα το, και μετά «Προσθήκη στην οθόνη Αφετηρίας».') : tr('Στη λίστα: «Προσθήκη στην οθόνη Αφετηρίας».'),
+        tr('Είναι πιο κάτω στη λίστα.'),
+        two('last', found, 'hint', no)
+      ],
+      hint: () => [
+        2,
+        row(DOTS, tr('Περισσότερα'), false) + dim + row('', tr('Επεξεργασία ενεργειών')),
+        tr('Στο τέλος πάτα «Επεξεργασία ενεργειών» και πρόσθεσέ το.'),
+        tr('Αν βλέπεις «Περισσότερα», πάτα πρώτα αυτό.'),
+        two('last', found, 'safari', no)
+      ],
+      last: () => [
+        3,
+        `<div class="iadd"><img src="icons/apple-180.png" alt=""><span>Dromolo</span><em>${tr('Προσθήκη')}</em></div><div class="irow"><span>${tr('Άνοιγμα ως εφαρμογής Ιστού')}</span><u></u></div>`,
+        tr('Πάτα «Προσθήκη».'),
+        '',
+        two('done', tr('Το έβαλα'))
+      ],
+      done: () => [
+        '',
+        '<div class="ibig"><img src="icons/apple-180.png" alt=""></div>',
+        tr('Άνοιξέ τη από το νέο εικονίδιο.'),
+        tr('Την πρώτη φορά με internet, για να κατέβει ολόκληρη.'),
+        two('end', tr('Εντάξει'))
+      ],
+      safari: () => [
+        '',
+        `<div class="ibig">${window.TCWin.svg('M12 3a9 9 0 100 18 9 9 0 000-18zM15.5 8.5l-2 5-5 2 2-5z')}</div>`,
+        tr('Άνοιξε τη σελίδα στο Safari.'),
+        tr('Αντίγραψε τη διεύθυνση, άνοιξε το Safari και επικόλλησέ τη εκεί.'),
+        two('copy', tr('Αντιγραφή διεύθυνσης'), 'start', tr('Από την αρχή'))
+      ]
+    };
+    const [n, pic, t, small, buttons] = S[at.step]();
+    return `<div class="ifind" data-step="${at.step}" data-way="${way}"><div class="ipic" aria-hidden="true">${pic}</div><p class="isay">${n ? `<b class="num">${n}</b>` : ''}<span aria-live="polite">${t}${small ? `<small>${small}</small>` : ''}</span></p>${buttons}${at.step === 'find' && at.i ? `<button class="iahere" type="button" data-ig="safari">${tr('Δεν τα βλέπεις αυτά; Άνοιξε τη σελίδα στο Safari')}</button>` : ''}</div>`;
+  }
+  function turn(k, el) {
+    if (k === 'copy') return void (window.TCInApp ? TCInApp.address(el.querySelector('.isay')) : 0);
+    if (k === 'end') {
+      at.step = 'find';
+      at.i = 0;
+      return gw ? shut() : void (location.hash = A.T ? '#today' : '#new');
+    }
+    if (k === 'next') {
+      at.step = at.i + 1 < spot().ways.length ? 'find' : 'safari';
+      if (at.step === 'find') at.i++;
+    } else if (k === 'start') {
+      at.step = 'find';
+      at.i = 0;
+    } else at.step = k;
+    if (k === 'done') A.S.set('tc.instz', TCClock.real() + 30 * DAY);
+    const p = el.parentElement;
+    p.innerHTML = card();
+    arrow();
+    window.TCMotion?.slideIn?.(p.firstElementChild);
+    p.querySelector('.isay')?.scrollIntoView?.({block: 'nearest'});
+  }
   let gw = null;
   const shut = () => gw?.close('');
+  // it points only where the place is sure, and only at the first step
+  function arrow() {
+    if (!gw) return;
+    gw.el.querySelector('.garr')?.remove();
+    if (spot().at && at.step === 'find' && !at.i)
+      gw.el.insertAdjacentHTML('beforeend', '<div class="garr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div>');
+  }
+  // the box hangs from the top: the menus of the browser open from below
   function guide() {
     shut();
-    const {at, dots, chrome} = spot(),
-      arrow = at ? `<div class="garr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div>` : '',
-      first = dots
-        ? tr('Πάτα ••• κάτω δεξιά και μετά «Κοινή χρήση».')
-        : FIRST[at]() + (chrome ? `<small>${ELSE[at]()}</small>` : '');
-    const row = (n, pic, t) => `<li><b class="num">${n}</b><i aria-hidden="true">${pic}</i><span>${t}</span></li>`;
-    gw = window.TCWin.open({
+    at.step = 'find';
+    at.i = 0;
+    const me = (gw = window.TCWin.open({
       kind: 'info',
       icon: 'down',
       title: tr('Βάλ’ τη στην οθόνη Αφετηρίας'),
-      strip: tr('Τρία πατήματα'),
-      cls: at ? `iguide g${at}` : 'iguide',
-      drag: !/^t/.test(at || ''), // (up there the box hangs from the top: nothing to pull down)
-      html: `<ol>${row(1, dots ? '•••' : SHARE, first)}${row(2, PLUS, tr('Κατέβα στη λίστα και πάτα «Προσθήκη στην οθόνη Αφετηρίας».'))}${row(3, '<img src="icons/apple-180.png" alt="">', tr('Άφησε ανοιχτό το «Άνοιγμα ως εφαρμογής Ιστού» και πάτα «Προσθήκη».'))}</ol>
-      <div class="wact"><button class="btn wide" type="button" data-act="instdone">${tr('Το έβαλα')}</button></div>`
-    });
-    gw.box.insertAdjacentHTML('beforeend', arrow);
+      cls: 'iguide',
+      drag: false,
+      html: `<div>${card()}</div>`
+    }));
+    me.onclose = () => gw === me && (gw = null);
+    arrow();
   }
-  // at hand on every main screen, until it is there or the × is tapped (then after three days)
-  const TABS = ['new', 'trips', 'today', 'moves', 'map', 'money', 'tools', 'library'];
-  const bars = (v = A.view) => (wantsInstall() || droid()) && TABS.includes(v) && TCClock.real() > A.S.get('tc.instz', 0);
-  function bar(v) {
+  // Before a trip is made or kept in the browser of an iPhone: said once, before anything is typed. → true = goes on in here
+  async function gate() {
+    if (inApp()) return (await window.TCInApp.ask('new')) === 'here';
+    if (!wantsInstall() || A.S.get('tc.inst', 0)) return true;
+    const v = await A.choose(tr('Βάλ’ τη πρώτα στην οθόνη Αφετηρίας'), tr('Εδώ το ταξίδι σου μπορεί να σβηστεί, και δεν περνά μόνο του στην εφαρμογή.'), [
+      ['how', tr('Δείξε μου πώς')],
+      ['here', tr('Συνέχεια εδώ')]
+    ]);
+    if (v === 'how') guide();
+    if (v !== 'here') return false;
+    A.S.set('tc.inst', TCClock.real());
+    start();
+    return true;
+  }
+  // a line on top, only where it matters: trips that may be lost here, an app to download, a page inside another app
+  const bars = (v = A.view) =>
+    TCClock.real() > A.S.get('tc.instz', 0) &&
+    (inApp() ? ['new', 'trips', 'today'].includes(v) && TCInApp.stay : wantsInstall() ? v === 'today' && !!A.T : droid() && ['new', 'today'].includes(v));
+  function bar(v = A?.view) {
     const on = !!A && bars(v),
       el = A?.$('#instbar');
     if (!el || el.hidden === !on) return;
     el.hidden = !on;
+    const [act, b, s] = inApp()
+      ? ['iago', tr('Άνοιξέ την στον browser σου'), tr('Εδώ τα ταξίδια σου μένουν μέσα σε άλλη εφαρμογή.')]
+      : droid()
+        ? ['instgo', tr('Έχεις Android; Κατέβασε την εφαρμογή'), tr('Με ειδοποιήσεις και widget.')]
+        : ['instgo', tr('Βάλ’ τη στην οθόνη Αφετηρίας'), tr('Εδώ το ταξίδι σου μπορεί να σβηστεί.')];
     el.innerHTML = on
-      ? `<button type="button" data-act="instgo"${droid() ? ' data-net' : ''}><img src="icons/apple-180.png" alt=""><span><b>${droid() ? tr('Έχεις Android; Κατέβασε την εφαρμογή') : tr('Βάλ’ τη στην οθόνη Αφετηρίας')}</b><small>${droid() ? tr('Με ειδοποιήσεις και widget.') : tr('Σαν κανονική εφαρμογή, και χωρίς internet.')}</small></span></button><button type="button" class="x" data-act="instlater" aria-label="${tr('Όχι τώρα')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+      ? `<button type="button" data-act="${act}"${droid() ? ' data-net' : ''}><img src="icons/apple-180.png" alt=""><span><b>${b}</b><small>${s}</small></span></button><button type="button" class="x" data-act="instlater" aria-label="${tr('Όχι τώρα')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
       : '';
   }
   function install() {
     const el = A.$('#installbody');
     if (!el) return;
+    if (inApp()) {
+      el.innerHTML = `<div class="pad"><p>${tr('Αυτή η σελίδα άνοιξε μέσα σε άλλη εφαρμογή. Εκεί δεν μπαίνει στην οθόνη Αφετηρίας.')}</p><div class="btns"><button class="btn pri wide" type="button" data-act="iago">${tr('Άνοιξέ την στον browser σου')}</button></div></div>`;
+      return;
+    }
     if (P.installed || !P.ios) {
       el.innerHTML = `<div class="pad"><p>${tr('Η εφαρμογή είναι ήδη στην οθόνη Αφετηρίας.')}</p></div>`;
       return;
     }
-    const host = A.esc(location.hostname),
-      has = A.S.get('tc.trips', []).length;
-    const step = (n, pic, t, s) =>
-      `<li><div class="ipic" aria-hidden="true">${pic}</div><p><b class="num">${n}</b><span>${t}<small>${s}</small></span></p></li>`;
-    // the first step as it looks in the browser that is open
-    const {at, dots, chrome} = spot(),
-      known = /^(tl|tr)$/.test(at),
-      sq = `<i class="on">${SHARE}</i>`,
-      one = known
-        ? step(
-            1,
-            `<div class="ibar">${at === 'tl' ? sq : '<i>‹</i>'}<span>${host}</span>${at === 'tl' ? '<b>•••</b>' : sq}</div>`,
-            FIRST[at](),
-            chrome ? ELSE[at]() : ''
-          )
-        : at || dots || inApp()
-          ? step(
-              1,
-              `<div class="ibar"><i>‹</i><span>${host}</span><em>•••</em></div><div class="irow on">${SHARE}<span>${tr('Κοινή χρήση')}</span></div>`,
-              tr('Πάτα ••• και μετά «Κοινή χρήση».'),
-              tr('Αν βλέπεις κατευθείαν το τετράγωνο με το βέλος, πάτα αυτό.')
-            )
-          : step(
-              1,
-              `<div class="irow"><s></s></div><div class="irow on">${SHARE}<span>${tr('Κοινή χρήση')}</span></div><div class="irow"><s></s></div>`,
-              FIRST[''](),
-              tr('Αν βλέπεις κατευθείαν το τετράγωνο με το βέλος, πάτα αυτό.')
-            );
-    const why = `<p>${tr('Μέσα στον browser τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.')}</p>
-      <p><b>${has ? tr('Όσα έγραψες εδώ δεν περνούν μόνα τους εκεί. Κράτα πρώτα αντίγραφο, και στη νέα εφαρμογή πάτα «Έχω αντίγραφο ασφαλείας».') : tr('Κάν’ το πριν φτιάξεις ταξίδι: όσα γράψεις εδώ δεν περνούν μόνα τους εκεί.')}</b></p>
-      ${has ? `<div class="btns"><a class="btn" href="#backup">${tr('Κράτα αντίγραφο')}</a></div>` : ''}`;
-    const cta = inApp() ? '' : `<div class="pad icta"><img src="icons/apple-180.png" alt=""><button class="btn pri wide" type="button" data-act="instgo">${tr('Βάλ’ τη στην οθόνη Αφετηρίας')}</button><button class="btn wide" type="button" data-act="instno">${tr('Όχι τώρα')}</button></div>`;
+    const has = A.S.get('tc.trips', []).length;
+    at.step = 'find';
+    at.i = 0;
     // trips already written here: first how to take them along
-    el.innerHTML = `
-      ${has ? '<div class="pad">' + why + '</div>' + cta : cta + '<div class="pad">' + why + '</div>'}
-      ${
-        inApp()
-          ? `<div class="pad"><div class="note"><p>${tr('Αυτή η σελίδα άνοιξε μέσα σε άλλη εφαρμογή. Αντίγραψε τη διεύθυνση και άνοιξέ την στο Safari.')}</p><div class="btns"><button class="btn pri" type="button" data-act="instcopy">${tr('Αντιγραφή διεύθυνσης')}</button></div></div></div>`
-          : ''
-      }
-      <ol class="inst">
-      ${one}
-      ${step(2, `<div class="irow"><s></s></div><div class="irow on">${PLUS}<span>${tr('Προσθήκη στην οθόνη Αφετηρίας')}</span></div><div class="irow"><s></s></div>`, tr('Κατέβα στη λίστα και πάτα «Προσθήκη στην οθόνη Αφετηρίας».'), tr('Δεν το βλέπεις; Στο τέλος της λίστας πάτα «Επεξεργασία ενεργειών» και πρόσθεσέ το.'))}
-      ${step(3, `<div class="iadd"><img src="icons/apple-180.png" alt=""><span>Trip Companion</span><em>${tr('Προσθήκη')}</em></div><div class="irow"><span>${tr('Άνοιγμα ως εφαρμογής Ιστού')}</span><u></u></div>`, tr('Άφησε ανοιχτό το «Άνοιγμα ως εφαρμογής Ιστού» και πάτα «Προσθήκη».'), tr('Μετά άνοιξέ τη από το νέο εικονίδιο. Την πρώτη φορά με internet, για να κατέβει ολόκληρη.'))}
-      </ol>
-      <div class="pad">${inApp() ? `<button class="btn wide" type="button" data-act="instno">${tr('Όχι τώρα')}</button>` : ''}<p class="muted">${tr('Τις οδηγίες τις ξαναβρίσκεις στις Ρυθμίσεις.')}</p></div>`;
+    el.innerHTML = `${
+      has
+        ? `<div class="pad"><p><b>${tr('Όσα έγραψες εδώ δεν περνούν μόνα τους εκεί. Κράτα πρώτα αντίγραφο, και στη νέα εφαρμογή πάτα «Έχω αντίγραφο ασφαλείας».')}</b></p><div class="btns"><a class="btn wide" href="#backup">${tr('Κράτα αντίγραφο')}</a></div></div>`
+        : ''
+    }<div class="pad">${card()}</div>
+      <div class="pad"><p class="muted">${tr('Μέσα στον browser τα ταξίδια σου μπορεί να σβηστούν αν δεν το ανοίξεις για 7 μέρες. Από την οθόνη Αφετηρίας μένουν, και η εφαρμογή ανοίγει χωρίς internet.')}</p><div class="btns"><button class="btn wide" type="button" data-act="instno">${tr('Όχι τώρα')}</button></div></div>`;
   }
   // the first screen: what stays where, whether it opens without internet, and a way back from a backup
   function line(on = A?.view === 'new') {
     const v = A?.$('#v-new');
     if (!v || !on) return;
-    v.querySelector('#webnew')?.remove();
     const st = {
       no: '',
       getting: tr('Κατεβαίνει για χρήση χωρίς internet. Κράτησέ την ανοιχτή λίγο.'),
       yes: tr('Ανοίγει και χωρίς internet.'),
       failed: tr('Δεν κατέβηκε ακόμα για χρήση χωρίς internet. Θα ξαναδοκιμάσει μόνη της.')
     }[kept];
-    const first = !A.S.get('tc.trips', []).length;
-    const L = [
-      wantsInstall() && !bars('new')
-        ? `<a class="golink" href="#install"><b>${tr('Βάλ’ τη πρώτα στην οθόνη Αφετηρίας')}</b><span>${tr('Τρία βήματα. Αλλιώς τα ταξίδια σου μπορεί να σβηστούν.')}</span></a>`
+    const row = (a, b, s) => `<${a}><b>${b}</b><span>${s}</span></${a.split(' ')[0]}>`;
+    if (P.ios) v.querySelector('#newbk span').textContent = tr('Από άλλο κινητό, υπολογιστή ή το Trip Companion.');
+    v.querySelector('#webnew').innerHTML = [
+      P.ios && !P.installed && A.S.get(OLDPAGE, 0)
+        ? `<p class="pad" id="fromold"><b>${tr('Είχες το Trip Companion στην οθόνη Αφετηρίας;')}</b> ${tr('Τα ταξίδια σου είναι ακόμα εκεί. Άνοιξέ το από το παλιό εικονίδιο: σου δείχνει πώς έρχονται εδώ.')}</p>`
         : '',
-      droid() && !bars('new')
-        ? `<button class="golink" type="button" data-act="instgo" data-net><b>${tr('Έχεις Android; Κατέβασε την εφαρμογή')}</b><span>${tr('Με ειδοποιήσεις και widget.')}</span></button>`
-        : '',
-      first
-        ? `<button class="golink" type="button" data-act="bkrestore"><b>${tr('Έχω αντίγραφο ασφαλείας')}</b><span>${P.ios ? tr('Από άλλο κινητό ή από τον browser.') : tr('Από άλλο κινητό ή υπολογιστή.')}</span></button>`
-        : '',
-      first
-        ? `<p class="muted">${tr('Τα ταξίδια μένουν μόνο σε αυτή τη συσκευή. Αν σβήσεις την εφαρμογή, χάνονται: κράτα αντίγραφο.')} ${st}</p>`
-        : ''
+      wantsInstall() ? row('a class="golink" href="#install"', tr('Βάλ’ τη στην οθόνη Αφετηρίας'), tr('Αλλιώς τα ταξίδια σου μπορεί να σβηστούν.')) : '',
+      droid() && !bars('new') ? row('button class="golink" type="button" data-act="instgo" data-net', tr('Έχεις Android; Κατέβασε την εφαρμογή'), tr('Με ειδοποιήσεις και widget.')) : '',
+      st && !A.S.get('tc.trips', []).length ? `<p class="muted pad">${st}</p>` : ''
     ].join('');
-    if (L) v.querySelector('.hero').insertAdjacentHTML('afterend', `<div class="pad" id="webnew">${L}</div>`);
   }
 
   window.TCWeb = {
@@ -289,6 +376,8 @@
     },
     wantsInstall,
     droid,
+    bar: () => bar(),
+    gate,
     due,
     // one line on the Tools tab
     remind: () =>
@@ -310,8 +399,24 @@
       if (P.installed) document.documentElement.classList.add('pwa');
       // Safari would grey out our own kinds of files
       if (P.ios) A.$('#impfile')?.removeAttribute('accept');
-      if (wantsInstall() && !A.S.get('tc.inst', 0) && /^#?(new|today)?$/.test(location.hash))
-        location.hash = '#install';
+      // a way to a new trip, or a ready one kept as mine: first where it will be written
+      let pass = false;
+      document.addEventListener(
+        'click',
+        e => {
+          const t = e.target.closest?.('[data-libadd], a[href="#wizard"], a[href="#import"], a[href="#ai"], a[href="#voice"], #v-new [data-act="bkrestore"]');
+          if (!t || pass || e.defaultPrevented || (!inApp() && (!wantsInstall() || A.S.get('tc.inst', 0)))) return;
+          e.preventDefault();
+          e.stopPropagation();
+          gate().then(y => {
+            if (!y) return;
+            pass = true;
+            t.click();
+            pass = false;
+          });
+        },
+        true
+      );
       const go = () => {
         start();
         persist();
@@ -322,6 +427,7 @@
     },
     saved() {
       if (!persisted) persist();
+      if (!reg) start();
     },
     route(v) {
       shut();
@@ -338,6 +444,7 @@
     },
     views: {install: Object.assign(install, {noTrip: true})},
     click(t, ds) {
+      if (ds.ig) return turn(ds.ig, t.closest('.ifind')), true;
       if (ds.act === 'webupd') {
         t.disabled = true;
         update().finally(() => (t.disabled = false));
@@ -352,20 +459,14 @@
       if (ds.act === 'instgo' && droid()) return apk(), true;
       if (ds.act === 'instgo') {
         // trips already written here do not go along: the page says so first, with the backup
-        if (A.view !== 'install' && (inApp() || A.S.get('tc.trips', []).length)) location.hash = '#install';
+        if (A.view !== 'install' && A.S.get('tc.trips', []).length) location.hash = '#install';
         else guide();
         return true;
       }
-      if (ds.act === 'instx') return shut(), true;
       if (ds.act === 'instlater') {
         A.S.set('tc.instz', TCClock.real() + 3 * DAY);
         bar();
         line();
-        return true;
-      }
-      if (ds.act === 'instdone') {
-        A.$('.iguide .wbody').innerHTML = `<div class="gok"><img src="icons/apple-180.png" alt=""><p><b>${tr('Τώρα άνοιξέ τη από το κόκκινο εικονίδιο στην οθόνη Αφετηρίας.')}</b><small>${tr('Την πρώτη φορά με internet, για να κατέβει ολόκληρη.')}</small></p></div><div class="wact"><button class="btn pri wide" type="button" data-c="">${tr('Εντάξει')}</button></div>`;
-        A.S.set('tc.instz', TCClock.real() + 30 * DAY);
         return true;
       }
       if (ds.act === 'instno') {
@@ -374,14 +475,8 @@
         start();
         return true;
       }
-      if (ds.act === 'instcopy') {
-        A.copyText(location.href.split('#')[0]).then(ok =>
-          A.toast(ok ? tr('Αντιγράφηκε') : location.href.split('#')[0])
-        );
-        return true;
-      }
       return false;
     },
-    _test: {weigh, changed, due, inApp, spot}
+    _test: {weigh, changed, due, inApp, spot, gate}
   });
 })();

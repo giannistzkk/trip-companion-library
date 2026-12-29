@@ -1,4 +1,4 @@
-/* Trip Companion — on the train:
+/* Dromolo — on the train:
    · «Βαγόνι» (#onboard): the next stops with their times, «you get off at the 3rd stop», a notification 10′ before;
      where you are comes from the GPS projected on the route of the map (or from the clock, without GPS).
      Stops come from the open timetables (f-server.js) and are kept on the phone (tc.stops.<id>) for offline use.
@@ -111,6 +111,11 @@
     async function prepare(x, step) {
       let stops = [],
         bad = null;
+      // no timetable to ask (Google Play, for now): the line of the map, or nothing
+      if (TCServer.shut()) {
+        if (!path(x, true)) throw Object.assign(new Error(tr('Δεν έχω τη γραμμή αυτού του τρένου στον χάρτη.')), {none: true});
+        return void (await fetchSights(x, [], step));
+      }
       try {
         stops = await fetchStops(x);
         step?.(0.1);
@@ -433,7 +438,7 @@
             ? ''
             : `<div class="pad"><p class="muted">${navigator.onLine === false ? tr('Χωρίς internet: οι στάσεις και τα αξιοθέατα κατεβαίνουν μόνα τους μόλις συνδεθείς.') : A.esc(err) || tr('Δεν έχω στάσεις για αυτό το τρένο.')}</p></div>`
       }
-      ${snapBox(x, P)}
+      ${TCServer.shut() ? '' : snapBox(x, P)}
       <div class="sec"><h3>${tr('Από το παράθυρο')}</h3>${
         sights.length
           ? `<ul class="win">${sights
@@ -450,7 +455,7 @@
               ? ''
               : `<p class="muted">${tr('Δεν έχουν κατέβει ακόμα.')}</p>`
       }</div>
-      <div class="pad"><div class="btns"><button class="btn" type="button" data-act="onprep" data-net ${busy ? 'disabled' : ''}>${busy ? tr('Κατεβάζω…') : lacks(x) ? tr('Δοκίμασε ξανά') : tr('Ανανέωση στάσεων')}</button><button class="btn" type="button" data-act="onprepall" data-net ${busy ? 'disabled' : ''}>${tr('Για όλα τα τρένα του ταξιδιού')}</button></div>${err && stops.length ? `<p class="muted">${A.esc(err)}</p>` : ''}<p class="muted">${tr('Ώρες από τα ανοιχτά δεδομένα των σιδηροδρόμων.')} <a class="btn small" href="#sources">${tr('Πηγές')}</a></p></div>`;
+      <div class="pad"><div class="btns"><button class="btn" type="button" data-act="onprep" data-net ${busy ? 'disabled' : ''}>${busy ? tr('Κατεβάζω…') : lacks(x) ? tr('Δοκίμασε ξανά') : TCServer.shut() ? tr('Ανανέωση') : tr('Ανανέωση στάσεων')}</button><button class="btn" type="button" data-act="onprepall" data-net ${busy ? 'disabled' : ''}>${tr('Για όλα τα τρένα του ταξιδιού')}</button></div>${err && stops.length ? `<p class="muted">${A.esc(err)}</p>` : ''}${TCServer.shut() ? '' : `<p class="muted">${tr('Ώρες από τα ανοιχτά δεδομένα των σιδηροδρόμων.')} <a class="btn small" href="#sources">${tr('Πηγές')}</a></p>`}</div>`;
       // the same board goes on through every redraw
       if (board) el.querySelector('[data-board]')?.append(board.el);
     }
@@ -461,7 +466,7 @@
       const L = trains().filter(y => y.w > TCClock.now() - 864e5),
         have = store('stops'),
         sights = store('win'),
-        todo = L.filter(x => !have[KEY(x)] || !sights[KEY(x)]),
+        todo = L.filter(x => (!have[KEY(x)] && !TCServer.shut()) || !sights[KEY(x)]),
         id = A.curId;
       let n = L.length - todo.length;
       const work = async p => {
@@ -693,13 +698,11 @@
     // with Wi-Fi, quietly prepare the trains of the next 36 hours (once every 6 hours)
     async function autoPrep() {
       if (!A.T || !navigator.onLine || busy || TCClock.on) return;
-      const c = navigator.connection;
-      if (c && c.type && c.type !== 'wifi' && c.type !== 'ethernet') return;
-      if (c?.saveData) return;
+      if (TCNet.wifi() === false || !A.S.get('tc.auto', true)) return;
       const last = A.S.get('tc.autoprep.' + A.curId, 0);
       if (TCClock.real() - last < 6 * 3600e3) return;
       A.S.set('tc.autoprep.' + A.curId, TCClock.real());
-      const have = store('stops'),
+      const have = store(TCServer.shut() ? 'win' : 'stops'),
         now = TCClock.now();
       for (const x of trains().filter(y => y.w > now && y.w < now + 36 * 3600e3 && !have[KEY(y)])) {
         try {
@@ -712,6 +715,7 @@
       lacks: x => {
         const e = TCTimes.late(x.d.date),
           k = KEY(x);
+        if (TCServer.shut()) return !store('win')[k] && !!path(x, true);
         return !store('stops')[k] && !(e && (store('win')[k] || !path(x, true)));
       },
       waits: x => !store('stops')[KEY(x)] && TCTimes.late(x.d.date)

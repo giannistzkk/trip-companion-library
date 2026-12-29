@@ -1,10 +1,10 @@
-/* Trip Companion — keep things safe on the phone:
+/* Dromolo — keep things safe on the phone:
    · AI keys in the Android Keystore (EncryptedSharedPreferences through TCNative.secureSet/Get), not in plain storage;
      window.TCKeys.get(name) is read synchronously after boot.
    · ID documents behind a PIN (and the fingerprint, if the phone has one): the files are encrypted with AES-GCM (Web Crypto),
      the key comes from the PIN (PBKDF2); unlocked for 5 minutes. window.TCSecure.open(record) asks before opening.
    · encrypted backups (password → PBKDF2 → AES-GCM) and an automatic encrypted copy every day the app is opened, in
-     Documents/TripCompanion on the phone (last 3 kept); a reminder when no copy left the phone for 3 days. */
+     Documents/Dromolo on the phone (last 3 kept); a reminder when no copy left the phone for 3 days. */
 (() => {
   const tr = s => (window.I18N ? I18N.t(s) : s);
   const N = () => (window.Capacitor?.isNativePlatform?.() ? window.TCClock.plug('TCNative') : null);
@@ -171,15 +171,43 @@
   let docKey = null,
     until = 0;
   const pin = () => get('tc.pin', null);
+  const MIN = 6, // of a new PIN. One of 4 or 5, from an older version, opens as always, and a longer one is offered
+    TRIES = 5;
+  // after five wrong ones in a row a small wait, a little longer each time, never more than 5 minutes: nobody is locked out
+  const BAD = 'tc.pinbad'; // {n, t: when it opens again}
+  const waits = () => {
+    const b = get(BAD, null),
+      ms = b ? b.t - TCClock.real() : 0;
+    return ms > 0 ? Math.min(ms, 300e3) : 0; // (a clock that was put back does not make it longer)
+  };
+  const wrong = () => {
+    const n = (get(BAD, null)?.n || 0) + 1;
+    set(BAD, {n, t: n < TRIES ? 0 : TCClock.real() + Math.min(300e3, 30e3 * 2 ** (n - TRIES))});
+    window.TCLog?.log('pin', 'wrong ' + n);
+  };
+  const waitText = () => {
+    const s = Math.ceil(waits() / 1000);
+    return s < 60
+      ? trn(s, tr('Πολλά λάθος PIN. Δοκίμασε ξανά σε {n} δευτερόλεπτο.'), tr('Πολλά λάθος PIN. Δοκίμασε ξανά σε {n} δευτερόλεπτα.'))
+      : trn(Math.ceil(s / 60), tr('Πολλά λάθος PIN. Δοκίμασε ξανά σε {n} λεπτό.'), tr('Πολλά λάθος PIN. Δοκίμασε ξανά σε {n} λεπτά.'));
+  };
   async function checkPin(p) {
     const P = pin();
     if (!P) return null;
+    if (waits()) throw new Error(waitText());
     const {raw} = await derive(p, unb64(P.v));
-    if (b64(raw) !== P.h) return null;
+    if (b64(raw) !== P.h) {
+      wrong();
+      if (waits()) throw new Error(waitText());
+      return null;
+    }
+    localStorage.removeItem(BAD);
     const {key, raw: kr} = await derive(p, unb64(P.k));
-    return {key, kr};
+    return {key, kr, short: p.length < MIN};
   }
+  let ready = Promise.resolve(); // a change of PIN that was cut in the middle is finished first
   async function unlock(reason) {
+    await ready;
     if (docKey && TCClock.real() < until) return docKey;
     const P = pin();
     if (!P) throw new Error('no PIN');
@@ -196,17 +224,34 @@
         }
       } catch (e) {}
     }
+    if (waits()) throw new Error(waitText());
     const p = await askPin(reason);
     if (!p) throw new Error(tr('Κλειδωμένο'));
     const r = await checkPin(p);
-    if (!r) {
-      window.TCLog?.log('pin', 'wrong');
-      throw new Error(tr('Λάθος PIN'));
-    }
+    if (!r) throw new Error(tr('Λάθος PIN'));
     docKey = r.key;
     until = TCClock.real() + 5 * 60e3;
+    if (r.short) shortPin();
     return docKey;
   }
+  // a PIN of 4 or 5 digits: a longer one is offered, once a month, when nothing else is on the screen
+  function shortPin() {
+    if (TCClock.real() - get('tc.pinask', 0) < 30 * 864e5) return;
+    const t = setInterval(() => {
+      if (!pin()) return clearInterval(t);
+      if (document.querySelector('.psheet, .viewer, .wact')) return;
+      clearInterval(t);
+      set('tc.pinask', TCClock.real());
+      window.TCWin.choose(
+        tr('Μεγαλύτερο PIN;'),
+        tr('Το PIN των εγγράφων σου έχει λιγότερα από 6 ψηφία. Με 6 ή περισσότερα βρίσκεται πολύ πιο δύσκολα. Το τωρινό συνεχίζει να ανοίγει.'),
+        [['yes', tr('Αλλαγή PIN')]],
+        tr('Όχι τώρα'),
+        {icon: 'lock'}
+      ).then(v => v === 'yes' && changePin().then(redraw));
+    }, 1500);
+  }
+  const redraw = () => window.TCX.find(x => x.views?.docs)?.views.docs();
   // null = closed without an answer
   const askPin = (reason, title, text) =>
     window.TCWin.askText(title || tr('PIN εγγράφων'), 'password', {
@@ -246,28 +291,86 @@
         await TCFiles.putRec(d.id, {blob, name: r.name, type: r.type, ts: r.ts});
       }
   }
-  async function setPin() {
-    const p1 = await askPin(
-      window.TCPlat?.web
-        ? tr('4 έως 12 ψηφία. Καλύτερα 6 ή περισσότερα· αν το ξεχάσεις, τα έγγραφα δεν ανοίγουν.')
-        : tr('4 έως 12 ψηφία'),
-      tr('Νέο PIN')
-    );
-    if (!p1) return;
-    if (!/^\d{4,12}$/.test(p1)) {
-      toast(tr('Το PIN θέλει 4 έως 12 ψηφία.'));
-      return;
+  // asked twice; what is kept for it, and its key
+  async function newPin() {
+    const p1 = await askPin(tr('6 έως 12 ψηφία. Αν το ξεχάσεις, τα έγγραφα δεν ανοίγουν.'), tr('Νέο PIN'));
+    if (!p1) return null;
+    if (!/^\d+$/.test(p1) || p1.length < MIN || p1.length > 12) {
+      toast(tr('Το PIN θέλει 6 έως 12 ψηφία.'));
+      return null;
     }
     const p2 = await askPin(tr('Ξανά, για επιβεβαίωση'), tr('Νέο PIN'));
     if (p1 !== p2) {
       toast(tr('Τα PIN δεν ταιριάζουν.'));
-      return;
+      return null;
     }
     const v = crypto.getRandomValues(new Uint8Array(16)),
       k = crypto.getRandomValues(new Uint8Array(16));
-    const {raw} = await derive(p1, v);
-    set('tc.pin', {v: b64(v), k: b64(k), h: b64(raw), bio: false});
-    const {key} = await derive(p1, k);
+    const {raw} = await derive(p1, v),
+      {key} = await derive(p1, k);
+    return {P: {v: b64(v), k: b64(k), h: b64(raw), bio: false}, key};
+  }
+  // Another PIN: first every document is written again with the new key next to the old one («p~…»), then one single writing changes
+  // the PIN, then they take their names. Closed at any point: either everything is as before, or settle() finishes it at the next opening.
+  const NEXT = 'p~';
+  const nexts = async () => (await TCFiles.keys(true)).filter(k => String(k).startsWith(NEXT));
+  async function settle() {
+    const P = pin(),
+      L = await nexts();
+    for (const k of L) {
+      if (P?.moving) await TCFiles.putRec(k.slice(NEXT.length), await TCFiles.getRaw(k));
+      await TCFiles.del(k);
+    }
+    if (P?.moving) {
+      const {moving, ...o} = P;
+      set('tc.pin', o);
+    }
+  }
+  async function changePin() {
+    if (TCClock.on) return toast(tr('Στη δοκιμή δεν αλλάζει το PIN.'));
+    const p = await askPin(tr('Το τωρινό PIN'), tr('Αλλαγή PIN'));
+    if (!p) return;
+    try {
+      const was = await checkPin(p);
+      if (!was) return toast(tr('Λάθος PIN'));
+      const now = await newPin();
+      if (!now) return;
+      await settle();
+      try {
+        for (const k of await TCFiles.keys()) {
+          const r = await TCFiles.getRaw(k);
+          if (!r?.enc) continue;
+          let open;
+          try {
+            open = await unseal(new Uint8Array(await r.blob.arrayBuffer()), r.enc.iv, was.key);
+          } catch (e) {
+            continue; // it did not open with the old PIN either (it came locked from another phone): it stays as it is
+          }
+          const {iv, c} = await seal(open, now.key);
+          await TCFiles.putRec(NEXT + k, {...r, blob: new Blob([c]), enc: {iv, v: 1}});
+        }
+        set('tc.pin', {...now.P, moving: 1});
+        if (pin()?.h !== now.P.h) throw new Error(tr('Δεν χωράει στο κινητό'));
+      } catch (e) {
+        await settle();
+        toast(`${tr('Το PIN δεν άλλαξε. Όλα είναι όπως πριν.')} ${TCNet.why(e)}`);
+        return;
+      }
+      await settle();
+      N()?.secureDel({key: 'dockey'}).catch(() => {}); // (the fingerprint opened the old key)
+      docKey = now.key;
+      until = TCClock.real() + 5 * 60e3;
+      toast(tr('Το PIN άλλαξε'));
+    } catch (e) {
+      toast(TCNet.why(e));
+    }
+  }
+  async function setPin() {
+    const now = await newPin();
+    if (!now) return;
+    const {key} = now;
+    localStorage.removeItem(BAD);
+    set('tc.pin', now.P);
     docKey = key;
     until = TCClock.real() + 5 * 60e3;
     const n = await lockAll(key);
@@ -285,19 +388,19 @@
     }
     const p = await askPin(tr('Για να ενεργοποιηθεί το δακτυλικό'));
     if (!p) return;
-    const r = await checkPin(p);
-    if (!r) {
-      toast(tr('Λάθος PIN'));
-      return;
-    }
     try {
+      const r = await checkPin(p);
+      if (!r) {
+        toast(tr('Λάθος PIN'));
+        return;
+      }
       await n.biometric({title: tr('Δακτυλικό για τα έγγραφα'), subtitle: ''});
       await n.secureSet({key: 'dockey', value: b64(r.kr)});
       P.bio = true;
       set('tc.pin', P);
       toast(tr('Το δακτυλικό ενεργοποιήθηκε'));
     } catch (e) {
-      toast(e.message || String(e));
+      toast(TCNet.why(e));
     }
   }
   async function removePin() {
@@ -305,10 +408,15 @@
     try {
       key = await unlock(tr('Αφαίρεση PIN'));
     } catch (e) {
-      toast(e.message);
+      toast(TCNet.why(e));
       return;
     }
-    await unlockAll(key);
+    try {
+      await unlockAll(key);
+    } catch (e) {
+      toast(tr('Ένα έγγραφο δεν ανοίγει με αυτό το PIN. Το PIN μένει.'));
+      return;
+    }
     localStorage.removeItem('tc.pin');
     N()
       ?.secureDel({key: 'dockey'})
@@ -328,7 +436,7 @@
     try {
       const {json, name} = await T.backup({pass, file: true});
       const FS = window.Capacitor.Plugins.Filesystem,
-        dir = 'TripCompanion';
+        dir = 'Dromolo';
       let where = 'DOCUMENTS';
       try {
         await FS.writeFile({
@@ -374,6 +482,7 @@
     sealText,
     openText,
     unlock,
+    relock: () => (docKey = null),
     pin,
     get locked() {
       return !!pin() && !(docKey && TCClock.real() < until);
@@ -384,7 +493,7 @@
       const on = !!window.TCKeys.get('bkpass'),
         when = get('tc.autobk', 0),
         where = get('tc.autobkwhere', 'DOCUMENTS');
-      return `<div class="autobk"><b>${tr('Αυτόματο κρυπτογραφημένο αντίγραφο')}</b><p class="muted">${on ? `${tr('Κάθε μέρα που ανοίγεις την εφαρμογή, στον φάκελο')} ${where === 'DATA' ? tr('της εφαρμογής') : 'Documents/TripCompanion'}. ${when ? tr('Τελευταίο') + ': ' + new Date(when).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'}) : ''}` : tr('Με έναν κωδικό που διαλέγεις: ένα κρυπτογραφημένο αρχείο κάθε μέρα στο κινητό (κρατιούνται τα 3 τελευταία).')}</p>
+      return `<div class="autobk"><b>${tr('Αυτόματο κρυπτογραφημένο αντίγραφο')}</b><p class="muted">${on ? `${tr('Κάθε μέρα που ανοίγεις την εφαρμογή, στον φάκελο')} ${where === 'DATA' ? tr('της εφαρμογής') : 'Documents/Dromolo'}. ${when ? tr('Τελευταίο') + ': ' + new Date(when).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'}) : ''}` : tr('Με έναν κωδικό που διαλέγεις: ένα κρυπτογραφημένο αρχείο κάθε μέρα στο κινητό (κρατιούνται τα 3 τελευταία).')}</p>
         <div class="btns">${on ? `<button class="btn small" type="button" data-act="autobkoff">${tr('Σταμάτα')}</button>` : `<button class="btn small" type="button" data-act="autobkon">${tr('Ενεργοποίηση')}</button>`}</div></div>`;
     }
   };
@@ -392,6 +501,8 @@
   window.TCX.push({
     init(api) {
       toast = api.toast;
+      ready = settle().catch(e => window.TCLog?.log('pin', e.message || String(e)));
+      TCFiles.hide(false);
       loadKeys().then(() => {
         if (/^#ai/.test(location.hash)) api.route?.();
         setTimeout(autoBackup, 8000);
@@ -400,15 +511,19 @@
     docsTop() {
       const P = pin(),
         n = N();
-      return `<div class="sec pinsec"><h3>${tr('Κλείδωμα εγγράφων ταυτότητας')}</h3>${P ? `<p class="muted">${tr('Τα έγγραφα ταυτότητας είναι κρυπτογραφημένα και ανοίγουν με το PIN')}${P.bio ? ' ' + tr('ή το δακτυλικό') : ''}.</p><div class="btns">${n?.biometric ? `<button class="btn small" type="button" data-act="pinbio">${P.bio ? tr('Χωρίς δακτυλικό') : tr('Και με δακτυλικό')}</button>` : ''}<button class="btn small" type="button" data-act="pinlock">${tr('Κλείδωσε και τα νέα')}</button><button class="btn small" type="button" data-act="pindel">${tr('Αφαίρεση PIN')}</button></div>` : `<p class="muted">${tr('Ταυτότητα, διαβατήριο, ασφάλιση: κρυπτογράφησέ τα με ένα PIN, για να μην ανοίγουν αν κάποιος πιάσει το κινητό σου.')}</p><div class="btns"><button class="btn small" type="button" data-act="pinset">${tr('Βάλε PIN')}</button></div>`}</div>`;
+      return `<div class="sec pinsec"><h3>${tr('Κλείδωμα εγγράφων ταυτότητας')}</h3>${P ? `<p class="muted">${tr('Τα έγγραφα ταυτότητας είναι κρυπτογραφημένα και ανοίγουν με το PIN')}${P.bio ? ' ' + tr('ή το δακτυλικό') : ''}.</p><div class="btns">${n?.biometric ? `<button class="btn small" type="button" data-act="pinbio">${P.bio ? tr('Χωρίς δακτυλικό') : tr('Και με δακτυλικό')}</button>` : ''}<button class="btn small" type="button" data-act="pinlock">${tr('Κλείδωσε και τα νέα')}</button><button class="btn small" type="button" data-act="pinnew">${tr('Αλλαγή PIN')}</button><button class="btn small" type="button" data-act="pindel">${tr('Αφαίρεση PIN')}</button></div>` : `<p class="muted">${tr('Ταυτότητα, διαβατήριο, ασφάλιση: κρυπτογράφησέ τα με ένα PIN, για να μην ανοίγουν αν κάποιος πιάσει το κινητό σου.')}</p><div class="btns"><button class="btn small" type="button" data-act="pinset">${tr('Βάλε PIN')}</button></div>`}</div>`;
     },
     click(t, ds) {
       if (ds.act === 'pinset') {
         setPin().then(() => window.TCX.find(x => x.views?.docs)?.views.docs());
         return true;
       }
+      if (ds.act === 'pinnew') {
+        changePin().then(redraw);
+        return true;
+      }
       if (ds.act === 'pindel') {
-        removePin().then(() => window.TCX.find(x => x.views?.docs)?.views.docs());
+        removePin().then(redraw);
         return true;
       }
       if (ds.act === 'pinbio') {
@@ -419,7 +534,7 @@
         unlock(tr('Κλείδωμα νέων εγγράφων'))
           .then(lockAll)
           .then(n => toast(`${trn(n, tr('Κλειδώθηκε'), tr('Κλειδώθηκαν'))} ${n} ${trn(n, tr('έγγραφο ταυτότητας'), tr('έγγραφα ταυτότητας'))}`))
-          .catch(e => toast(e.message));
+          .catch(e => toast(TCNet.why(e)));
         return true;
       }
       if (ds.act === 'autobkon') {
@@ -450,6 +565,9 @@
       lockAll,
       unlockAll,
       checkPin,
+      changePin,
+      settle,
+      waits,
       set: (p, k) => {
         docKey = k;
         until = TCClock.real() + 6e4;

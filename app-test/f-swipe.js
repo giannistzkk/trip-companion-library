@@ -1,4 +1,4 @@
-/* Trip Companion — swipe left / right between the tabs, like a carousel: the screen follows the finger, the next tab
+/* Dromolo — swipe left / right between the tabs, like a carousel: the screen follows the finger, the next tab
    slides in beside it, and a short or slow drag springs back. Horizontal lists (day strip, photos, tables), the map
    itself and text fields keep their own gestures. */
 (window.TCX = window.TCX || []).push(

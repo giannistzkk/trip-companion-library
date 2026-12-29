@@ -1,4 +1,4 @@
-/* Trip Companion — pass assistant (Interrail / Eurail / DiscoverEU): reads every train of the plan and warns, offline:
+/* Dromolo — pass assistant (Interrail / Eurail / DiscoverEU): reads every train of the plan and warns, offline:
    trains the pass does not cover, trains that need a seat reservation, night trains (only the departure day counts),
    how many travel days the plan uses against the pass, and cheap short legs where a ticket would save a pass day.
    window.TCPass = {brand, check}. Rules are general (2026); the Rail Planner app has the final word. */
@@ -136,8 +136,12 @@
           fee: x?.b?.fee || '',
           brand: x?.b?.name || ''
         });
+      // what each train wants and whether it is booked is said in one place, by the reservations (f-seats.js): the three pages agree
+      const by = new Map(S.map(s => [s.di + '.' + s.ri, s]));
       L.forEach(x => {
-        if (booked.has(x.di + '.' + x.ri)) x.reserved = true;
+        const at = by.get(x.di + '.' + x.ri),
+          must = at ? at.need === 'req' : x.b.res === 'req';
+        if (at) x.reserved = booked.has(x.di + '.' + x.ri);
         if (P && x.b.sup) add('info', x, `${x.b.name}: ${tr('θέλει συμπλήρωμα')} ${x.b.sup}.`);
         if (P && x.b.cov === false && !x.bought)
           add(
@@ -148,14 +152,14 @@
           );
         else if (P && x.b.cov === false)
           add('ok', x, `${x.b.name}: ${tr('δεν καλύπτεται από το πάσο· το πρόγραμμα λέει ήδη εισιτήριο.')}`);
-        if (P && x.b.res === 'req' && x.b.cov !== false && !x.reserved)
+        if (P && must && x.b.cov !== false && !x.reserved)
           add(
             'warn',
             x,
             `${x.b.name}: ${tr('χρειάζεται υποχρεωτική κράτηση θέσης')}${gratis.has(x.di + '.' + x.ri) ? ` (${tr('δωρεάν με το πάσο')})` : x.b.fee ? ` (${x.b.fee})` : ''}.${x.b.quota ? ' ' + tr('Οι θέσεις για κατόχους πάσου είναι λίγες: κλείσε νωρίς.') : ''}`,
             'reserve'
           );
-        if (P && x.b.res === 'req' && x.reserved)
+        if (P && must && x.reserved)
           add('ok', x, `${x.b.name}: ${tr('θέλει κράτηση, και το πρόγραμμα την αναφέρει.')}`);
         if (x.night)
           add(
@@ -232,14 +236,15 @@
       if (!el || !A.T) return;
       const R = check(),
         W = R.items.filter(x => x.lvl === 'warn'),
+        far = x => x.fix === 'reserve' && x.di != null && A.dayDiff(A.today(), A.T.days[x.di].date) > window.TCSeats.NEAR, // (something to do, with time for it)
         I = R.items.filter(x => x.lvl !== 'warn');
       const li = x =>
-        `<li class="${x.lvl}">${x.di != null ? `<a href="#today" data-go="${x.di + 1}">${A.leg({t: x.t || '', date: A.T.days[x.di].date, a: x.what || ''})}</a>` : ''}<p>${A.esc(x.msg)}</p>${x.fix && x.di != null ? `<div class="btns"><button class="btn small" type="button" data-pfix="${x.fix}:${x.di}:${x.ri ?? ''}:${A.esc(x.brand)}:${A.esc(x.fee)}">${FIXL()[x.fix]}</button></div>` : ''}</li>`;
+        `<li class="${far(x) ? 'far' : x.lvl}">${x.di != null ? `<a href="#today" data-go="${x.di + 1}">${A.leg({t: x.t || '', date: A.T.days[x.di].date, a: x.what || ''})}</a>` : ''}<p>${A.esc(x.msg)}</p>${x.fix && x.di != null ? `<div class="btns"><button class="btn small" type="button" data-pfix="${x.fix}:${x.di}:${x.ri ?? ''}:${A.esc(x.brand)}:${A.esc(x.fee)}">${FIXL()[x.fix]}</button></div>` : ''}</li>`;
       el.innerHTML = !R.pass
         ? `<div class="pad"><p class="muted">${tr('Το ταξίδι δεν έχει πάσο. Βάλε το πάσο σου (όνομα, μέρες ταξιδιού) στην Επεξεργασία και ο έλεγχος θα δείξει τι χρειάζεται κράτηση και πόσες μέρες χρησιμοποιείς.')}</p></div>`
         : `
       ${A.undoHere(lastFix) ? `<div class="pad"><div class="btns" style="margin-top:0"><b class="okt">${A.mark()}${tr('Εφαρμόστηκε')}</b> <button class="btn small" type="button" data-act="pfixundo">${tr('Αναίρεση')}</button></div></div>` : ''}
-      <div class="stbig"><div><small>${tr('Τρένα')}</small><b>${R.trains}</b></div><div><small>${tr('Μέρες πάσου')}</small><b class="${R.have && R.need > R.have ? 'over' : ''}">${R.need}${R.have ? '/' + R.have : ''}</b></div><div><small>${tr('Προσοχή')}</small><b class="${W.length ? 'over' : ''}">${W.length}</b></div></div>
+      <div class="stbig"><div><small>${tr('Τρένα')}</small><b>${R.trains}</b></div><div><small>${tr('Μέρες πάσου')}</small><b class="${R.have && R.need > R.have ? 'over' : ''}">${R.need}${R.have ? '/' + R.have : ''}</b></div><div><small>${tr('Προσοχή')}</small><b class="${W.some(x => !far(x)) ? 'over' : ''}">${W.length}</b></div></div>
       ${W.length ? `<div class="sec"><h3>${tr('Θέλουν προσοχή')}</h3><ul class="pchk">${W.map(li).join('')}</ul></div>` : `<div class="pad"><p>${A.mark()}${tr('Δεν βρέθηκε πρόβλημα στο πρόγραμμα.')}</p></div>`}
       ${I.length ? `<div class="sec"><h3>${tr('Καλό να ξέρεις')}</h3><ul class="pchk">${I.map(li).join('')}</ul></div>` : ''}
       <p class="muted pad">${tr('Γενικοί κανόνες για Interrail / Eurail / DiscoverEU· οι τιμές κράτησης είναι ενδεικτικές. Επιβεβαίωσε στην εφαρμογή Rail Planner.')}<br>${rulesLine()}</p>`;
@@ -312,7 +317,7 @@
           n = R.items.filter(x => x.lvl === 'warn').length;
         pb.insertAdjacentHTML(
           'beforeend',
-          `<a class="pline${n ? ' warn' : ''}" href="#pass"><span>${tr('Έλεγχος πάσου')}</span><b>${n ? `${n} ${trn(n, tr('προειδοποίηση'), tr('προειδοποιήσεις'))}` : `<span class="okt">${A.mark()}${tr('όλα εντάξει')}</span>`}</b><i>›</i></a>`
+          `<a class="pline${n ? ' warn' : ''}" href="#pass"><span>${tr('Τι καλύπτει το πάσο μου')}</span><b>${n ? `${n} ${trn(n, tr('προειδοποίηση'), tr('προειδοποιήσεις'))}` : `<span class="okt">${A.mark()}${tr('όλα εντάξει')}</span>`}</b><i>›</i></a>`
         );
       },
       _test: {check, brand, trains}

@@ -1,4 +1,4 @@
-/* Trip Companion — Expenses extras:
+/* Dromolo — Expenses extras:
    · other currencies: rates from the ECB (frankfurter.dev, free, no key; exchangerate-api open access for the rest), kept for offline
    · a receipt photo per expense (TCFiles)
    · splitting with friends: who paid, for whom; balances and who pays whom (trip.people) */
@@ -34,7 +34,8 @@
         async () => {
           const rates = {EUR: 1};
           let date = '',
-            src = [];
+            src = [],
+            more = []; // (only these come from the second service)
           try {
             const r = await (await TCNet.fetch('https://api.frankfurter.dev/v1/latest?base=EUR')).json();
             Object.assign(rates, numbers(r.rates));
@@ -44,13 +45,13 @@
           try {
             const r = await (await TCNet.fetch('https://open.er-api.com/v6/latest/EUR')).json();
             if (r.result === 'success') {
-              for (const [k, v] of Object.entries(numbers(r.rates))) if (!(k in rates)) rates[k] = v;
+              for (const [k, v] of Object.entries(numbers(r.rates))) if (!(k in rates)) (rates[k] = v), more.push(k);
               if (!date) date = (r.time_last_update_utc || '').slice(5, 16);
               src.push('ExchangeRate-API');
             }
           } catch (e) {}
           if (Object.keys(rates).length > 3) {
-            FX = {rates, date, src: src.join(' + '), ts: TCClock.real()};
+            FX = {rates, date, src: src.join(' + '), more, ts: TCClock.real()};
             saveFx();
           } else throw new Error(tr('Δεν απάντησε καμία υπηρεσία ισοτιμιών.'));
           fxBusy = null;
@@ -244,13 +245,13 @@
       upConv();
     }
     // what is chosen is seen also when «More» is closed: the currency next to the amount, the people under «More»
-    function upLine(t, bad) {
+    function upLine(t, bad, src = '') {
       const el = document?.getElementById?.('fxline'),
         P = people(),
         sm = A.$('#addmore small');
       if (!el) return;
       el.hidden = cur === A.CUR;
-      el.innerHTML = el.hidden ? '' : `<b>${A.esc(cur)}</b><span class="${bad ? 'err' : ''}">${A.esc(t)}</span><button type="button" class="btn small" data-act="xbase">${tr('Σε')} ${A.esc(A.CUR)}</button>`;
+      el.innerHTML = el.hidden ? '' : `<b>${A.esc(cur)}</b><span class="${bad ? 'err' : ''}">${A.esc(t)}${src}</span><button type="button" class="btn small" data-act="xbase">${tr('Σε')} ${A.esc(A.CUR)}</button>`;
       if (!smWas) smWas = sm.textContent;
       const who = P.length >= 2 && [
         payer !== mine() && `${tr('Πλήρωσε')}: ${payer}`,
@@ -285,8 +286,15 @@
       el.textContent =
         (a > 0 ? '= ' + fmt(a * r, A.CUR) + ' · ' : '') +
         `1 ${cur} = ${fmt(r, A.CUR)}${FX?.date ? ' (' + FX.date + ')' : ''}`;
-      upLine(el.textContent);
+      upLine(el.textContent, false, source());
     }
+    // where the rate comes from (the second service asks for this link in these words)
+    const source = () =>
+      [cur, A.CUR].some(c => FX?.more?.includes(c))
+        ? ' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" data-net>Rates By Exchange Rate API</a>'
+        : /ECB/.test(FX?.src || '')
+          ? ' · ECB'
+          : '';
     // the receipt read by Gemini (the user's key): amount, currency, what, category
     async function readReceipt(btn) {
       if (!photo) return;
@@ -333,7 +341,7 @@
         renderForm();
         A.toast(tr('Η απόδειξη διαβάστηκε· έλεγξε το ποσό'));
       } catch (e) {
-        A.toast(e.message || String(e));
+        A.toast(TCNet.why(e));
       } finally {
         btn.disabled = false;
         btn.textContent = was;
@@ -528,6 +536,7 @@
           .filter(Boolean),
       _test: {
         conv,
+        loadFx,
         balances,
         setFx(f) {
           FX = f;

@@ -1,4 +1,4 @@
-/* Trip Companion — a trip by hand, one question at a time (#wizard):
+/* Dromolo — a trip by hand, one question at a time (#wizard):
    1 name and dates · 2 cities and nights · 3 journeys, picked from the real timetable · 4 places to stay · 5 pass and budget ·
    6 what to see · 7 what the traveller likes (interests.js) · 8 summary. Then every day can be corrected before it is saved (f-day.js). Each step explains itself in a small pop-up the first time («?» shows it again), «Back» (also the
    phone's) goes one slide back, optional steps can be skipped. What is written is kept in tc.wiz until the trip is made.
@@ -33,7 +33,6 @@
       cur: 'EUR',
       people: '',
       prefs: {likes: {}, pace: '', free: false, walk: ''},
-      seen: {}
     });
     const STEPS = () => [
       [
@@ -53,7 +52,9 @@
       [
         tr('Μετακινήσεις'),
         tr('Πώς πας από πόλη σε πόλη;'),
-        tr('Για κάθε διαδρομή σου δείχνω αληθινά τρένα από το δρομολόγιο. Πάτα αυτό που θέλεις, ή γράψε δική σου ώρα.')
+        TCServer.shut()
+          ? tr('Διάλεξε με τι πας και γράψε την ώρα από το εισιτήριό σου. Αν δεν την ξέρεις ακόμα, άφησέ την κενή.')
+          : tr('Για κάθε διαδρομή σου δείχνω αληθινά τρένα από το δρομολόγιο. Πάτα αυτό που θέλεις, ή γράψε δική σου ώρα.')
       ],
       [
         tr('Καταλύματα'),
@@ -155,6 +156,9 @@
           (x, k) =>
             `<button type="button" data-wzpick="${i}|${k}"><b>${A.esc(x.name)}</b><small>${A.esc([x.area !== x.name ? x.area : '', x.land].filter(Boolean).join(', '))}</small></button>`
         ).join('');
+        // the keyboard and the buttons would cover them: the field goes up
+        const foot = A.$('#v-wizard .wzf')?.getBoundingClientRect().top;
+        if (L.length && box().getBoundingClientRect().bottom > foot) box().closest('.wzc').scrollIntoView({block: 'start', behavior: A.reduced() ? 'auto' : 'smooth'});
       }, 500);
     }
     // a name typed without choosing a suggestion: its first answer
@@ -184,7 +188,7 @@
     async function load(l, at) {
       const g = legOf(l),
         k = l.k + '|' + l.date + '|' + g.mode;
-      if (!/train|bus|ferry/.test(g.mode) || l.a.lat == null || l.b.lat == null || opts[k]?.busy) return;
+      if (TCServer.shut() || !/train|bus|ferry/.test(g.mode) || l.a.lat == null || l.b.lat == null || opts[k]?.busy) return;
       if (opts[k]?.L && !at) return;
       opts[k] = {L: opts[k]?.L || null, busy: true};
       drawLeg(l);
@@ -199,7 +203,7 @@
         const old = opts[k].L || [];
         opts[k] = {L: old.concat(L.filter(o => !old.some(p => p.dep === o.dep && p.arr === o.arr)))};
       } catch (e) {
-        opts[k] = {L: opts[k].L, err: window.TCNet?.why?.(e) || String(e.message || e), fail: e};
+        opts[k] = {L: opts[k].L, err: TCNet.why(e), fail: e};
       }
       drawLeg(l);
     }
@@ -230,9 +234,9 @@
       ${o?.L?.length ? whence(o.L) : ''}
       ${o?.L?.length ? `<div class="wzopts">${o.L.map(row).join('')}</div>${o.L.length < 24 ? `<button type="button" class="lnk" data-wzmore="${A.esc(l.k)}" data-net>${tr('Αργότερα')} ›</button>` : ''}` : ''}
       ${pub && o && !o.busy && !o.L?.length ? `<p class="muted">${o.err ? A.esc(o.err) + ` <button type="button" class="lnk" data-wzagain="${A.esc(l.k)}">${tr('Δοκίμασε ξανά')}</button>` : tr('Δεν βρέθηκε δρομολόγιο για αυτή τη διαδρομή. Γράψε την ώρα αν την ξέρεις.')}</p>` : ''}
-      ${pub && o && !o.busy ? TCServer.note(l.a, l.b, o.L || [], {mode: g.mode, err: o.fail}) : ''}
+      ${pub && TCServer.shut() ? TCServer.note(l.a, l.b, [], {mode: g.mode}) : pub && o && !o.busy ? TCServer.note(l.a, l.b, o.L || [], {mode: g.mode, err: o.fail}) : ''}
       ${g.mode === 'flight' ? `<p class="muted">${tr('Ίσως χρειαστεί ανταπόκριση: έλεγξέ το πριν κλείσεις εισιτήριο.')}</p>` : ''}
-      ${pub && l.a.lat == null ? `<p class="muted">${tr('Γράψε την ώρα αν την ξέρεις· αλλιώς άφησέ το κενό.')}</p>` : ''}
+      ${pub && l.a.lat == null && !TCServer.shut() ? `<p class="muted">${tr('Γράψε την ώρα αν την ξέρεις· αλλιώς άφησέ το κενό.')}</p>` : ''}
       <label class="fl"><span>${tr('Ώρα αναχώρησης')}</span><input type="time" data-wz="leg|${A.esc(l.k)}" value="${A.esc(t.replace('~', ''))}"></label>`;
     }
     function drawLeg(l) {
@@ -389,7 +393,7 @@
     function render() {
       const el = A.$('#wizbody');
       if (!el) return;
-      const [name, q, help] = STEPS()[D.i];
+      const [name, q] = STEPS()[D.i];
       el.innerHTML = `<div class="wzp" role="progressbar" aria-valuemin="1" aria-valuemax="${LAST + 1}" aria-valuenow="${D.i + 1}">${STEPS()
         .map((s, i) => `<i class="${i < D.i ? 'done' : i === D.i ? 'on' : ''}"></i>`)
         .join('')}</div>
@@ -402,11 +406,6 @@
           if (D?.i !== 2) return;
           for (const l of legs()) if (D?.i === 2 && A.view === 'wizard') await load(l);
         }, 0);
-      if (!D.seen[D.i]) {
-        D.seen[D.i] = true;
-        save();
-        pop(name, help);
-      }
       A.fitAll?.();
     }
     let help1 = null;

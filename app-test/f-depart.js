@@ -1,4 +1,4 @@
-/* Trip Companion — the last hour before a train:
+/* Dromolo — the last hour before a train:
    · the right ticket is first on Today (from 60′ before until 15′ after the departure), as a picture; a tap makes it full screen
      with full brightness. Opened within 25′ of the departure, the app shows it full screen by itself, once per train.
      The document is found by its day and by the names in its title; «Another ticket» changes it (tc.tkpick.<id>).
@@ -62,6 +62,20 @@
         w = [...words(e.from), ...words(e.to)];
       return (A.T.tickets || []).find(t => t.code && words(t.title + ' ' + t.when).some(k => w.includes(k)));
     }
+    // the pass stands right under the train it is for, also when Today is drawn again in pieces
+    let undO;
+    function under(root, box) {
+      const put = () => {
+        const nx = root.querySelector(':scope > .focus.train');
+        if (!nx || !box.isConnected) return;
+        box.classList.add('under');
+        if (nx.nextElementSibling !== box) nx.after(box);
+      };
+      undO?.disconnect();
+      undO = new MutationObserver(put);
+      undO.observe(root, {childList: true});
+      put();
+    }
     function block() {
       A.$('#tknow')?.remove();
       const root = A.$('#today');
@@ -85,6 +99,8 @@
       box.dataset.k = keyOf(x);
       box.innerHTML = head + h;
       root.insertBefore(box, root.firstChild);
+      if (!t && !c)
+        under(root, box);
       if (t) preview(box, t.doc);
       // near the departure: full screen by itself, once, and only when it is certainly the right one
       const left = x.w - TCClock.now(),
@@ -142,7 +158,7 @@
     async function check(x) {
       const k = keyOf(x),
         id = A.curId;
-      if (busy === k || TCClock.on || !has(x.r.from) || !has(x.r.to)) return;
+      if (busy === k || TCClock.on || TCServer.shut() || !has(x.r.from) || !has(x.r.to)) return;
       busy = k;
       try {
         const r = await TCNet.run(
@@ -203,37 +219,44 @@
     // the phone asks by itself while the app is closed
     let watchT = 0;
     function watch() {
+      if (!native()?.watch) return;
+      clearTimeout(watchT);
+      watchT = setTimeout(tell, 1500);
+    }
+    // (the app is left before the pause is over, right after a trip was deleted: the phone hears it now)
+    const leave = () => document.hidden && watchT && tell();
+    function tell() {
+      clearTimeout(watchT);
+      watchT = 0;
       const P = native();
       if (!P?.watch) return;
-      clearTimeout(watchT);
-      watchT = setTimeout(() => {
-        const now = TCClock.now(),
-          c = A.S.get('tc.notif', {});
-        const L =
-          c.on && on()
-            ? window.TCTurn.each(t =>
-              (N()?.list() || [])
-                .filter(x => x.w > now && x.w < now + 3 * 864e5 && has(x.r.from) && has(x.r.to))
-                .slice(0, 6)
-                .map(x => {
-                  const e = N().ends(x);
-                  return {
-                    key: t.id + '~' + keyOf(x), // (the tap opens this trip)
-                    url: url(x),
-                    dep: x.w,
-                    tol: tol(x),
-                    min: LATE,
-                    at: BEFORE.map(m => x.w - m * MIN).filter(t => t > now + 6e4),
-                    late: tr('Το τρένο σου αργεί') + ' {n}′',
-                    gone: tr('Το τρένο σου ακυρώθηκε'),
-                    body: `${A.short(x.r.t)} ${e.from} → ${e.to}. ${tr('Πάτα για να δεις τι αλλάζει.')}`
-                  };
-                }))
-                .sort((a, b) => a.dep - b.dep)
-                .slice(0, 6)
-            : [];
-        P.watch({list: JSON.stringify(L)}).catch(() => {});
-      }, 1500);
+      const now = TCClock.now(),
+        c = A.S.get('tc.notif', {});
+      const L =
+        c.on && on() && !TCServer.shut()
+          ? window.TCTurn.each(t =>
+            (N()?.list() || [])
+              .filter(x => x.w > now && x.w < now + 3 * 864e5 && has(x.r.from) && has(x.r.to))
+              .slice(0, 6)
+              .map(x => {
+                const e = N().ends(x);
+                return {
+                  key: t.id + '~' + keyOf(x), // (the tap opens this trip)
+                  own: TCServer.own(),
+                  url: url(x),
+                  dep: x.w,
+                  tol: tol(x),
+                  min: LATE,
+                  at: BEFORE.map(m => x.w - m * MIN).filter(t => t > now + 6e4),
+                  late: tr('Το τρένο σου αργεί') + ' {n}′',
+                  gone: tr('Το τρένο σου ακυρώθηκε'),
+                  body: `${A.short(x.r.t)} ${e.from} → ${e.to}. ${tr('Πάτα για να δεις τι αλλάζει.')}`
+                };
+              }))
+              .sort((a, b) => a.dep - b.dep)
+              .slice(0, 6)
+          : [];
+      P.watch({list: JSON.stringify(L)}).catch(() => {});
     }
     function openPlan(key, late) {
       window.TCPlanB?.open(key, late);
@@ -244,7 +267,7 @@
         A = api;
         setInterval(tick, 30e3);
         setTimeout(tick, 2500);
-        document.addEventListener('visibilitychange', () => !document.hidden && setTimeout(tick, 300));
+        document.addEventListener('visibilitychange', () => (document.hidden ? leave() : setTimeout(tick, 300)));
         document.addEventListener('change', e => e.target.dataset?.nf && watch());
         window.TCDepart = {
           open: (k, late) => {

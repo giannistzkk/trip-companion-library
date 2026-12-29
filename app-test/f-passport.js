@@ -1,4 +1,4 @@
-/* Trip Companion — play: the travel passport (#passport): a stamp for every country and city you have reached (planned ones
+/* Dromolo — play: the travel passport (#passport): a stamp for every country and city you have reached (planned ones
    wait, faded), a picture of the pages to share; rail achievements as square station-sign badges (first night train,
    5 countries in a week, 1,000 km by train, 300 kg CO₂ saved…), with a note when one unlocks (tc.ach.<id>);
    and a city bingo (#bingo): a 3×3 card per city filled with your journal photos (tc.bingo.<id>). */
@@ -105,7 +105,7 @@
       ['km3000', tr('3.000 km με τρένο'), x => [Math.min(3000, Math.round(x.trainKm)), 3000]],
       ['co2', tr('Γλίτωσα 300 kg CO₂'), x => [Math.min(300, Math.round(x.saved)), 300]],
       ['cities5', tr('5 πόλεις'), x => [Math.min(5, x.cities), 5]],
-      ['writer', tr('Ημερολόγιο 7 μέρες'), x => [Math.min(7, x.jr), 7]],
+      ['writer', tr('Έγραψα 7 μέρες'), x => [Math.min(7, x.jr), 7]],
       ['photo50', tr('50 φωτογραφίες'), x => [Math.min(50, x.photos), 50]],
       [
         'pass',
@@ -224,7 +224,7 @@
       );
       g.textAlign = 'right';
       g.fillStyle = '#6b6b6b';
-      g.fillText('TRIP COMPANION', W - 64, H - 60);
+      TCMark.by(g, 'DROMOLO', W - 64, H - 60);
       return new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
     }
     // ---------- city bingo
@@ -326,7 +326,7 @@
           t.disabled = true;
           image()
             .then(b => TCFiles.share(b, A.fileName(plain(A.T.title) + '-passport', 'jpg')))
-            .catch(e => A.toast(e.message || String(e)))
+            .catch(e => A.toast(TCNet.why(e)))
             .finally(() => {
               t.disabled = false;
             });

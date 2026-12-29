@@ -1,4 +1,4 @@
-/* Trip Companion — share the trip with friends: a PDF to read (any phone, no app needed), the trip file (.json) for
+/* Dromolo — share the trip with friends: a PDF to read (any phone, no app needed), the trip file (.json) for
    friends who have the app (they open it from «Εισαγωγή»), or the plan as plain text for a chat.
    The PDF is drawn page by page on a canvas (A4, 150 dpi — so Greek and every other script just works, offline)
    and wrapped in a minimal PDF by hand: one JPEG per page. Booking codes and the pass number are left out unless
@@ -68,7 +68,7 @@
         if (s) L.push(`  ${tr('Κατάλυμα')}: ${plain(s.name)}${s.addr ? ', ' + plain(s.addr) : ''}`);
         L.push('');
       });
-      L.push('— Trip Companion');
+      L.push('— Dromolo');
       return L.join('\n');
     }
 
@@ -102,7 +102,7 @@
           x.font = F(600, 20);
           x.fillText(clip(x, plain(T.title), PW - 2 * M - 200), M, PH - 46);
           x.textAlign = 'right';
-          x.fillText(`Trip Companion · ${i + 1}/${out.length}`, PW - M, PH - 46);
+          TCMark.by(x, `Dromolo · ${i + 1}/${out.length}`, PW - M, PH - 46);
           x.textAlign = 'left';
         });
       const need = h => {
@@ -332,7 +332,7 @@
             return c.toString(16).padStart(4, '0').toUpperCase();
           })
           .join('');
-      obj(3, () => push(`<< /Title <${hex(plain(T.title))}> /Producer (Trip Companion) >>`));
+      obj(3, () => push(`<< /Title <${hex(plain(T.title))}> /Producer (Dromolo) >>`));
       for (let i = 0; i < n; i++) {
         await step?.(i + 1, n);
         const jpg = new Uint8Array(await (await new Promise(r => cs[i].toBlob(r, 'image/jpeg', 0.72))).arrayBuffer());
@@ -387,11 +387,11 @@
           return paint().then(() => (last = performance.now()));
         });
         done();
-        TCFiles.share(bl, name).catch(e => A.toast(e.message || String(e)));
+        TCFiles.share(bl, name).catch(e => A.toast(TCNet.why(e)));
       } catch (e) {
         done();
         window.TCLog?.log('pdf', e.message || String(e));
-        A.toast(`${tr('Το PDF δεν έγινε.')} ${e.message || e}`);
+        A.toast(`${tr('Το PDF δεν έγινε.')} ${TCNet.why(e)}`);
       }
     }
     function done() {
@@ -404,8 +404,8 @@
       const el = A.$('#exportbody');
       if (!el || !A.T) return;
       el.innerHTML = `${carries()}<ul class="xopts">
-      <li><button type="button" data-act="xpdf" ${job ? 'disabled' : ''}><b>${job ? tr('Φτιάχνω το PDF…') : 'PDF'}</b><span>${tr('Για να το διαβάσουν φίλοι σε οποιοδήποτε κινητό ή υπολογιστή, χωρίς την εφαρμογή. Όλες οι μέρες, ώρες, καταλύματα.')}</span><i>›</i></button><div id="xwork"></div></li>
-      <li><button type="button" data-act="xjson"><b>${tr('Αρχείο ταξιδιού')} (.json)</b><span>${tr('Για φίλους που έχουν την εφαρμογή: το ανοίγουν από «Εισαγωγή» και έχουν το ίδιο ταξίδι, με χάρτη.')}</span><i>›</i></button></li>
+      <li><button type="button" data-act="xpdf" ${job ? 'disabled' : ''}><b>${job ? tr('Φτιάχνω το PDF…') : 'PDF'}</b><span>${tr('Για να το διαβάσουν φίλοι σε οποιοδήποτε κινητό ή υπολογιστή, χωρίς την εφαρμογή.')}</span><i>›</i></button><div id="xwork"></div></li>
+      <li><button type="button" data-act="xjson"><b>${tr('Αρχείο ταξιδιού')} (.json)</b><span>${tr('Για φίλους που έχουν την εφαρμογή: «Τα ταξίδια μου» → «Νέο ταξίδι» → «Από αρχείο ή έγγραφο», και έχουν το ίδιο ταξίδι, με χάρτη.')}</span><i>›</i></button></li>
       <li><button type="button" data-act="xtext"><b>${tr('Κείμενο')}</b><span>${tr('Το πρόγραμμα ως απλό κείμενο, για μήνυμα σε Viber, WhatsApp, Messenger.')}</span><i>›</i></button></li></ul>
       <div class="pad"><label class="opt"><input type="checkbox" id="xcodes" ${codes ? 'checked' : ''}> ${tr('Μαζί οι κωδικοί: κρατήσεων, πάσου, PIN, Wi-Fi, πόρτας')}</label>
       <p class="muted">${tr('Τα έξοδά σου δεν μπαίνουν ποτέ. Χωρίς το τικ, οι κωδικοί κρατήσεων, τα PIN, οι κωδικοί Wi-Fi και πόρτας και ο αριθμός του πάσου μένουν μόνο στο κινητό σου.')}</p></div>`;

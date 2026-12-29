@@ -1,4 +1,4 @@
-/* Trip Companion — «live» day: with the user's OK (switch on Today, tc.live), the phone's GPS is read while the app is
+/* Dromolo — «live» day: with the user's OK (switch on Today, tc.live), the phone's GPS is read while the app is
    open, and the day reacts to where you are: at the station of your next train it shows the train, the time, the
    platform and the countdown; near tonight's place it opens the check-in card (address, code, check-in, phone).
    One local notification per arrival when the app is in the background. Nothing leaves the phone. */

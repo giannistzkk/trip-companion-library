@@ -1,4 +1,4 @@
-/* Trip Companion — from a route to a whole trip, without AI (window.TCFill). The step-by-step trip knows dates, cities, trains,
+/* Dromolo — from a route to a whole trip, without AI (window.TCFill). The step-by-step trip knows dates, cities, trains,
    places to stay and what the traveller wants to see; here every day gets its hours: known sights around each city in walking
    order, meals inside the budget, when to leave for the train, what to do if it rains, a hostel to look at where none is booked,
    the lists, country notes and first steps when something goes wrong.
@@ -208,7 +208,7 @@
       const B = N.slice(i, i + 20),
         t = s => (ui === 'en' ? s.title : s.own);
       const j = await get(
-        `${wiki(ui)}?${q({prop: 'extracts', exintro: 1, explaintext: 1, exsentences: 2, exlimit: 20, redirects: 1, titles: B.map(t).join('|')})}`
+        `${wiki(ui)}?${q({prop: 'extracts', exintro: 1, explaintext: 1, exchars: 600, exlimit: 20, redirects: 1, titles: B.map(t).join('|')})}`
       );
       const to = {};
       [...(j.query?.normalized || []), ...(j.query?.redirects || [])].forEach(r => (to[r.from] = r.to));
@@ -221,6 +221,11 @@
       });
     }
   }
+  // a full stop after these is not the end of a sentence (St. Stephen's, J. S. Bach, c. 1500)
+  const ABBR = "(?<=(?<![\\p{L}\\p{N}])(?:\\p{L}|Sts?|St[aeo]|Mt|Mrs?|Ms|Dr|Fr|Hl|Hll|Αγ))",
+    END = new RegExp(`(?<!${ABBR})[.!?](?=\\s+[\\p{Lu}\\p{N}«“"'(])`, 'gu'),
+    // «~10′ on foot from St. Stephen's Cathedral.» at the start of a stop: worked out again when the order changes
+    WALKED = new RegExp(`^\\s*~?\\d+\\s*(?:′|'|min)(?:[^.]|${ABBR}\\.(?=\\s*\\S)|\\.(?=\\S))*\\.\\s*`, 'u');
   function short(x) {
     let s = String(x || '')
       .replace(/\s*\([^()]*\)/g, '')
@@ -228,10 +233,13 @@
       .replace(/\s+/g, ' ')
       .replace(/\s+([,.])/g, '$1')
       .trim();
+    const at = [...s.matchAll(END)].map(m => m.index + 1);
+    if (at[1]) s = s.slice(0, at[1]); // two sentences
+    else if (/\.\.\.$/.test(s)) s = at[0] ? s.slice(0, at[0]) : s.replace(/\s*\([^()]*$/, '').replace(/\.\.\.$/, '…'); // (the answer was cut there)
     if (s.length <= 230) return s;
+    if (at[0] > 90 && at[0] <= 230) return s.slice(0, at[0]);
     s = s.slice(0, 230);
-    const e = Math.max(s.lastIndexOf('. '), s.lastIndexOf('· '));
-    return e > 90 ? s.slice(0, e + 1) : s.slice(0, s.lastIndexOf(' ')) + '…';
+    return s.slice(0, s.lastIndexOf(' ')) + '…';
   }
   // what the traveller typed, on the map
   async function locate(name, c) {
@@ -496,7 +504,7 @@
   const lunchRow = (m, at) => ({
     t: hm(m),
     what: tr('Μεσημεριανό'),
-    how: `${at && !at.mid ? tr('Κοντά στο') + ' ' + esc(at.name) + '. ' : ''}${tr('Σάντουιτς, αγορά ή σούπερ μάρκετ. Το «Κοντά μου» δείχνει φτηνό φαγητό και νερό γύρω σου.')}`,
+    how: `${at && !at.mid ? tr('Κοντά στο') + ' ' + esc(at.name) + '. ' : ''}${tr('Σάντουιτς, αγορά ή σούπερ μάρκετ. Το «Βρες κάτι κοντά μου» δείχνει φτηνό φαγητό και νερό γύρω σου.')}`,
     _k: 'lunch',
     _m: m,
     _min: 50
@@ -856,8 +864,8 @@
               ...(modes.has('train')
                 ? [
                     L(
-                      'Κράτηση θέσης στα τρένα που την απαιτούν (Εργαλεία → Έλεγχος πάσου)',
-                      'Seat reservations for trains that need one (Tools → Pass check)'
+                      'Κράτηση θέσης στα τρένα που την απαιτούν (Εργαλεία → Κλείσε θέση στα τρένα)',
+                      'Seat reservations for trains that need one (Tools → Reserve seats on trains)'
                     )
                   ]
                 : []),
@@ -872,7 +880,7 @@
             h: L('Έναν μήνα πριν', 'One month before'),
             items: [
               L('Εισιτήρια για μουσεία που γεμίζουν', 'Tickets for museums that sell out'),
-              L('Έλεγχος ωρών (Εργαλεία → Ώρες τρένων)', 'Check the times (Tools → Train times)'),
+              L('Έλεγχος ωρών (Εργαλεία → Ισχύουν οι ώρες μου;)', 'Check the times (Tools → Are my train times still right?)'),
               L('Κάρτα χωρίς προμήθεια στο εξωτερικό', 'A card without foreign fees'),
               L('Περιαγωγή ή eSIM για κάθε χώρα', 'Roaming or eSIM for each country')
             ]
@@ -991,7 +999,7 @@
           'Οι ώρες των επισκέψεων είναι πρόταση: έλεγξε ωράρια και εισιτήρια.',
           'The hours of the visits are a suggestion: check opening times and tickets.'
         ),
-        L('Τα καταλύματα με «πρόταση» δεν έχουν κλειστεί.', 'Places to stay marked as a suggestion are not booked.'),
+        L('Τα καταλύματα που γράφουν «πρόταση, δεν έχει κλειστεί» είναι ιδέες: κλείσ’ τα εσύ.', 'Places to stay marked as a suggestion are not booked.'),
         L(
           'Αξιοθέατα και κείμενα: Wikipedia (CC BY-SA). Καταλύματα: © συνεισφέροντες του OpenStreetMap.',
           'Sights and texts: Wikipedia (CC BY-SA). Places to stay: © OpenStreetMap contributors.'
@@ -1004,7 +1012,9 @@
         note: '',
         items: L(
           [
-            'Δες την ώρα στο Εργαλεία → Ώρες τρένων: το σημάδι «εκτίμηση» φεύγει όταν βγει το δρομολόγιο της μέρας.',
+            window.TCServer?.shut()
+              ? 'Γράψε την ώρα από το εισιτήριό σου. Η επίσημη σελίδα κάθε τρένου είναι στο Εργαλεία → Ισχύουν οι ώρες μου;'
+              : 'Δες την ώρα στο Εργαλεία → Ισχύουν οι ώρες μου; Το σημάδι «εκτίμηση» φεύγει όταν βγει το δρομολόγιο της μέρας.',
             'Αποβάθρα: στον πίνακα του σταθμού 15–20 λεπτά πριν.',
             ...(T.pass
               ? ['Μέρα πάσου: πρόσθεσε τη διαδρομή στην εφαρμογή του πάσου πριν ανέβεις.']
@@ -1012,7 +1022,9 @@
             'Φύλαξε το εισιτήριο στα Έγγραφα, για να ανοίγει χωρίς internet.'
           ],
           [
-            'Check the time in Tools → Train times: the “estimate” mark goes away once that day’s timetable is published.',
+            window.TCServer?.shut()
+              ? 'Write the time from your ticket. The official page of every train is in Tools → Are my train times still right?'
+              : 'Check the time in Tools → Are my train times still right? The “estimate” mark goes away once that day’s timetable is published.',
             'Platform: on the station board 15–20 minutes before.',
             ...(T.pass
               ? ['Pass day: add the journey in the pass app before boarding.']
@@ -1109,6 +1121,7 @@
   }
   // i18n-on
   window.TCFill = {
+    WALKED,
     make,
     brief,
     stayKind,

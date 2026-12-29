@@ -1,4 +1,4 @@
-/* Trip Companion — whose turn it is (window.TCTurn). The phone has one set of reminders, one widget and one live notification, but it may have
+/* Dromolo — whose turn it is (window.TCTurn). The phone has one set of reminders, one widget and one live notification, but it may have
    many trips, and any of them may be open on the screen. They belong to the trips that will really happen, not to the one that is looked at:
    · real(): the trips that are not over, the one of today first, then the next ones. main(): the first of them.
    · A ready trip of the library that was only opened is a sample: no reminders for trains that nobody will take. It stops being one by itself as

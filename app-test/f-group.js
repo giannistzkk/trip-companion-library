@@ -1,4 +1,4 @@
-/* Trip Companion — group trip without a server. The trip gets a group id (tc.gid.<id>); the friends share it as a file
+/* Dromolo — group trip without a server. The trip gets a group id (tc.gid.<id>); the friends share it as a file
    (the Android share sheet: Quick Share / Bluetooth / Wi-Fi Direct, WhatsApp, Viber…) or, offline face to face, as
    QR codes (one or more, scanned with the camera of the other phone). Expenses merge by id, deletions travel as
    tombstones (tc.expdel.<id>), the plan merges row by row (f-merge.js) with a diary of what was deleted or changed (tc.glog.<id>: {log, snap, rows,
@@ -413,7 +413,7 @@
         await receive(await unpack(data));
         return {done: true};
       } catch (e) {
-        return {text: e.message || String(e)};
+        return {text: TCNet.why(e)};
       }
     }
     // ---------- view
@@ -437,7 +437,7 @@
       ${twinHtml()}
       ${window.TCSync?.html() || ''}
       <div class="sec"><h3>${tr('Μοιραστείτε το ταξίδι')}</h3>
-        <p class="muted">${tr('Στείλε το ταξίδι μαζί με τα έξοδα. Στη λίστα κοινοποίησης διάλεξε Quick Share ή Bluetooth (χωρίς internet), ή WhatsApp, Viber κ.λπ. Ο φίλος το ανοίγει με την εφαρμογή.')}</p>
+        <p class="muted">${tr('Στείλε το ταξίδι μαζί με τα έξοδα.')}${TCHelp.q(tr('Στη λίστα κοινοποίησης διάλεξε Quick Share ή Bluetooth (χωρίς internet), ή WhatsApp, Viber κ.λπ. Ο φίλος το ανοίγει με την εφαρμογή.'))}</p>
         <div class="btns"><button class="btn pri" type="button" data-act="gsend">${tr('Στείλε το ταξίδι στην παρέα')}</button><button class="btn" type="button" data-act="gopen">${tr('Άνοιξε αρχείο παρέας')}</button></div></div>
       <div class="sec"><h3>${tr('Συγχρονισμός με QR')}</h3>
         <p class="muted">${tr('Όταν είστε μαζί, χωρίς internet: ο ένας δείχνει τον κωδικό του, ο άλλος τον σκανάρει. Μετά αλλάζετε ρόλους.')}</p>
@@ -594,7 +594,7 @@
           TCFiles.share(
             new Blob([JSON.stringify(p)], {type: 'application/json'}),
             A.fileName(A.T.title + '-parea', 'json')
-          ).catch(e => A.toast(e.message || String(e)));
+          ).catch(e => A.toast(TCNet.why(e)));
           return true;
         }
         if (ds.act === 'gopen') {
@@ -604,11 +604,11 @@
           return true;
         }
         if (ds.act === 'gqr') {
-          showQR(A.$('#gqrto')?.value || '').catch(e => A.toast(e.message || String(e)));
+          showQR(A.$('#gqrto')?.value || '').catch(e => A.toast(TCNet.why(e)));
           return true;
         }
         if (ds.act === 'gqrall') {
-          showQR(qrTo, true).catch(e => A.toast(e.message || String(e)));
+          showQR(qrTo, true).catch(e => A.toast(TCNet.why(e)));
           return true;
         }
         if (ds.qr) {
@@ -622,7 +622,7 @@
           return true;
         }
         if (ds.act === 'gscan') {
-          scan1().catch(e => A.toast(e.message || String(e)));
+          scan1().catch(e => A.toast(TCNet.why(e)));
           return true;
         }
         if (ds.act === 'gundo') {

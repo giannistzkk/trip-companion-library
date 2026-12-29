@@ -1,4 +1,4 @@
-/* Trip Companion — the rehearsal: a day of the trip lived at home, on a copy (see f-clock.js).
+/* Dromolo — the rehearsal: a day of the trip lived at home, on a copy (see f-clock.js).
    #rehearse: which day and hour. While it runs, a striped bar under the header: the pretended time, pause, speed, next event,
    «what if» (late train, missed, cancelled, no internet), «I found a mistake» and the end. Notes are kept with the real trip. */
 (window.TCX = window.TCX || []).push(
@@ -158,9 +158,10 @@
         [
           ...(x
             ? [
-                ['late', tr('Το τρένο αργεί 20′')],
+                // (only what the app will really say on the trip)
+                ...(window.TCServer.shut() ? [] : [['late', tr('Το τρένο αργεί 20′')]]),
                 ['miss', tr('Έχασα το τρένο')],
-                ['gone', tr('Ακυρώθηκε')]
+                ...(window.TCServer.shut() ? [] : [['gone', tr('Ακυρώθηκε')]])
               ]
             : []),
           ['net', C.state.offline ? tr('Ξανά με internet') : tr('Χωρίς internet')]
@@ -221,7 +222,7 @@
           : `<div class="pad"><label class="fl"><span>${tr('Μέρα')}</span><select id="rehday">${A.T.days.map((d, i) => `<option value="${i}" ${i === i0 ? 'selected' : ''} ${A.opt({n: i + 1, date: d.date, a: plain(d.title || d.route)})}>${i + 1} · ${A.wd(d.date)} ${A.dm(d.date)} · ${A.esc(plain(d.title || d.route))}</option>`).join('')}</select></label>
         <label class="fl"><span>${tr('Ώρα έναρξης')}</span><input type="time" id="rehtime" value="${startOf(i0)}"></label>
         <div class="btns"><button type="button" class="btn pri wide" data-reh="start">${tr('Ξεκίνα την πρόβα')}</button></div>
-        <p class="muted">${tr('Δουλεύει σε αντίγραφο: το αληθινό ταξίδι και οι ειδοποιήσεις του δεν αλλάζουν. Με το «Επόμενο γεγονός» περνάς όλη τη μέρα σε δύο λεπτά.')}</p></div>`
+        <p class="muted">${tr('Δουλεύει σε αντίγραφο: το αληθινό ταξίδι και οι ειδοποιήσεις του δεν αλλάζουν.')}${TCHelp.q(tr('Με το «Επόμενο γεγονός» περνάς όλη τη μέρα σε δύο λεπτά.'))}</p></div>`
       }
       ${
         L.length

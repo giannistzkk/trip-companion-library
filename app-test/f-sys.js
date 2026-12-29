@@ -1,4 +1,4 @@
-/* Trip Companion — reliability (loaded first):
+/* Dromolo — reliability (loaded first):
    · window.TCCfg: the addresses of the free services, read from config.json in the public library repo (so a service that
      moves is fixed without a new APK), cached in tc.cfg; every module asks TCCfg.list(name) and tries them in order.
    · rules.json from the same repo (pass brands, compensation, country notes) with its date and official sources: tc.rules.
@@ -9,9 +9,14 @@
 // Where the app runs: inside the Android app («native») or in a browser («web»). Everything that only one of them can do asks here.
 // where the app is found, for the one who gets it from a friend and for an Android phone that opened the web page
 window.TCLinks = {
-  web: 'https://tripcompanion-app.github.io/',
-  apk: 'https://github.com/tripcompanion-app/trip-library/releases/latest/download/TripCompanion.apk'
+  web: 'https://dromolo-app.github.io/',
+  mail: 'dromolo.app@gmail.com', // (for questions, in the privacy policy. Problem reports go where config.json says)
+  android: window.TC_LINK || ''
 };
+// (what stands between these two marks is taken out of the Google Play version by build-play.js, which gives its own link: TC_LINK)
+// github-only {
+window.TCLinks.android = 'https://github.com/dromolo-app/trip-library/releases/latest/download/TripPlanner-Dromolo.apk';
+// } github-only
 window.TCPlat = (() => {
   const ua = navigator.userAgent || '';
   const P = {
@@ -20,6 +25,10 @@ window.TCPlat = (() => {
     },
     get web() {
       return !P.native;
+    },
+    // the version of Google Play: updates come only from there (version.js, written by build-play.js)
+    get play() {
+      return window.TC_STORE === 'play';
     },
     // (an iPad says it is a Mac)
     ios: /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1),
@@ -32,10 +41,12 @@ window.TCPlat = (() => {
   return P;
 })();
 (() => {
-  const LIB = 'https://raw.githubusercontent.com/tripcompanion-app/trip-library/main/';
+  const LIB = 'https://raw.githubusercontent.com/dromolo-app/trip-library/main/';
   const DEF = {
     overpass: [
+      // github-only {
       'https://overpass-api.de/api/interpreter',
+      // } github-only
       'https://overpass.kumi.systems/api/interpreter',
       'https://overpass.private.coffee/api/interpreter'
     ],
@@ -50,8 +61,25 @@ window.TCPlat = (() => {
     gemini: ['https://generativelanguage.googleapis.com/v1beta'],
     groq: ['https://api.groq.com/openai/v1'],
     library: [LIB],
-    releases: ['https://api.github.com/repos/tripcompanion-app/trip-library/releases/latest']
+    // github-only {
+    releases: ['https://api.github.com/repos/dromolo-app/trip-library/releases/latest']
+    // } github-only
   };
+  // what each one does for the traveller
+  const SAYS = () => ({
+    times: tr('Δρομολόγια τρένων'),
+    overpass: tr('Μέρη κοντά σου και στάσεις'),
+    wikipedia: tr('Φωτογραφίες και κείμενα για μέρη'),
+    weather: tr('Καιρός'),
+    weatherArchive: tr('Τι καιρό κάνει συνήθως'),
+    fx: tr('Ισοτιμίες νομισμάτων'),
+    tiles: tr('Χάρτης'),
+    rail: tr('Διαδρομές τρένων στον χάρτη'),
+    road: tr('Διαδρομές λεωφορείων στον χάρτη'),
+    geocode: tr('Αναζήτηση τοποθεσιών'),
+    library: tr('Βιβλιοθήκη ταξιδιών'),
+    releases: tr('Νέες εκδόσεις')
+  });
   // a tiny probe per service for the status page (GET, small answer)
   const PROBE = {
     times: u => `${u}/geocode?text=Wien`,
@@ -88,8 +116,12 @@ window.TCPlat = (() => {
   window.TCUpdate = () => upd; // a newer version, when there is one (settings)
   window.TCCfg = {
     list(name) {
+      // (config.json is the same for everybody: what the version of Google Play may not ask stays unread)
+      if (window.TCPlat.play && /^(releases|transitous)$/.test(name)) return [];
       const c = moved() && /^(library|releases)$/.test(name) ? null : cfg()?.services?.[name];
-      return Array.isArray(c) && c.length ? [...new Set([...c, ...(DEF[name] || [])])] : DEF[name] || [];
+      const L = Array.isArray(c) && c.length ? [...new Set([...c, ...(DEF[name] || [])])] : DEF[name] || [];
+      // (the main server of Overpass asks apps for the public not to lean on it: the two others allow it, docs/play-store.md)
+      return window.TCPlat.play && name === 'overpass' ? L.filter(u => !/overpass-api\.de/.test(u)) : L;
     },
     // the settings now, when they are missing (one question at a time, not again for a minute)
     load: () => going || (Math.abs(TCClock.real() - get('tc.cfgts', 0)) < 60e3 ? Promise.resolve() : refresh(true)),
@@ -187,7 +219,7 @@ window.TCPlat = (() => {
   function renderStatus() {
     const el = A.$('#statusbody');
     if (!el) return;
-    const names = ['times', ...Object.keys(DEF)].filter(n => !['gemini', 'groq'].includes(n)),
+    const names = ['times', ...Object.keys(DEF)].filter(n => !['gemini', 'groq'].includes(n) && !(n === 'times' && window.TCServer.shut())),
       last = get('tc.svc', {}),
       C = cfg(),
       R = rules();
@@ -196,7 +228,7 @@ window.TCPlat = (() => {
       <ul class="svc">${names
         .map(n => {
           const r = st[n];
-          return `<li><b>${n}</b><span>${r === 'busy' ? tr('ελέγχεται…') : r ? r.map(x => `<i class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✓' : '✗'} ${x.ms} ms${x.ok ? '' : ' · ' + x.code}</i>`).join(' ') : ''}</span><small>${last[n] ? tr('τελευταία επιτυχία') + ' ' + new Date(last[n]).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'}) : ''}</small></li>`;
+          return `<li><b>${SAYS()[n] || n}</b><span>${r === 'busy' ? tr('ελέγχεται…') : r ? r.map(x => `<i class="${x.ok ? 'ok' : 'no'}">${x.ok ? `✓ ${tr('δουλεύει')}` : `✗ ${tr('δεν απαντά')}`}</i>`).join(' ') : ''}</span><small>${last[n] ? tr('τελευταία επιτυχία') + ' ' + new Date(last[n]).toLocaleString(I18N.loc, {dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23'}) : ''}</small></li>`;
         })
         .join('')}</ul>`;
   }
@@ -218,7 +250,7 @@ window.TCPlat = (() => {
           notifications: [
             {
               id: 9990,
-              title: 'Trip Companion',
+              title: 'Dromolo',
               body: tr('Δοκιμή ειδοποίησης'),
               channelId: 'trip',
               smallIcon: 'ic_stat_trip',
@@ -326,7 +358,7 @@ window.TCPlat = (() => {
       'share',
       tr('Κοινοποίηση'),
       async () => {
-        await TCFiles.share(new Blob([tr('Δοκιμή κοινοποίησης')], {type: 'text/plain'}), 'trip-companion-test.txt');
+        await TCFiles.share(new Blob([tr('Δοκιμή κοινοποίησης')], {type: 'text/plain'}), 'dromolo-test.txt');
         return 'OK';
       }
     ],
@@ -335,7 +367,7 @@ window.TCPlat = (() => {
       tr('Ξυπνητήρι (Ρολόι)'),
       async () => {
         const d = new Date(TCClock.real() + 60 * 6e4);
-        await N().TCNative.alarm({hour: d.getHours(), minute: d.getMinutes(), message: 'Trip Companion test'});
+        await N().TCNative.alarm({hour: d.getHours(), minute: d.getMinutes(), message: 'Dromolo test'});
         return tr('άνοιξε το Ρολόι');
       }
     ]
@@ -369,20 +401,22 @@ window.TCPlat = (() => {
     try {
       dg[k] = {ok: true, msg: String(await t[2]())};
     } catch (e) {
-      dg[k] = {ok: false, msg: e.message || String(e)};
+      dg[k] = {ok: false, msg: ({permission: tr('Δεν δόθηκε άδεια.'), 'no plugin': tr('Δεν υπάρχει σε αυτό το κινητό.'), 'no GPS': tr('Δεν υπάρχει σε αυτό το κινητό.')})[e.message] || TCNet.why(e)};
       log('diag', `${k}: ${e.message || e}`);
     }
     renderDiag();
   }
   // ---------- update check (latest release of the public library repo)
+  let checkUpdate = async () => {};
   const vnum = v =>
     String(v || '0')
       .split('.')
       .map(n => +n || 0)
       .reduce((s, n, i) => s + n * Math.pow(1000, 2 - i), 0);
+  // github-only {
   // the address of an APK comes from the network, so only one of our own releases is ever opened; for any other, the known page of ours
-  const ours = u => (u ? {...u, url: /^https:\/\/github\.com\/tripcompanion-app\/[\w./-]+\.apk$/i.test(u.url || '') ? u.url : window.TCLinks.apk} : null);
-  async function checkUpdate() {
+  const ours = u => (u ? {...u, url: /^https:\/\/github\.com\/dromolo-app\/[\w./-]+\.apk$/i.test(u.url || '') ? u.url : window.TCLinks.android} : null);
+  checkUpdate = async () => {
     if (window.TCPlat.web || !navigator.onLine || !window.TC_VERSION) return; // (an APK is only for the Android app)
     const lastC = get('tc.updts', 0);
     if (TCClock.real() - lastC < 12 * 3600e3) {
@@ -396,11 +430,12 @@ window.TCPlat = (() => {
       if (!r.ok) return;
       const j = await r.json();
       const v = String(j.tag_name || '').replace(/^v/, ''),
-        apk = (j.assets || []).find(a => /\.apk$/i.test(a.name));
+        apk = (j.assets || []).find(a => /dromolo\S*\.apk$/i.test(a.name)); // (next to it stands the last version of Trip Companion, the first name)
       upd = vnum(v) > vnum(window.TC_VERSION) && apk ? ours({v, url: apk.browser_download_url, page: j.html_url, size: +apk.size || 0}) : null;
       set('tc.upd', upd);
     } catch (e) {}
-  }
+  };
+  // } github-only
   window.TCX = window.TCX || [];
   window.TCX.unshift({
     init(api) {

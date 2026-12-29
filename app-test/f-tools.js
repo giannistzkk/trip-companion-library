@@ -1,4 +1,4 @@
-/* Trip Companion — SOS «send my location», backup & restore of everything, trip statistics. */
+/* Dromolo — SOS «send my location», backup & restore of everything, trip statistics. */
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
@@ -41,7 +41,7 @@
       location.href = 'sms:?body=' + encodeURIComponent(text);
     }
     const appText = () =>
-      `Trip Companion\n${tr('Δωρεάν εφαρμογή για ταξίδια. Δουλεύει και χωρίς internet.')}\n\niPhone: ${window.TCLinks.web}\nAndroid: ${window.TCLinks.apk}`;
+      `Dromolo\n${tr('Δωρεάν εφαρμογή για ταξίδια. Δουλεύει και χωρίς internet.')}\n\niPhone: ${window.TCLinks.web}\nAndroid: ${window.TCLinks.android}`;
     async function shareWhere(btn) {
       const lab = btn.innerHTML;
       btn.disabled = true;
@@ -67,12 +67,17 @@
     }
 
     // ---------- backup / restore
-    const SKIP = /^tc\.(gemini|openrouter|groq|bkpass|pin|gen|restored|aicool|aimodels|plans|sources|inst|bkw|bksnooze|cfg|cfgts|rules|rulests|upd|updts)$/; // the AI keys stay on this phone only, and the addresses of the services come only from us
+    const SKIP = /^tc\.(gemini|openrouter|groq|bkpass|pin|gen|restored|aicool|aimodels|plans|sources|inst|bkw|bksnooze|cfg|cfgts|rules|rulests|upd|updts|pinbad|pinask|moved|moving|move|mvask|mvtold|bknum)$/; // the AI keys stay on this phone only, and the addresses of the services come only from us
     async function backup(opts) {
       const ls = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         if (/^tc\./.test(k) && !SKIP.test(k)) ls[k] = localStorage.getItem(k);
+      }
+      // as words to paste elsewhere, where no file can leave (a page inside another app): no documents and photos, they are too big
+      if (opts?.text) {
+        Object.keys(ls).forEach(k => k.startsWith('tc.docs.') && delete ls[k]);
+        return JSON.stringify({schema: 'tripcompanion-backup/1', app: 'Dromolo', ts: TCClock.realDate().toISOString(), ls, files: {}});
       }
       // the documents behind a PIN go encrypted; without this they would never open on another phone (the fingerprint stays here)
       const P = window.TCSecure?.pin();
@@ -91,14 +96,14 @@
       }
       let json = JSON.stringify({
         schema: 'tripcompanion-backup/1',
-        app: 'Trip Companion',
+        app: 'Dromolo',
         ts: TCClock.realDate().toISOString(),
         ls,
         files
       });
-      const pass = opts?.pass ?? (A.$('#bkpass')?.value || '');
+      const pass = opts?.pass || '';
       if (pass) json = JSON.stringify(await window.TCSecure.sealText(json, pass));
-      const name = `trip-companion-backup-${A.today()}${pass ? '.tcbak' : '.json'}`;
+      const name = `dromolo-backup-${A.today()}${pass ? '.tcbak' : '.json'}`;
       if (opts?.file) return {json, name};
       if ((await TCFiles.share(new Blob([json], {type: 'application/json'}), name)) === false) return null; // closed: there is no copy
       A.S.set('tc.lastbackup', TCClock.real());
@@ -125,12 +130,12 @@
       for (const k of await TCFiles.keys()) if (!L.includes(k)) await TCFiles.del(k);
       localStorage.removeItem('tc.restored');
     }
-    async function restore() {
-      const f = (await TCFiles.pick({accept: 'application/json,.json,text/plain,application/octet-stream,.tcbak'}))[0];
-      if (!f) return;
+    async function restore(text) {
+      const f = text ? null : (await TCFiles.pick({accept: 'application/json,.json,text/plain,application/octet-stream,.tcbak'}))[0];
+      if (!f && !text) return;
       let j;
       try {
-        j = JSON.parse(await f.text());
+        j = JSON.parse(text || (await f.text()));
       } catch (e) {
         A.toast(tr('Δεν είναι αρχείο αντιγράφου ασφαλείας'));
         return;
@@ -149,6 +154,8 @@
         A.toast(tr('Δεν είναι αρχείο αντιγράφου ασφαλείας'));
         return;
       }
+      // from the app with the old name: the numbers of both are shown after it (f-move.js)
+      const count = j.app === 'Trip Companion' && window.TCMove?.tally(j.ls, Object.values(j.files || {}));
       // every trip of the list must open; the ones that do not stay out, and it says which
       const off = [];
       let list = null;
@@ -214,6 +221,7 @@
         if (pin) localStorage.setItem('tc.pin', pin);
         Object.entries(keep).forEach(([k, v]) => localStorage.setItem(k, v));
         localStorage.setItem('tc.restored', JSON.stringify(names));
+        if (count) localStorage.setItem('tc.bknum', JSON.stringify(count));
       } catch (e) {
         // it does not fit: everything goes back as it was, and nothing is lost
         mine().forEach(k => localStorage.removeItem(k));
@@ -236,18 +244,35 @@
         const k = localStorage.key(i);
         if (/^tc\./.test(k)) used += (localStorage.getItem(k) || '').length;
       }
-      el.innerHTML = `<div class="sec"><h3>${tr('Αντίγραφο ασφαλείας')}</h3><p>${window.TCPlat.ios ? tr('Ένα αρχείο με όλα: ταξίδια, έξοδα, λίστες, ημερολόγιο, έγγραφα και φωτογραφίες. Κράτησέ το στο iCloud Drive, στο email σου ή σε άλλο κινητό. Τα κλειδιά AI δεν μπαίνουν μέσα.') : tr('Ένα αρχείο με όλα: ταξίδια, έξοδα, λίστες, ημερολόγιο, έγγραφα και φωτογραφίες. Κράτησέ το στο Google Drive, στο email σου ή σε άλλο κινητό. Το κλειδί Gemini δεν μπαίνει μέσα.')}</p>
+      el.innerHTML = `<div class="sec"><h3>${tr('Αντίγραφο ασφαλείας')}</h3><p>${window.TCPlat.ios ? tr('Ένα αρχείο με όλα: ταξίδια, έξοδα, λίστες, ημερολόγιο, έγγραφα και φωτογραφίες.') + TCHelp.q(tr('Κράτησέ το στο iCloud Drive, στο email σου ή σε άλλο κινητό. Τα κλειδιά AI δεν μπαίνουν μέσα.')) : tr('Ένα αρχείο με όλα: ταξίδια, έξοδα, λίστες, ημερολόγιο, έγγραφα και φωτογραφίες.') + TCHelp.q(tr('Κράτησέ το στο Google Drive, στο email σου ή σε άλλο κινητό. Το κλειδί Gemini δεν μπαίνει μέσα.'))}</p>
       <p class="muted">${last ? tr('Τελευταίο αντίγραφο:') + ' ' + new Date(last).toLocaleDateString(I18N.loc) : tr('Δεν έχεις κρατήσει αντίγραφο ακόμα.')} · ${tr('Κείμενα')} ${TCFiles.size(used * 2)}</p>${window.TCWeb?.note() || ''}
-      <label class="fl"><span>${tr('Κωδικός (προαιρετικός): κρυπτογραφεί το αρχείο')}</span><input type="password" id="bkpass" autocomplete="new-password"></label>${window.TCSecure?.pin() ? `<p class="muted">${tr('Έχεις έγγραφα με PIN. Βάλε κωδικό και στο αντίγραφο, για να μην τα ανοίξει όποιος βρει το αρχείο.')}</p>` : ''}
-      <div class="btns"><button class="btn pri" type="button" data-act="bkup">${tr('Δημιουργία αντιγράφου')}</button></div>${window.TCSecure?.autoHtml?.() || ''}</div>
-      <div class="sec"><h3>${tr('Επαναφορά')}</h3><p>${tr('Διάλεξε ένα αρχείο αντιγράφου. Αντικαθιστά ό,τι υπάρχει τώρα στο κινητό.')}</p><div class="btns"><button class="btn" type="button" data-act="bkrestore">${tr('Επαναφορά από αρχείο')}</button></div></div>`;
+      <p><b>${tr('Με κωδικό, για να μην το ανοίγει όποιος βρει το αρχείο.')}</b> ${tr('Χωρίς τον κωδικό δεν ανοίγει από κανέναν, ούτε από εμάς. Γράψε τον κάπου.')}</p>
+      <label class="fl"><span>${tr('Κωδικός, τουλάχιστον 6 χαρακτήρες')}</span><input type="password" id="bkpass" autocomplete="new-password"></label>
+      <label class="fl"><span>${tr('Ο κωδικός ξανά')}</span><input type="password" id="bkpass2" autocomplete="new-password"></label>
+      <div class="btns"><button class="btn pri" type="button" data-act="bkup">${tr('Αντίγραφο με κωδικό')}</button><button class="btn" type="button" data-act="bkplain">${tr('Χωρίς κωδικό')}</button></div>${window.TCInApp?.is() ? `<p>${tr('Δεν κατέβηκε το αρχείο; Αντίγραψέ το ως κείμενο και επικόλλησέ το στη νέα εφαρμογή, εδώ στην «Επαναφορά». Χωρίς έγγραφα και φωτογραφίες.')}</p><div class="btns"><button class="btn" type="button" data-act="bktext">${tr('Αντιγραφή ως κείμενο')}</button></div>` : ''}${window.TCSecure?.autoHtml?.() || ''}</div>
+      <div class="sec"><h3>${tr('Επαναφορά')}</h3><p>${tr('Διάλεξε ένα αρχείο αντιγράφου. Αντικαθιστά ό,τι υπάρχει τώρα στο κινητό.')}</p><div class="btns"><button class="btn" type="button" data-act="bkrestore">${tr('Επαναφορά από αρχείο')}</button><button class="btn" type="button" data-act="bkpaste">${tr('Επικόλληση κειμένου')}</button></div></div>`;
     }
 
     // ---------- statistics
     const CO2 = {train: 35, metro: 30, tram: 30, bus: 30, ferry: 120, car: 170, cable: 10, walk: 0, flight: 200}; // g per passenger-km (rough averages, Europe)
-    function stats() {
-      const T = A.T,
-        L = window.TCMap ? TCMap.legs(T).filter(l => !l.missing) : [];
+    // the trip is told as it is: before it «will have», on it «until today» and the whole, after it as it was
+    const phase = (T = A.T) => {
+      const t = A.today();
+      return !T?.days.length || t > T.days.at(-1).date ? 'after' : t < T.days[0].date ? 'before' : 'now';
+    };
+    // a leg is behind us when its hour has passed
+    const left = (T, l) => {
+      const d = T.days[l.di].date,
+        t = A.today();
+      if (d !== t) return d < t;
+      const w = window.TCTime?.when?.(l.di, l.ri);
+      return !w || +w <= TCClock.now();
+    };
+    // soFar: only what has already happened
+    function stats(soFar = false) {
+      const all = A.T,
+        T = soFar ? {...all, days: all.days.filter(d => d.date <= A.today())} : all,
+        L = window.TCMap ? TCMap.legs(T).filter(l => !l.missing && (!soFar || left(all, l))) : [];
       const by = {};
       let co2 = 0,
         ground = 0;
@@ -266,7 +291,7 @@
         )
       ];
       const nights = T.days.filter(d => d.stay != null).length,
-        cities = [...new Set(T.stays.map(s => s.city || s.name).filter(Boolean))];
+        cities = [...new Set((soFar ? T.days.map(d => T.stays[d.stay]).filter(Boolean) : T.stays).map(s => s.city || s.name).filter(Boolean))];
       const spent = A.exp.reduce((s, e) => s + e.amt, 0),
         daysSpent = new Set(A.exp.map(e => e.date)).size;
       const jr = A.S.get('tc.jr.' + A.curId, {}),
@@ -287,30 +312,51 @@
         legs: L.length
       };
     }
+    const TENSE = {
+      phase,
+      // the label of the CO₂ that was, or will be, spared
+      co2: (T = A.T) => ({before: tr('CO₂ που θα γλιτώσω'), now: tr('CO₂ λιγότερο'), after: tr('CO₂ που γλίτωσα')})[phase(T)],
+      line: (T = A.T) =>
+        ({
+          before: tr('CO₂ που θα γλιτώσω σε σχέση με το αεροπλάνο'),
+          now: tr('CO₂ που γλίτωσα ως σήμερα σε σχέση με το αεροπλάνο'),
+          after: tr('CO₂ που γλίτωσα σε σχέση με το αεροπλάνο')
+        })[phase(T)],
+      // «5 / 14» on the trip, the whole number before and after it
+      pair: (a, b, T = A.T) => (phase(T) === 'now' && String(a) !== String(b) ? `${a} / ${b}` : b),
+      soFar: () => (phase() === 'now' ? stats(true) : stats()),
+      stats
+    };
+    window.TCTense = TENSE;
     const km = n =>
       n >= 100 ? Math.round(n).toLocaleString(I18N.loc) : (Math.round(n * 10) / 10).toLocaleString(I18N.loc);
     function renderStats() {
       const el = A.$('#statsbody');
       if (!el || !A.T) return;
       const s = stats(),
+        ph = phase(),
+        w = ph === 'now' ? stats(true) : s, // what has happened
+        two = (a, b) => (ph === 'now' ? `${a} / ${b}` : b),
+        big = x =>
+          `<div class="stbig two"><div><small>${tr('Χιλιόμετρα')}</small><b>${km(x.total)}</b></div><div><small>${tr('Χώρες')}</small><b>${x.countries.length}</b></div><div><small>${tr('Μέρες')}</small><b>${x.days}</b></div><div><small>${tr('Πόλεις')}</small><b>${x.cities.length}</b></div></div>`,
         max = Math.max(1, ...Object.values(s.by));
       const order = ['train', 'flight', 'bus', 'ferry', 'car', 'metro', 'tram', 'cable', 'walk'].filter(
         m => s.by[m] > 0
       );
       const saved = s.flyAll - s.co2;
-      el.innerHTML = `<div class="stbig two"><div><small>${tr('Χιλιόμετρα')}</small><b>${km(s.total)}</b></div><div><small>${tr('Χώρες')}</small><b>${s.countries.length}</b></div><div><small>${tr('Μέρες')}</small><b>${s.days}</b></div><div><small>${tr('Πόλεις')}</small><b>${s.cities.length}</b></div></div>
-      <div class="sec"><h3>${tr('Με τι ταξίδεψες')}</h3><ul class="bars">${order.map(m => `<li><span>${A.esc(A.MODE_NAME?.[m] || m)}</span><i style="--w:${((s.by[m] / max) * 100).toFixed(1)}%"></i><b>${km(s.by[m])} km</b></li>`).join('') || `<li class="muted">${tr('Δεν υπάρχουν διαδρομές στον χάρτη ακόμα.')}</li>`}</ul></div>
+      el.innerHTML = `${ph === 'before' ? `<h3 class="cap">${tr('Το ταξίδι σου θα έχει')}</h3>` : ph === 'now' ? `<h3 class="cap">${tr('Ως σήμερα')}</h3>${big(w)}<h3 class="cap">${tr('Σε όλο το ταξίδι')}</h3>` : ''}${big(s)}
+      <div class="sec"><h3>${ph === 'after' ? tr('Με τι ταξίδεψες') : ph === 'now' ? tr('Με τι ταξιδεύεις') : tr('Με τι θα ταξιδέψεις')}</h3><ul class="bars${ph === 'now' ? ' two' : ''}">${order.map(m => `<li><span>${A.esc(A.MODE_NAME?.[m] || m)}</span><i style="--w:${((s.by[m] / max) * 100).toFixed(1)}%"></i><b>${two(km(w.by[m] || 0), km(s.by[m]))} km</b></li>`).join('') || `<li class="muted">${tr('Δεν υπάρχουν διαδρομές στον χάρτη ακόμα.')}</li>`}</ul></div>
       <div class="sec"><h3>${tr('Αποτύπωμα άνθρακα')}</h3><ul class="cats">
         <li><div class="top"><b>${tr('Το ταξίδι σου')}</b><span>${km(s.co2)} kg CO₂</span></div></li>
-        <li><div class="top"><b>${tr('Αν πετούσες παντού')}</b><span>${km(s.flyAll)} kg CO₂</span></div></li>
-        ${saved > 1 ? `<li><div class="top"><b>${tr('Γλίτωσες')}</b><span>${km(saved)} kg · ${Math.round((saved / Math.max(1, s.flyAll)) * 100)}%</span></div></li>` : ''}</ul>
-        <p class="muted">${tr('Χονδρικοί μέσοι όροι ανά επιβάτη-χιλιόμετρο στην Ευρώπη: τρένο 35 g, λεωφορείο 30 g, πλοίο 120 g, αυτοκίνητο 170 g, αεροπλάνο 200 g.')}</p></div>
+        <li><div class="top"><b>${ph === 'after' ? tr('Αν πετούσες παντού') : tr('Με αεροπλάνο παντού')}</b><span>${km(s.flyAll)} kg CO₂</span></div></li>
+        ${saved > 1 ? `<li><div class="top"><b>${ph === 'after' ? tr('Γλίτωσες') : tr('Θα γλιτώσεις')}</b><span>${km(saved)} kg · ${Math.round((saved / Math.max(1, s.flyAll)) * 100)}%</span></div></li>` : ''}${ph === 'now' && w.flyAll - w.co2 > 1 ? `<li><div class="top"><b>${tr('Γλίτωσες ως σήμερα')}</b><span>${km(w.flyAll - w.co2)} kg</span></div></li>` : ''}</ul>
+        <p class="muted">${tr('Χονδρικοί μέσοι όροι για την Ευρώπη.')}${TCHelp.q(tr('Χονδρικοί μέσοι όροι ανά επιβάτη-χιλιόμετρο στην Ευρώπη: τρένο 35 g, λεωφορείο 30 g, πλοίο 120 g, αυτοκίνητο 170 g, αεροπλάνο 200 g.'))}</p></div>
       <div class="sec"><h3>${tr('Και ακόμα')}</h3><ul class="cats">
         <li><div class="top"><b>${tr('Χώρες')}</b><span>${A.esc(s.countries.join(', ') || '—')}</span></div></li>
-        <li><div class="top"><b>${tr('Νύχτες σε καταλύματα')}</b><span>${s.nights}</span></div></li>
-        <li><div class="top"><b>${tr('Μετακινήσεις στον χάρτη')}</b><span>${s.legs}</span></div></li>
+        <li><div class="top"><b>${tr('Νύχτες σε καταλύματα')}</b><span>${two(w.nights, s.nights)}</span></div></li>
+        <li><div class="top"><b>${tr('Μετακινήσεις στον χάρτη')}</b><span>${two(w.legs, s.legs)}</span></div></li>
         <li><div class="top"><b>${tr('Έξοδα μέχρι τώρα')}</b><span>${A.money(s.spent)}${s.daysSpent ? ' · ' + A.money(s.spent / s.daysSpent) + ' ' + tr('τη μέρα') : ''}</span></div></li>
-        <li><div class="top"><b>${tr('Μέρες με ημερολόγιο')}</b><span>${s.notes}</span></div></li></ul></div>
+        <li><div class="top"><b>${tr('Μέρες που έγραψες')}</b><span>${s.notes}</span></div></li></ul></div>
       <div class="btns pad"><a class="btn pri" href="#card">${tr('Κάρτα στατιστικών για Instagram / X')}</a></div>`;
     }
     // ---------- offline map (the trip's places + the route, kept in Cache Storage by TCMap)
@@ -399,16 +445,13 @@
     // the route of the trip on a small-scale map is kept by itself (~6 MB), so that the map opens without internet too
     let baseT = 0,
       baseBad = 0;
-    const metered = () => {
-      const c = navigator.connection;
-      return !!(c && (c.saveData || (c.type && !['wifi', 'ethernet', 'unknown', 'other'].includes(c.type))));
-    };
+    const kept = () => A.S.get('tc.auto', true) && !A.S.get('tc.noauto.' + A.curId, false); // (stopped in the settings, or its map was deleted)
     function keepBase(ms = 5000) {
       clearTimeout(baseT);
       baseT = setTimeout(async () => {
         const T = A.T,
           end = T?.days[T.days.length - 1]?.date;
-        if (!T || !end || end < A.today() || TCClock.on || navigator.onLine === false || metered()) return;
+        if (!T || !end || end < A.today() || TCClock.on || navigator.onLine === false || TCNet.wifi() === false || !kept()) return;
         if (dl || window.TCMap?.downloading || TCClock.real() - baseBad < 6e5) return;
         try {
           const s = await TCMap.offlineStatus(T, true);
@@ -439,6 +482,7 @@
       m.dataset.own = '1';
       m.innerHTML = `<p>${tr('Χωρίς internet βλέπεις τη διαδρομή. Οι δρόμοι των πόλεων δεν έχουν κατέβει.')}</p><div class="btns"><button class="btn" type="button" data-act="offlater">${tr('Εντάξει')}</button></div>`;
     }
+    const MORE = () => tr('Κατέβηκε το πρώτο μέρος του χάρτη. Πάτα ξανά «Κατέβασε» για το υπόλοιπο.');
     async function offDownload(T = A.T) {
       dl = {done: 0, total: 1, bytes: 0};
       renderOffmap();
@@ -459,20 +503,23 @@
             ? `${tr('Κόπηκε το internet στο')} ${Math.floor(((r.done - r.fail) / Math.max(1, r.total)) * 100)}%. ${tr('Ό,τι κατέβηκε έμεινε· πάτα ξανά «Κατέβασε» όταν συνδεθείς και συνεχίζει από εκεί.')}`
             : r.aborted
             ? tr('Σταμάτησε') + ` (${r.done}/${r.total})`
+            : r.more
+              ? MORE()
             : r.fail
               ? `${tr('Έτοιμο, με')} ${r.fail} ${tr('αποτυχίες· πάτα ξανά Κατέβασε')}`
               : tr('Ο χάρτης αποθηκεύτηκε')
         );
       } catch (e) {
         dl = null;
-        A.toast(e.message || String(e));
+        A.toast(TCNet.why(e));
       }
       renderOffmap();
     }
     return {
       init(api) {
         A = api;
-        if (!TCClock.on) settle().catch(() => {}); // a restore that was interrupted
+        // (f-move.js brings a whole phone in the same way)
+        window.TCCopy = {SKIP, NEW, sweep, settle, ready: TCClock.on ? null : settle().catch(() => {})}; // a restore that was interrupted
         addEventListener('online', () => keepBase());
         keepBase(9000);
       },
@@ -495,7 +542,7 @@
         A.$$('.sosshare').forEach(x => x.remove()); // drawn once, even when the SOS tab is redrawn
         top.insertAdjacentHTML(
           'afterend',
-          `<div class="pad sosshare"><button class="btn wide" type="button" data-act="sosshare">${tr('Στείλε πού είμαι')}</button><small class="muted">${tr('Η θέση σου (GPS), το κατάλυμα της βραδιάς και η μέρα, με SMS, WhatsApp ή όποια εφαρμογή θες.')}</small></div>`
+          `<div class="pad sosshare"><button class="btn wide" type="button" data-act="sosshare">${tr('Στείλε πού είμαι')}</button><small class="muted">${tr('Η θέση σου, το κατάλυμα και η μέρα, με SMS ή WhatsApp.')}</small></div>`
         );
       },
       click(t, ds) {
@@ -513,6 +560,7 @@
           return true;
         }
         if (ds.act === 'offdl') {
+          A.S.del('tc.noauto.' + A.curId);
           if (!dl) offDownload();
           return true;
         }
@@ -534,25 +582,50 @@
         }
         if (ds.act === 'offstop') {
           TCMap.stopDownload();
+          A.S.set('tc.noauto.' + A.curId, true); // (it does not start again by itself)
           return true;
         }
         if (ds.act === 'offclear') {
-          A.sure(tr('Να σβηστεί ο αποθηκευμένος χάρτης;')).then(y => y && TCMap.clearOffline().then(renderOffmap));
+          A.sure(tr('Να σβηστεί ο αποθηκευμένος χάρτης;')).then(y => {
+            if (!y) return;
+            A.S.set('tc.noauto.' + A.curId, true);
+            TCMap.clearOffline().then(renderOffmap);
+          });
           return true;
         }
-        if (ds.act === 'bkup') {
+        if (ds.act === 'bkup' || ds.act === 'bkplain') {
+          const pass = ds.act === 'bkup' ? A.$('#bkpass').value : '';
+          if (ds.act === 'bkup') {
+            const no = pass.length < 6 ? tr('Γράψε πρώτα έναν κωδικό με τουλάχιστον 6 χαρακτήρες.') : pass !== A.$('#bkpass2').value ? tr('Οι δύο κωδικοί δεν είναι ίδιοι.') : '';
+            if (no) {
+              A.toast(no);
+              A.$(pass.length < 6 ? '#bkpass' : '#bkpass2').focus();
+              return true;
+            }
+          }
           t.disabled = true;
-          backup()
+          (pass || !window.TCSecure?.pin() ? Promise.resolve(true) : A.sure(tr('Έχεις έγγραφα με PIN. Χωρίς κωδικό στο αντίγραφο, όποιος βρει το αρχείο βλέπει όλα τα άλλα και μπορεί να δοκιμάσει PIN.'), tr('Χωρίς κωδικό')))
+            .then(y => y && backup({pass}))
             .then(r => r && A.done(`${tr('Έτοιμο')} · ${TCFiles.size(r.size)}`))
-            .catch(e => A.toast(e.message || String(e)))
+            .catch(e => A.toast(TCNet.why(e)))
             .finally(() => {
               t.disabled = false;
               renderBackup();
             });
           return true;
         }
+        if (ds.act === 'bktext') {
+          backup({text: true})
+            .then(s => A.copyText(s))
+            .then(ok => (ok ? A.done(tr('Αντιγράφηκε. Επικόλλησέ το στην «Επαναφορά».')) : A.toast(tr('Δεν επιτρέπεται η αντιγραφή εδώ. Άνοιξε τη σελίδα στον browser.'))));
+          return true;
+        }
+        if (ds.act === 'bkpaste') {
+          A.askText(tr('Επικόλληση κειμένου'), 'text', {label: tr('Το κείμενο του αντιγράφου'), icon: 'pen'}).then(s => s?.trim() && restore(s.trim()).catch(e => A.toast(TCNet.why(e))));
+          return true;
+        }
         if (ds.act === 'bkrestore') {
-          restore().catch(e => A.toast(e.message || String(e)));
+          restore().catch(e => A.toast(TCNet.why(e)));
           return true;
         }
         return false;

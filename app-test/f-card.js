@@ -1,4 +1,4 @@
-/* Trip Companion — the trip as a picture to post: journal + statistics in two styles,
+/* Dromolo — the trip as a picture to post: journal + statistics in two styles,
    «ticket» (a boarding pass) and «board» (a station departure board), sized for Instagram Story (1080×1920),
    Instagram Post (1080×1350) and X (1600×900). Drawn on a canvas on the phone, shared through the phone's share
    sheet with a ready caption (X takes picture + text, Instagram the picture). Settings in tc.card. */
@@ -70,7 +70,21 @@
         first,
         last,
         days: T.days.length,
-        saved: Math.max(0, S.flyAll - S.co2),
+        ...(() => {
+          // on the trip: what has happened until today, next to the whole
+          const phase = window.TCTense?.phase() || 'after',
+            W = phase === 'now' ? TCTense.stats(true) : S,
+            t = A.today();
+          return {
+            phase,
+            W,
+            saved: Math.max(0, W.flyAll - W.co2),
+            spared: num(Math.max(0, W.flyAll - W.co2)) + (phase === 'now' ? ` / ${num(Math.max(0, S.flyAll - S.co2))}` : ''),
+            two: (a, b) => (window.TCTense ? TCTense.pair(a, b) : b),
+            stopsNow: stops.filter(s => s.from <= t).length,
+            trainsNow: T.days.reduce((n, d) => n + (d.date <= t ? d.rows.filter(r => r.mode === 'train').length : 0), 0)
+          };
+        })(),
         people: T.people || [],
         notes: Object.keys(J).length
       };
@@ -142,6 +156,7 @@
       g.fillStyle = col;
       g.font = F(700, px);
       g.letterSpacing = '2px';
+      if (maxW) for (; px > 15 && g.measureText(up(s)).width > maxW; ) g.font = F(700, --px); // (smaller before it is cut)
       g.fillText(maxW ? clip(g, up(s), maxW) : up(s), x, y);
       g.letterSpacing = '0px';
     }
@@ -210,7 +225,7 @@
       g.letterSpacing = '0px';
       g.textAlign = 'right';
       g.font = F(600, land ? 24 : 26);
-      g.fillText('TRIP COMPANION', tx + tw - pad, ty + band / 2);
+      TCMark.by(g, 'DROMOLO', tx + tw - pad, ty + band / 2);
       g.textAlign = 'left';
       g.textBaseline = 'alphabetic';
       // from → to
@@ -248,10 +263,10 @@
       const fields = [
         [tr('Αναχώρηση'), fullDate(D.first)],
         [tr('Άφιξη'), fullDate(D.last)],
-        [tr('Μέρες'), D.days],
-        [tr('Χώρες'), D.S.countries.length || '—'],
-        [tr('Πόλεις'), D.stops.length],
-        [tr('Χιλιόμετρα'), D.S.total ? num(D.S.total) : '—']
+        [tr('Μέρες'), D.two(D.W.days, D.days)],
+        [tr('Χώρες'), D.S.countries.length ? D.two(D.W.countries.length, D.S.countries.length) : '—'],
+        [tr('Πόλεις'), D.two(D.stopsNow, D.stops.length)],
+        [tr('Χιλιόμετρα'), D.S.total ? D.two(num(D.W.total), num(D.S.total)) : '—']
       ];
       const fw = inner / 3,
         fh = fieldsH / 2;
@@ -310,10 +325,10 @@
     }
     function stub(g, x, y, w, h, D, land) {
       if (land) {
-        label(g, tr('CO₂ που γλίτωσα'), x, y + 56);
-        const big = D.saved >= 1 ? num(D.saved) : '—';
+        label(g, window.TCTense?.co2() || tr('CO₂ που γλίτωσα'), x, y + 56, MUTE, 20, w);
+        const big = D.saved >= 1 ? D.spared : '—';
         g.fillStyle = INK;
-        g.font = F(800, 92);
+        fitText(g, big, w - 60, 800, 92, 40);
         g.fillText(big, x, y + 150);
         const bw = g.measureText(big).width;
         if (D.saved >= 1) {
@@ -321,9 +336,9 @@
           g.fillText('kg', x + bw + 12, y + 150);
         }
         const rows = [
-          [tr('Τρένα'), D.trains],
-          [tr('Νύχτες'), D.S.nights],
-          [tr('Ημερολόγιο'), D.notes ? `${D.notes}/${D.days}` : '—']
+          [tr('Τρένα'), D.two(D.trainsNow, D.trains)],
+          [tr('Νύχτες'), D.two(D.W.nights, D.S.nights)],
+          [tr('Το ημερολόγιό μου'), D.notes ? `${D.notes}/${D.days}` : '—']
         ];
         rows.forEach(([l, v], i) => {
           label(g, l, x, y + 222 + i * 74);
@@ -339,11 +354,11 @@
       }
       const col = w / 3;
       [
-        [tr('CO₂ που γλίτωσα'), D.saved >= 1 ? `${num(D.saved)} kg` : '—'],
-        [tr('Τρένα'), D.trains],
-        [tr('Νύχτες'), D.S.nights]
+        [window.TCTense?.co2() || tr('CO₂ που γλίτωσα'), D.saved >= 1 ? `${D.spared} kg` : '—'],
+        [tr('Τρένα'), D.two(D.trainsNow, D.trains)],
+        [tr('Νύχτες'), D.two(D.W.nights, D.S.nights)]
       ].forEach(([l, v], i) => {
-        label(g, l, x + i * col, y + 46);
+        label(g, l, x + i * col, y + 46, MUTE, 20, col - 16);
         g.fillStyle = INK;
         fitText(g, String(v), col - 24, 800, 52, 24);
         g.fillText(String(v), x + i * col, y + 104);
@@ -454,7 +469,7 @@
         g.font = F(800, land ? 24 : 26);
         g.fillStyle = st === 'now' ? RED : st === 'done' ? '#8a8a8a' : PAPER;
         g.fillText(
-          up(st === 'now' ? tr('Τώρα') : st === 'done' ? tr('Αναχώρησε') : tr('Στην ώρα')),
+          up(st === 'now' ? tr('Τώρα') : st === 'done' ? tr('Αναχώρησε') : tr('Προσεχώς')),
           right,
           y + ch / 2 + 9
         );
@@ -473,10 +488,10 @@
       g.fillStyle = '#333';
       g.fillRect(p, sy - 14, W - 2 * p, 2);
       const nums = [
-        [tr('Μέρες'), String(D.days)],
-        [tr('Χώρες'), String(D.S.countries.length || 0)],
-        ['km', D.S.total ? String(Math.round(D.S.total)) : '0'],
-        [tr('CO₂ γλίτωσα'), D.saved >= 1 ? Math.round(D.saved) + 'KG' : '0']
+        [tr('Μέρες'), String(D.W.days)],
+        [tr('Χώρες'), String(D.W.countries.length || 0)],
+        ['km', D.W.total ? String(Math.round(D.W.total)) : '0'],
+        [D.phase === 'before' ? tr('CO₂ λιγότερο') : tr('CO₂ γλίτωσα'), D.saved >= 1 ? Math.round(D.saved) + 'KG' : '0']
       ];
       const colW = (W - 2 * p) / nums.length,
         fcw = land ? 32 : 34,
@@ -489,11 +504,11 @@
       // footer
       g.fillStyle = '#8a8a8a';
       g.font = F(600, land ? 22 : 24);
-      g.fillText(`${D.stops.length} ${trn(D.stops.length, tr('στάση'), tr('στάσεις'))} · ${D.trains} ${trn(D.trains, tr('τρένο'), tr('τρένα'))}`, p, H - (land ? 24 : 34));
+      g.fillText(D.phase === 'now' ? `${tr('Ως σήμερα')} · ${tr('Σε όλο το ταξίδι')}: ${D.days} ${trn(D.days, tr('μέρα'), tr('μέρες'))}, ${num(D.S.total)} km` : `${D.stops.length} ${trn(D.stops.length, tr('στάση'), tr('στάσεις'))} · ${D.trains} ${trn(D.trains, tr('τρένο'), tr('τρένα'))}`, p, H - (land ? 24 : 34));
       g.textAlign = 'right';
       g.fillStyle = PAPER;
       g.font = F(700, land ? 22 : 24);
-      g.fillText('TRIP COMPANION', W - p, H - (land ? 24 : 34));
+      TCMark.by(g, 'DROMOLO', W - p, H - (land ? 24 : 34));
       g.textAlign = 'left';
     }
 
@@ -529,7 +544,8 @@
         .filter(Boolean)
         .join(' · ');
       const route = D.stops.length > 1 ? `${D.stops[0].name} → ${D.stops[D.stops.length - 1].name}` : plain(T.title);
-      let s = `${plain(T.title)}\n${route}\n${line}${D.saved >= 1 ? `\n${tr('CO₂ που γλίτωσα σε σχέση με το αεροπλάνο')}: ${num(D.saved)} kg` : ''}\n\n${pass} #traintravel #TripCompanion`;
+      const so = D.phase === 'now' ? `${tr('Ως σήμερα')}: ${D.W.days} ${trn(D.W.days, tr('μέρα'), tr('μέρες'))} · ${num(D.W.total)} km\n${tr('Σε όλο το ταξίδι')}: ` : D.phase === 'before' ? `${tr('Το ταξίδι μου θα έχει')}: ` : '';
+      let s = `${plain(T.title)}\n${route}\n${so}${line}${D.saved >= 1 ? `\n${window.TCTense?.line() || tr('CO₂ που γλίτωσα σε σχέση με το αεροπλάνο')}: ${num(D.saved)} kg` : ''}\n\n${pass} #traintravel #Dromolo`;
       if (o.fmt === 'x' && s.length > 270) s = s.slice(0, 268) + '…';
       return s;
     }
@@ -554,7 +570,7 @@
         if (old) URL.revokeObjectURL(old);
         el.dataset.fmt = o.fmt;
       } catch (e) {
-        el.textContent = e.message || String(e);
+        el.textContent = TCNet.why(e);
       } finally {
         if (my === busy) el.classList.remove('wait');
       }
@@ -577,11 +593,11 @@
           ['post', 'Instagram Post'],
           ['x', 'X']
         ])}
-        ${D.photos.length ? `<label class="opt"><input type="checkbox" data-card="photos" ${o.photos ? 'checked' : ''}> ${tr('Με φωτογραφίες από το ημερολόγιο')}</label>` : `<p class="muted">${tr('Βάλε φωτογραφίες στο Ημερολόγιο για να μπουν και στην κάρτα.')}</p>`}
+        ${D.photos.length ? `<label class="opt"><input type="checkbox" data-card="photos" ${o.photos ? 'checked' : ''}> ${tr('Με φωτογραφίες από το ημερολόγιό μου')}</label>` : `<p class="muted">${tr('Βάλε φωτογραφίες στο «Το ημερολόγιό μου» για να μπουν και στην κάρτα.')}</p>`}
       </div>
       <div class="cardprev wait" id="cardprev"></div>
       <div class="pad"><div class="btns"><button class="btn pri" type="button" data-act="cardshare">${o.fmt === 'x' ? tr('Κοινοποίηση στο X') : o.fmt === 'story' ? tr('Κοινοποίηση στο Instagram Story') : tr('Κοινοποίηση στο Instagram')}</button><button class="btn" type="button" data-act="cardcap">${tr('Αντιγραφή λεζάντας')}</button></div>
-      <p class="muted">${tr('Ανοίγει τη λίστα κοινοποίησης του κινητού: διάλεξε Instagram ή X. Η λεζάντα αντιγράφεται μόνη της, για να την επικολλήσεις.')}</p>
+      <p class="muted">${tr('Ανοίγει τη λίστα κοινοποίησης του κινητού: διάλεξε Instagram ή X.')}${TCHelp.q(tr('Η λεζάντα αντιγράφεται μόνη της, για να την επικολλήσεις.'))}</p>
       <pre class="capt">${A.esc(caption(o))}</pre></div>`;
       paint();
     }
@@ -602,7 +618,7 @@
         await TCFiles.share(lastBlob, name, o.fmt === 'x' ? cap : '');
         A.toast(tr('Η λεζάντα αντιγράφηκε'));
       } catch (e) {
-        A.toast(e.message || String(e));
+        A.toast(TCNet.why(e));
       } finally {
         t.disabled = false;
       }

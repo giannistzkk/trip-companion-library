@@ -1,4 +1,4 @@
-/* Trip Companion — the one clock of the app, and the rehearsal behind it. Loaded first.
+/* Dromolo — the one clock of the app, and the rehearsal behind it. Loaded first.
    · TCClock.now() / date(): the time of the trip. In a rehearsal it is the pretended time.
    · TCClock.real() / realDate(): the phone's own time, for ids, cache ages, locks and network limits.
    No other file reads the system clock (a test looks for it).
@@ -149,8 +149,10 @@ window.TCClock = (() => {
     };
   function plug(name) {
     const p = window.Capacitor?.Plugins?.[name];
-    if (!R || !p) return p;
-    return new Proxy(p, {get: (t, k) => SIM[name]?.[k] || t[k]});
+    // (the same when the trips live in the other app, f-move.js: only one of the two may ring)
+    const off = !R && raw.get('tc.moved');
+    if ((!R && !off) || !p) return p;
+    return new Proxy(p, {get: (t, k) => (off && /^(shared|secure|alarm)/.test(k) ? t[k] : SIM[name]?.[k] || t[k])});
   }
 
   const reload = () => (api.reload || (() => location.reload()))();

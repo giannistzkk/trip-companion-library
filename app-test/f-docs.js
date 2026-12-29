@@ -1,4 +1,4 @@
-/* Trip Companion — documents wallet: tickets, bookings, boarding passes, ID, insurance (PDF or photo).
+/* Dromolo — documents wallet: tickets, bookings, boarding passes, ID, insurance (PDF or photo).
    Kept on the phone (TCFiles / IndexedDB), opened offline; each can belong to a day. List: tc.docs.<trip id>. */
 (window.TCX = window.TCX || []).push(
   (() => {
@@ -63,7 +63,7 @@
                     .join('')}</ul></div>`
               )
               .join('')
-          : `<div class="empty"><p>${tr('Δεν έχεις βάλει έγγραφα ακόμα. Πρόσθεσε εισιτήρια, κρατήσεις, boarding pass, φωτογραφία της ταυτότητας και της κάρτας ασφάλισης.')}</p></div>`);
+          : `<div class="empty"><p>${tr('Δεν έχεις βάλει έγγραφα ακόμα.')}${TCHelp.q(tr('Πρόσθεσε εισιτήρια, κρατήσεις, boarding pass, φωτογραφία της ταυτότητας και της κάρτας ασφάλισης.'))}</p></div>`);
     }
     async function add(camera) {
       const files = await TCFiles.pick({

@@ -1,4 +1,4 @@
-/* Trip Companion — interests of a trip (#likes in Tools, a step of the step-by-step trip): seven things with «no / a little / a lot», the
+/* Dromolo — interests of a trip (#likes in Tools, a step of the step-by-step trip): seven things with «no / a little / a lot», the
    pace, mostly free, how far one walks. Kept only on the phone, in tc.prefs.<trip id> (the draft of a new trip keeps its own).
    What they mean for the choice of places is in interests.js. Changing them never touches a plan that exists: they are used by
    new proposals (step by step) and are told to the assistant. */

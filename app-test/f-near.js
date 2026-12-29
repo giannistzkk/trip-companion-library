@@ -1,11 +1,13 @@
-/* Trip Companion — «I'm tired / hungry»: one tap shows what is near you — cheap food, supermarket, coffee, drinking water,
+/* Dromolo — «I'm tired / hungry»: one tap shows what is near you — cheap food, supermarket, coffee, drinking water,
    toilets, a park or a viewpoint to sit — from OpenStreetMap (free Overpass API). The places around every stay of the trip
    can be kept on the phone (tc.near.<id>) so it works offline; with GPS it uses where you are. */
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
     const OVERPASS = [
+      // github-only {
       'https://overpass-api.de/api/interpreter',
+      // } github-only
       'https://overpass.kumi.systems/api/interpreter',
       'https://overpass.private.coffee/api/interpreter'
     ]; // free community servers; the first that answers wins
@@ -175,7 +177,7 @@
           }
         }
       } catch (e) {
-        err = e.message || String(e);
+        err = TCNet.why(e);
         list = null;
       } finally {
         busy = false;
@@ -261,7 +263,7 @@
             `<button type="button" data-need="${k}" aria-pressed="${k === need}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}" pathLength="1"/></svg><span>${l}</span></button>`
         )
         .join('')}</div>
-      <div class="pad"><p class="muted">${busy ? tr('Ψάχνω…') : err ? A.esc(err) : list ? `${tr('Γύρω από')}: ${A.esc(src)}` : ''}</p>
+      <div class="pad">${busy && !list ? TCNet.wait(tr('Ψάχνω τι υπάρχει κοντά…')) : ''}<p class="muted">${busy ? '' : err ? A.esc(err) : list ? `${tr('Γύρω από')}: ${A.esc(src)}` : ''}</p>
         <div class="btns" style="margin-top:4px"><button class="btn small" type="button" data-act="neargps">${pos ? tr('Θέση: GPS') : tr('Χρησιμοποίησε το GPS')}</button><button class="btn small" type="button" data-act="nearall" data-net ${busy ? 'disabled' : ''}>${tr('Κράτα τα για χωρίς internet')}${saved ? ` (${saved})` : ''}</button></div></div>
       ${list ? (items.length ? `<ul class="nearl">${items.map((x, i) => `<li style="--i:${i}"><a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lon}&travelmode=walking" target="_blank" rel="noopener"><svg class="arr" style="transform:rotate(${Math.round(x.b)}deg)" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6"/></svg><span><b>${A.esc(x.n || label(x.tags) || '—')}</b><small>${A.esc(label(x.tags))}${x.tags.opening_hours ? ' · ' + A.esc(x.tags.opening_hours.slice(0, 40)) : ''}</small></span><span class="t">${x.d < 1 ? Math.round(x.d * 1000) + ' m' : x.d.toLocaleString(I18N.loc, {maximumFractionDigits: 1}) + ' km'}<small>~${Math.max(1, Math.round((x.d * 1.25) / 0.075))}′</small></span></a></li>`).join('')}</ul>` : `<div class="pad"><p>${tr('Δεν βρέθηκε κάτι κοντά.')}</p></div>`) : ''}
       <p class="muted pad">© OpenStreetMap · Overpass</p>`;
@@ -352,6 +354,18 @@
       b.setAttribute('aria-pressed', String(!on));
     }
     window.TCNear = {saveAll: step => saveAll(step), dots: () => poiLayer()};
+    let asked = false;
+    // (asked by itself and refused: the places around the stay are on the screen, there is nothing to say)
+    function here(quiet) {
+      navigator.geolocation?.getCurrentPosition(
+        p => {
+          pos = {lat: p.coords.latitude, lon: p.coords.longitude};
+          if (A.view === 'near') load();
+        },
+        () => !quiet && A.view === 'near' && A.toast(tr('Δεν βρέθηκε θέση.')),
+        {enableHighAccuracy: true, timeout: 30000}
+      );
+    }
     return {
       init(api) {
         A = api;
@@ -360,6 +374,11 @@
         near() {
           render();
           if (!list && !busy) load();
+          // on the trip «near me» is around the phone: its question comes now, once
+          if (!pos && !asked && !TCClock.on && A.T?.days.some(d => d.date === A.today())) {
+            asked = true;
+            here(true);
+          }
         }
       },
       route(v) {
@@ -374,15 +393,7 @@
           return true;
         }
         if (ds.act === 'neargps') {
-          if (!navigator.geolocation) return true;
-          navigator.geolocation.getCurrentPosition(
-            p => {
-              pos = {lat: p.coords.latitude, lon: p.coords.longitude};
-              load();
-            },
-            () => A.toast(tr('Δεν βρέθηκε θέση.')),
-            {enableHighAccuracy: true, timeout: 30000}
-          );
+          here();
           return true;
         }
         if (ds.act === 'mappoi') {

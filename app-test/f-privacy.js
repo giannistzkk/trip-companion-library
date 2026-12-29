@@ -1,4 +1,4 @@
-/* Trip Companion — what leaves the phone, when and to whom (#privacy, from the settings).
+/* Dromolo — what leaves the phone, when and to whom (#privacy, from the settings).
    One list for the app and for the public page: library-src/privacy.js writes privacy.html in every language from sections(tr).
    When a module starts to use a new service, it is added here (tests/plan.js «privacy» compares the hosts in the code with HOSTS). */
 (window.TCX = window.TCX || []).push(
@@ -12,13 +12,20 @@
       times: [], // the address is only in config.json (f-server.js)
       weather: ['api.open-meteo.com', 'archive-api.open-meteo.com'],
       wiki: ['en.wikipedia.org', 'commons.wikimedia.org', '{lang}.wikipedia.org'],
-      osm: ['overpass-api.de', 'overpass.kumi.systems', 'overpass.private.coffee', 'nominatim.openstreetmap.org'],
+      osm: [
+        // github-only {
+        'overpass-api.de',
+        // } github-only
+        'overpass.kumi.systems', 'overpass.private.coffee', 'nominatim.openstreetmap.org'
+      ],
       none: [
         'api.frankfurter.dev',
         'open.er-api.com',
         'raw.githubusercontent.com',
+        // github-only {
         'api.github.com',
-        'tripcompanion-app.github.io'
+        // } github-only
+        'dromolo-app.github.io'
       ],
       free: ['api.kilo.ai', 'oai.endpoints.kepler.ai.cloud.ovh.net'],
       key: ['generativelanguage.googleapis.com', 'openrouter.ai', 'api.groq.com'],
@@ -35,14 +42,17 @@
             tr('Ποια περιοχή βλέπεις, και τα σημεία όπου αρχίζει και τελειώνει κάθε διαδρομή.'),
             'OpenFreeMap · OpenRailRouting · FOSSGIS · Photon (komoot)'
           ],
-          ownTimes()
-            ? [
+          ...(ownTimes()
+            ? [[
                 'times',
                 tr('Ώρες τρένων'),
                 tr('Οι σταθμοί, η μέρα και η ώρα. Δεν γράφονται σε κανένα αρχείο.'),
                 tr('Ο server μας, στην Oracle, στο Μιλάνο της Ιταλίας')
-              ]
-            : ['times', tr('Ώρες τρένων'), tr('Οι σταθμοί, η μέρα και η ώρα.'), 'Transitous'],
+              ]]
+            : window.TCServer?.shut()
+              ? []
+              : [['times', tr('Ώρες τρένων'), tr('Οι σταθμοί, η μέρα και η ώρα.'), 'Transitous']]
+          ),
           ['weather', tr('Καιρός'), tr('Το σημείο κάθε πόλης και οι μέρες.'), 'Open-Meteo'],
           [
             'wiki',
@@ -53,12 +63,12 @@
           [
             'osm',
             tr('Μαγαζιά, βρύσες, ωράρια'),
-            tr('Το σημείο κάθε καταλύματος και κάθε αξιοθέατου.'),
-            'OpenStreetMap (Overpass)'
+            tr('Το σημείο κάθε καταλύματος, το όνομα και το σημείο κάθε αξιοθέατου.'),
+            'OpenStreetMap (Overpass, Nominatim)'
           ],
           [
             'none',
-            tr('Ισοτιμίες, έτοιμα ταξίδια, νέα έκδοση'),
+            window.TCPlat?.play ? tr('Ισοτιμίες, έτοιμα ταξίδια') : tr('Ισοτιμίες, έτοιμα ταξίδια, νέα έκδοση'),
             tr('Τίποτα δικό σου. Η εφαρμογή μόνο κατεβάζει.'),
             'Frankfurter · ExchangeRate-API · GitHub'
           ],
@@ -101,7 +111,7 @@
           ],
           [
             'near',
-            tr('«Κοντά μου»'),
+            tr('«Βρες κάτι κοντά μου»'),
             tr('Η θέση σου εκείνη τη στιγμή. Σε όλα τα άλλα η θέση σου μένει στο κινητό.'),
             'OpenStreetMap (Overpass)'
           ],
@@ -156,14 +166,14 @@
             'Δεν υπάρχει λογαριασμός, διαφήμιση ή μέτρηση χρήσης. Ο μόνος δικός μας server απαντά για δρομολόγια. Κρατά τη διεύθυνση IP σου στη μνήμη το πολύ 24 ώρες, μόνο για να μετρά πόσες ερωτήσεις κάνει.'
           )
         : tr('Δεν υπάρχει λογαριασμός, διαφήμιση ή μέτρηση χρήσης, και δεν έχουμε δικό μας διακομιστή.'),
-      tr(
-        'Για ώρες, χάρτη και καιρό η εφαρμογή ρωτά δωρεάν δημόσιες υπηρεσίες. Κάθε μία βλέπει, όπως κάθε site, τη διεύθυνση IP σου και όσα γράφονται εδώ.'
-      )
+      window.TCServer?.shut()
+        ? tr('Για χάρτη, μέρη και καιρό η εφαρμογή ρωτά δωρεάν δημόσιες υπηρεσίες. Κάθε μία βλέπει, όπως κάθε site, τη διεύθυνση IP σου και όσα γράφονται εδώ.')
+        : tr('Για ώρες, χάρτη και καιρό η εφαρμογή ρωτά δωρεάν δημόσιες υπηρεσίες. Κάθε μία βλέπει, όπως κάθε site, τη διεύθυνση IP σου και όσα γράφονται εδώ.')
     ];
     function draw() {
       const el = A.$('#privacybody');
       if (!el) return;
-      const to = window.TCCfg?.report?.().to;
+      const to = window.TCLinks?.mail;
       el.innerHTML = `<div class="pad" style="padding-top:0;padding-bottom:0">${intro()
         .map(p => `<p>${p}</p>`)
         .join('')}</div>${sections()

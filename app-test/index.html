@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0d0d0d">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' 'sha256-UUy8H4RwllPkByAr1YZ1YG0HrQqzQDDzWobDoofEcs0=' 'sha256-5hR1W0TVMi5NavpZAG5X2ctInzwLHPs3zMMDKPWUA0g=' 'sha256-lOUwHtLtYkXcREMW/1S0Vx6c7GwAOfmxxi7pdRmBQFE=' 'sha256-dv79mrXLM3b2ZxKoMw0+VEhVXfGAMaPlPxtt0N20daQ=' 'sha256-DUckzCBCbAE4m7r3nFqGrhHA7q6fwhstC2eZ9BBt2+c=' 'sha256-mcQejwPnwxCHfayhN7t8Ien3KRF27by722ZwpUqklpg='; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' 'sha256-fnXY0LPUzry7HUhkKOFTXl7ptIwU8I0P9IBzAmfhlM4=' 'sha256-5hR1W0TVMi5NavpZAG5X2ctInzwLHPs3zMMDKPWUA0g=' 'sha256-lOUwHtLtYkXcREMW/1S0Vx6c7GwAOfmxxi7pdRmBQFE=' 'sha256-dv79mrXLM3b2ZxKoMw0+VEhVXfGAMaPlPxtt0N20daQ=' 'sha256-Hecj/8jrnfU/OjXMWOWp4oWzFo/94KwTO1tYKxfYwQ8=' 'sha256-mcQejwPnwxCHfayhN7t8Ien3KRF27by722ZwpUqklpg='; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
 <script>(function () {
   try {
     new RegExp('(?<=a)b');
@@ -20,7 +20,7 @@
     l = (navigator.language || 'en').slice(0, 2).toLowerCase();
   window.stop();
   document.documentElement.innerHTML =
-    '<head><meta name="viewport" content="width=device-width"></head><body id="old" style="margin:0;padding:40px 24px;background:#e4002b;color:#fff;font:700 20px/1.45 -apple-system,sans-serif"><h1 style="font-size:28px">Trip Companion</h1><p>' +
+    '<head><meta name="viewport" content="width=device-width"></head><body id="old" style="margin:0;padding:40px 24px;background:#e4002b;color:#fff;font:700 20px/1.45 -apple-system,sans-serif"><h1 style="font-size:28px">Dromolo</h1><p>' +
     (T[l] || T.en) +
     '</p></body>';
 })();
@@ -115,11 +115,12 @@
 </script>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/tab-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Trip (δοκιμή)">
+<meta name="apple-mobile-web-app-title" content="Dromolo (δοκιμή)">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
 <meta name="description" content="Your trip on your phone: every day, train, map, expense and list, also without internet.">
@@ -136,7 +137,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1290x2796.png">
 <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1320x2868.png">
 <script>(function(){var t,f,h,d=document.documentElement;try{t=JSON.parse(localStorage.getItem('tc.theme'));f=JSON.parse(localStorage.getItem('tc.fs'));h=JSON.parse(localStorage.getItem('tc.hc'))}catch(e){}var hh=new Date().getHours();d.dataset.theme=t==='auto'?(hh>=7&&hh<19?'light':'dark'):t==='light'||t==='sun'?t:'dark';if(f)d.dataset.fs=f;if(h)d.dataset.hc='1';})();</script>
-<title>Trip Companion</title>
+<title>Dromolo</title>
 <style id="bootcss">
 @font-face {
   font-family: Boot;
@@ -169,8 +170,8 @@ body {
 }
 #boot .bl {
   position: relative;
-  width: min(44vw, 200px);
-  aspect-ratio: 1;
+  width: 160px;
+  height: 160px;
 }
 #boot .bl svg,
 #boot .bh {
@@ -178,28 +179,87 @@ body {
   inset: 0;
   overflow: visible;
 }
-/* the suitcase and the airplane are where Android's own opening picture had them, so nothing jumps. It takes a run, then stays in the air for as long as the app needs. One movement for each element: two on the same one
-   would wait for the main thread and freeze while the app loads */
+/* the D is 160 px large in the middle of the screen, exactly as in the opening pictures of Android and the iPhone (make_icons.py),
+   and it never moves. The airplane takes a run, then stays in the air inside the D, without touching it, for as long as the app
+   needs. One movement for each element: two on the same one would wait for the main thread and freeze while the app loads */
 #boot .bp {
   animation: bootfly 0.62s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s both;
 }
 #boot .bh {
   animation: boothold 1.5s ease-in-out 0.8s infinite alternate;
 }
-#boot .bt {
+/* the seven letters are about 70% of the width; under them the line of the trip is drawn: it starts at the D, the three O are its stops */
+#boot .bt,
+#boot .br {
+  --h: min(13.1vw, 67px);
   position: absolute;
-  top: calc(50% + min(22vw, 100px) + 28px);
+  top: calc(50% + 110px);
   display: flex;
-  gap: 3px;
-  --h: clamp(26px, 8.6vw, 40px);
+  gap: min(0.8vw, 4px);
 }
 #boot .bt span {
-  width: clamp(16px, 5.6vw, 26px);
+  width: calc(var(--h) / 1.42);
   height: var(--h);
   overflow: hidden;
   background: #111;
-  font-size: calc(clamp(14px, 4.8vw, 22px) / var(--t, 1));
+  font-size: calc(var(--h) * 0.606 / var(--t, 1));
   font-weight: 800;
+}
+#boot .br {
+  width: calc(var(--h) * 4.93 + min(4.8vw, 24px));
+  height: 18px;
+  margin-top: calc(var(--h) + 24px);
+}
+#boot .br s {
+  position: absolute;
+  top: 7px;
+  left: 7.14%;
+  right: 7.14%;
+  height: 4px;
+  background: #fff;
+  transform-origin: 0 50%;
+  animation: bootline 0.72s cubic-bezier(0.45, 0, 0.2, 1) 0.16s both;
+}
+#boot .br i {
+  position: absolute;
+  top: 0;
+  left: 7.14%;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: #fff;
+  animation: bootdot 0.22s cubic-bezier(0.2, 1.5, 0.4, 1) 0.08s both;
+}
+#boot .br i:nth-of-type(1) {
+  border: 4px solid #fff;
+  background: #e4002b;
+}
+#boot .br i:nth-of-type(2) {
+  left: 35.7%;
+  animation-delay: 0.42s;
+}
+#boot .br i:nth-of-type(3) {
+  left: 64.3%;
+  animation-delay: 0.62s;
+}
+#boot .br i:nth-of-type(4) {
+  left: 92.86%;
+  animation-delay: 0.84s;
+}
+/* a phone held sideways: the D stays where it is, the name fits under it */
+@media (max-height: 520px) {
+  #boot .bt,
+  #boot .br {
+    --h: 38px;
+    top: calc(50% + 86px);
+    gap: 3px;
+  }
+  #boot .br {
+    width: calc(38px * 4.93 + 18px);
+    margin-top: 48px;
+  }
 }
 #boot .bt b {
   display: block;
@@ -212,9 +272,6 @@ body {
   height: var(--h);
   text-decoration: none;
   background: linear-gradient(#111 0 49%, #000 49% 52%, #111 52%);
-}
-#boot .bt i {
-  width: 8px;
 }
 #boot.open {
   pointer-events: none;
@@ -230,12 +287,22 @@ body {
 }
 @keyframes bootfly {
   35% {
-    transform: translate(-16px, 16px);
+    transform: translate(-5px, 5px) scale(0.94);
   }
 }
 @keyframes boothold {
   to {
-    transform: translate(5px, -5px);
+    transform: translate(3px, -3px);
+  }
+}
+@keyframes bootline {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bootdot {
+  from {
+    transform: scale(0);
   }
 }
 @keyframes bootflap {
@@ -268,8 +335,9 @@ body {
 </head>
 <body>
 <div id="boot" aria-hidden="true">
- <div class="bl"><svg class="bc" viewBox="0 0 100 100" fill="#fff"><path d="M21 38v-7a4 4 0 014-4h8a4 4 0 014 4v7h-4v-7h-8v7z"/><path d="M10 43a5 5 0 015-5h4v44h-4a5 5 0 01-5-5zM22 38h14v44H22zM39 38h4a5 5 0 015 5v34a5 5 0 01-5 5h-4z"/><path d="M14 82h6v4h-6zM38 82h6v4h-6z"/></svg><div class="bh"><svg class="bp" viewBox="0 0 100 100"><path fill="#fff" transform="translate(73 38) rotate(45) scale(.54)" d="M0-50C4-50 6-45 6-40V-12L48 10V18L7 8 6 32 20 43V48L4 45 0 50-4 45-20 48V43L-6 32-7 8-48 18V10L-6-12V-40C-6-45-4-50 0-50z"/></svg></div></div>
- <div class="bt"><span>T</span><span>R</span><span>I</span><span>P</span><i></i><span>C</span><span>O</span><span>M</span><span>P</span><span>A</span><span>N</span><span>I</span><span>O</span><span>N</span></div>
+ <div class="bl"><svg viewBox="-1.5 1 100 100"><path d="M21 75V15H49A35 35 0 0 1 49 85H31" fill="none" stroke="#fff" stroke-width="15" stroke-linejoin="round"/><path fill="#fff" d="M5.5 85a15.5 15.5 0 1 0 31 0a15.5 15.5 0 1 0 -31 0ZM14.5 85a6.5 6.5 0 1 1 13 0a6.5 6.5 0 1 1 -13 0Z"/></svg><div class="bh"><svg class="bp" viewBox="-1.5 1 100 100"><g transform="translate(53.5 50) rotate(45) scale(36.5)"><path d="M0 -.5C.05 -.46 .075 -.38 .075 -.28V-.13L.47 .13Q.5 .15 .5 .19V.23L.075 .1V.31L.19 .4V.46L0 .41L-.19 .46V.4L-.075 .31V.1L-.5 .23V.19Q-.5 .15 -.47 .13L-.075 -.13V-.28C-.075 -.38 -.05 -.46 0 -.5Z" fill="#fff" stroke="#fff" stroke-width=".03" stroke-linejoin="round"/></g></svg></div></div>
+ <div class="bt"><span>D</span><span>R</span><span>O</span><span>M</span><span>O</span><span>L</span><span>O</span></div>
+ <div class="br"><s></s><i></i><i></i><i></i><i></i></div>
 </div>
 <script id="oldjs">
 // i18n-off
@@ -298,7 +366,7 @@ body {
 // i18n-on
 </script>
 <script id="bootjs">
-/* The opening screen (#boot): red, the suitcase, the airplane takes off, the name turns like a departure board,
+/* The opening screen (#boot): red, the D with the airplane in it, the name turns like a departure board, the line of the trip is drawn,
    then the red slides away. Every movement is CSS on transform/opacity, so it runs smoothly while the app is still loading;
    nothing here moves with a timer. The red leaves only when the first screen is drawn under it.
    TCBoot.done(fn): the app is ready (app.js); fn runs when the red begins to leave.
@@ -314,6 +382,8 @@ body {
   let t0 = performance.now(),
     gone = false,
     clear = false;
+  // Android's own picture is in the middle of the screen, the page is between the bars: the box grows on one side, so the D is on the same point
+  (window.TCSplash?.shift?.() || '0,0').split(',').forEach((v, i) => +v && (el.style[[['left', 'right'], ['top', 'bottom']][i][v > 0 ? 0 : 1]] = -2 * Math.abs(v) + 'px'));
   // big letters in the phone's own settings: the WebView makes every letter larger but not its cell, so it is taken back here
   const big = document.createElement('i');
   big.style.cssText = 'position:absolute;font-size:100px';
@@ -377,16 +447,18 @@ body {
 </script>
 <link rel="stylesheet" href="style.css">
 <script src="f-clock.js"></script>
+<script src="logo.js"></script>
 <div id="app">
 <header>
  <a class="hb" id="hbtn" data-act="back" href="#today" aria-label="Πίσω" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
- <a class="tt" id="htt" href="#trips" aria-label="Τα ταξίδια μου"><h1><span id="htitle">Trip Companion</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h1><span id="status"><span id="stxt"></span><span id="net" hidden>Εκτός σύνδεσης</span></span></a>
- <button class="hb bug" id="hbug" type="button" data-act="report" aria-label="Κάτι δεν πάει καλά"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM12 8v4M12 14v.5"/></svg></button>
+ <a class="tt" id="htt" href="#trips" aria-label="Τα ταξίδια μου"><h1><span id="htitle">Dromolo</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h1><span id="status"><span id="stxt"></span><span id="net" hidden>Εκτός σύνδεσης</span></span></a>
+ <button class="hb bug" id="hbug" type="button" data-act="report" aria-label="Κάτι δεν πάει καλά" data-w="Αναφορά"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM12 8v4M12 14v.5"/></svg></button>
  <a class="hb sosb" id="hsos" href="#sos" hidden>SOS</a>
  <a class="hb done" id="hdone" href="#today" hidden>Τέλος</a>
 </header>
 <div id="netbar" role="status" hidden></div>
 <div id="mntbar" role="status" hidden></div>
+<div id="mvbar" hidden></div>
 <div id="instbar" hidden></div>
 <main id="main">
 
@@ -453,7 +525,7 @@ body {
 </section>
 
 <section class="view" id="v-aikeys">
- <div class="hero"><h2>Κλειδί AI</h2><p>Για τη δημιουργία ταξιδιού, τον βοηθό και τις μεταφράσεις.</p></div>
+ <div class="hero"><h2>Δωρεάν AI</h2><p>Ο βοηθός και τα νέα ταξίδια δουλεύουν χωρίς κλειδί.</p></div>
  <div id="aikeysbody"></div>
 </section>
 
@@ -465,32 +537,35 @@ body {
 
 <section class="view" id="v-new">
  <div class="langtop" data-prefs="langtop"></div>
- <div class="hero"><h2 id="newh">Νέο ταξίδι</h2><p id="newp">Διάλεξε πώς θα το φτιάξεις. Μετά μπορείς να προσθέσεις κι άλλα με οποιονδήποτε τρόπο.</p></div>
- <div id="newlib" hidden></div>
+ <div class="hero"><h2 id="newh">Νέο ταξίδι</h2><p id="newp">Διάλεξε πώς θα το φτιάξεις.</p></div>
+ <div class="pad newgo"><a class="btn pri wide" href="#library">Δες ένα έτοιμο ταξίδι</a><a class="btn wide" href="#wizard">Φτιάξε το δικό σου</a></div>
+ <h3 class="cap">Άλλοι τρόποι</h3>
  <div class="choice">
-  <a href="#wizard"><span class="ic">01</span><span><b>Βήμα βήμα</b><span>Επτά μικρές ερωτήσεις: πότε, πού, με ποιο τρένο. Διαλέγεις από αληθινά δρομολόγια.</span></span><span class="go">›</span></a>
-  <a href="#import"><span class="ic">02</span><span><b>Από αρχείο ή έγγραφο</b><span>Αρχείο ταξιδιού (.json) ή το πλάνο σου σε PDF, Word (.docx, .doc), ODT, RTF ή κείμενο. Διαβάζεται στο κινητό, χωρίς internet.</span></span><span class="go">›</span></a>
-  <a href="#ai"><span class="ic">03</span><span><b>Με AI</b><span>Γράφεις με δικά σου λόγια τι ταξίδι θέλεις (ή δίνεις τις σημειώσεις σου) και το AI το φτιάχνει μέσα στην εφαρμογή. Δωρεάν, χωρίς κλειδί.</span></span><span class="go">›</span></a>
-  <a href="#voice"><span class="ic">04</span><span><b>Με φωνή</b><span>Σε ρωτάει λίγα πράγματα (πόλεις, νύχτες, ημερομηνίες, πάσο, budget) κι εσύ απαντάς μιλώντας. Βγαίνει πρόχειρο ταξίδι που συμπληρώνεις μετά.</span></span><span class="go">›</span></a>
+  <a href="#ai"><span class="ic">01</span><span><b>Με AI</b><span>Γράψε τι ταξίδι θέλεις και το φτιάχνει. Δωρεάν.</span></span><span class="go">›</span></a>
+  <a href="#import"><span class="ic">02</span><span><b>Από αρχείο ή έγγραφο</b><span>Το πλάνο σου σε PDF, Word ή κείμενο.</span></span><span class="go">›</span></a>
+  <a href="#voice"><span class="ic">03</span><span><b>Με φωνή</b><span>Απάντησε μιλώντας σε λίγες ερωτήσεις.</span></span><span class="go">›</span></a>
  </div>
- <div class="pad"><p class="muted">Μόνο το AI στέλνει όσα γράφεις σε εξωτερική υπηρεσία, και σε ρωτά πρώτα. Όλα τα υπόλοιπα: Ρυθμίσεις → Απόρρητο.</p></div>
+ <button class="golink" id="newbk" type="button" data-act="bkrestore"><b>Έχω αντίγραφο ασφαλείας</b><span>Από άλλο κινητό ή υπολογιστή.</span></button>
+ <p class="muted pad" id="newsafe">Τα ταξίδια μένουν μόνο σε αυτή τη συσκευή. Αν σβήσεις την εφαρμογή, χάνονται: κράτα αντίγραφο.</p>
+ <div id="webnew"></div>
+ <a class="golink" href="#privacy"><b>Απόρρητο</b><span>Μόνο το AI στέλνει έξω όσα γράφεις, και σε ρωτά πρώτα.</span></a>
  <div class="pad prefs" data-prefs="lang"></div>
 </section>
 
 <section class="view" id="v-wizard"><div id="wizbody"></div></section>
 
 <section class="view" id="v-calendar">
- <div class="hero"><h2>Τρένα στο ημερολόγιο</h2><p>Κάθε μετακίνηση με την ώρα της, στο ημερολόγιο του κινητού.</p></div>
+ <div class="hero"><h2>Τρένα στο ημερολόγιο του κινητού</h2><p>Κάθε μετακίνηση με την ώρα της, στο ημερολόγιο του κινητού.</p></div>
  <div id="calbody"></div>
 </section>
 
 <section class="view" id="v-times">
- <div class="hero"><h2>Ώρες τρένων</h2><p>Αν ισχύουν ακόμα οι ώρες που έχεις στο πρόγραμμα.</p></div>
+ <div class="hero"><h2>Ισχύουν οι ώρες μου;</h2><p>Αν ισχύουν ακόμα οι ώρες που έχεις στο πρόγραμμα.</p></div>
  <div id="timesbody"></div>
 </section>
 
 <section class="view" id="v-seats">
- <div class="hero"><h2>Κρατήσεις θέσεων</h2><p>Τι θέλει κάθε τρένο, και τι έχεις κλείσει.</p></div>
+ <div class="hero"><h2>Κλείσε θέση στα τρένα</h2><p>Τι θέλει κάθε τρένο, και τι έχεις κλείσει.</p></div>
  <div id="seatsbody"></div>
 </section>
 
@@ -500,19 +575,19 @@ body {
 <section class="view" id="v-reports"><div class="hero"><h2>Οι αναφορές μου</h2></div><div id="reportsbody"></div></section>
 <section class="view" id="v-days"><div class="hero"><h2>Οι μέρες σου</h2><p>Διόρθωσε ό,τι θες. Τίποτα δεν γράφεται πριν πατήσεις «Αποθήκευση».</p></div><div id="daysbody"></div></section>
 <section class="view" id="v-likes"><div class="hero"><h2>Τι μου αρέσει</h2><p>Για τις προτάσεις αυτού του ταξιδιού. Μένει στο κινητό.</p></div><div id="likesbody"></div></section>
-<section class="view" id="v-hours"><div class="hero"><h2>Ωράρια</h2><p>Αν είναι ανοιχτό την ώρα που θα πας.</p></div><div id="hoursbody"></div></section>
+<section class="view" id="v-hours"><div class="hero"><h2>Είναι ανοιχτό;</h2><p>Τα ωράρια, την ώρα που θα πας.</p></div><div id="hoursbody"></div></section>
 <section class="view" id="v-check">
- <div class="hero"><h2>Έλεγχος πλάνου</h2><p>Τι μπορεί να πάει στραβά, και πώς διορθώνεται.</p></div>
+ <div class="hero"><h2>Τι μπορεί να πάει στραβά</h2><p>Έλεγχος πλάνου: τι βρέθηκε, και πώς διορθώνεται.</p></div>
  <div id="checkbody"></div>
 </section>
 
 <section class="view" id="v-rehearse">
- <div class="hero"><h2>Πρόβα ταξιδιού</h2><p>Ζήσε μια μέρα του ταξιδιού από το σπίτι και βρες τα λάθη πριν φύγεις.</p></div>
+ <div class="hero"><h2>Κάνε πρόβα το ταξίδι</h2><p>Ζήσε μια μέρα του ταξιδιού από το σπίτι και βρες τα λάθη πριν φύγεις.</p></div>
  <div id="rehbody"></div>
 </section>
 
 <section class="view" id="v-import">
- <div class="hero"><h2>Από αρχείο</h2><p>Αρχείο ταξιδιού (.json) ή έγγραφο με το πλάνο σου: PDF, Word (.docx, .doc), ODT, RTF, TXT.</p></div>
+ <div class="hero"><h2>Από αρχείο</h2><p>Το πλάνο σου από αρχείο, PDF ή Word.<button class="qm" type="button" data-act="help" aria-label="Περισσότερα">?</button><span class="qx" hidden>Αρχείο ταξιδιού (.json) ή έγγραφο με το πλάνο σου: PDF, Word (.docx, .doc), ODT, RTF, TXT.</span></p></div>
  <div class="pad">
   <label class="btn pri wide">Άνοιγμα αρχείου<input type="file" id="impfile" accept=".json,.txt,.md,.pdf,.doc,.docx,.odt,.rtf,application/json,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,text/*" hidden></label>
   <div id="docbox" hidden>
@@ -525,7 +600,7 @@ body {
   </div>
   <div id="imptext-res" style="margin-top:12px"></div>
   <div id="imppaste"><p class="muted" style="margin:16px 0 6px">ή επικόλλησε εδώ το κείμενο:</p>
-  <textarea class="big" id="imptext" placeholder="{ &quot;title&quot;: … }" spellcheck="false"></textarea>
+  <textarea class="big" id="imptext" placeholder="5/7 Μιλάνο, τρένο 10:25 για Φλωρεντία…" spellcheck="false"></textarea>
   <div class="btns"><button class="btn" type="button" data-check="imptext">Έλεγχος</button></div></div>
  </div>
 </section>
@@ -542,7 +617,7 @@ body {
   <textarea id="aitext" hidden></textarea>
   <div id="aitext-res" style="margin-top:12px"></div>
  </div></div>
- <details class="fold" id="aikeystep"><summary><span><b>Πιο δυνατό AI, με δικό σου κλειδί</b><small>Προαιρετικό και δωρεάν: ολόκληρο ταξίδι με κάθε λεπτομέρεια</small></span></summary><div class="pad">
+ <details class="fold" id="aikeystep"><summary><span><b>Πιο δυνατό AI, με δικό σου κλειδί</b><small>Προαιρετικό και δωρεάν.</small></span></summary><div class="pad">
   <p>Το AI της Google είναι δωρεάν με ένα προσωπικό κλειδί. Πάτα «Πάρε κλειδί», συνδέσου με τον λογαριασμό Google του κινητού, πάτα <b>Create API key</b> και αντίγραψέ το. Μετά επικόλλησέ το εδώ. Μένει μόνο σε αυτό το κινητό.</p>
   <div class="btns"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-net>Πάρε κλειδί</a></div>
   <details class="kguide"><summary>Οδηγός βήμα-βήμα</summary><ol>
@@ -558,7 +633,7 @@ body {
 </section>
 
 <section class="view" id="v-voice">
- <div class="hero"><h2>Με φωνή</h2><p>Απάντησε μιλώντας (κουμπί μικροφώνου) ή γράφοντας. Ό,τι δεν ξέρεις, άφησέ το κενό.</p></div>
+ <div class="hero"><h2>Με φωνή</h2><p>Απάντησε μιλώντας ή γράφοντας.</p></div>
  <div class="pad" style="padding-bottom:0"><button class="btn pri wide" type="button" data-act="vguide">Ξεκίνα την καθοδήγηση</button><p class="muted" id="vhint" style="margin:8px 0 0"></p></div>
  <div id="vqs"></div>
  <div class="pad">
@@ -575,7 +650,7 @@ body {
  </div>
  <div class="mapcalcbar"><button class="btn small" type="button" data-act="mapcalc" data-net hidden id="mapcalc">Δοκίμασε ξανά</button></div>
  <div class="mapwrap"><ul class="maplist" id="maplist" role="listbox" hidden></ul><div id="mapel"></div>
-  <div class="mapbtns"><button type="button" id="mapoff" data-act="offmap" aria-label="Χάρτης χωρίς internet"></button><button type="button" data-act="mapkey" aria-label="Τι σημαίνουν οι γραμμές"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1.5"/></svg></button><button type="button" id="mapnorth" data-act="mapnorth" aria-label="Ο βορράς πάνω" hidden><svg viewBox="0 0 24 24"><path class="n" d="M12 2l4.2 10H7.8z"/><path d="M12 22l4.2-10H7.8z"/></svg></button></div>
+  <div class="mapbtns"><button type="button" id="mapoff" data-act="offmap" aria-label="Χάρτης χωρίς internet" data-w="Λήψη"></button><button type="button" data-act="mapkey" aria-label="Τι σημαίνουν οι γραμμές" data-w="Γραμμές"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1.5"/></svg></button><button type="button" id="mapnorth" data-act="mapnorth" aria-label="Ο βορράς πάνω" data-w="Βορράς" hidden><svg viewBox="0 0 24 24"><path class="n" d="M12 2l4.2 10H7.8z"/><path d="M12 22l4.2-10H7.8z"/></svg></button></div>
   <div class="mapmsg" id="mapmsg" hidden></div>
   <button type="button" class="mappoi" id="mappoi" data-act="mappoi" hidden></button>
   <div class="mapattr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-net>OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener" data-net>OpenFreeMap</a></div></div>
@@ -583,12 +658,12 @@ body {
 </section>
 
 <section class="view" id="v-docs">
- <div class="hero"><h2>Έγγραφα</h2><p>Εισιτήρια, κρατήσεις, boarding pass, ταυτότητα, ασφάλιση. Μένουν στο κινητό και ανοίγουν χωρίς internet.</p></div>
+ <div class="hero"><h2>Εισιτήρια και έγγραφα</h2><p>Εισιτήρια, κρατήσεις, ταυτότητα. Μένουν στο κινητό.</p></div>
  <div class="btns pad"><button class="btn pri" type="button" data-act="docadd">Πρόσθεσε αρχείο</button><button class="btn" type="button" data-act="doccam">Φωτογράφισε</button><a class="btn" href="#booking">Κράτηση από email ή PDF</a></div><div id="docsbody"></div>
 </section>
 
 <section class="view" id="v-alerts">
- <div class="hero"><h2>Ειδοποιήσεις</h2><p>Υπενθυμίσεις πριν από κάθε αναχώρηση, ξύπνημα, ώρα να φύγεις και βροχή. Χωρίς internet.</p></div>
+ <div class="hero"><h2>Ειδοποιήσεις</h2><p>Πριν από κάθε αναχώρηση, και χωρίς internet.</p></div>
  <div id="alertsbody"></div>
 </section>
 
@@ -598,12 +673,12 @@ body {
 </section>
 
 <section class="view" id="v-journal">
- <div class="hero"><h2>Ημερολόγιο</h2><p>Τι έζησες κάθε μέρα, με φωτογραφίες. Μένει στο κινητό.</p></div>
+ <div class="hero"><h2>Το ημερολόγιό μου</h2><p>Τι έζησες κάθε μέρα, με φωτογραφίες. Μένει στο κινητό.</p></div>
  <div id="jrbody"></div>
 </section>
 
 <section class="view" id="v-ask">
- <div class="hero"><h2>Βοηθός AI</h2><p id="askp">Ξέρει όλο το ταξίδι σου, τον καιρό και τα έξοδα. Αλλάζει το πρόγραμμα μόνο αν πατήσεις «Εφάρμοσε».</p></div>
+ <div class="hero"><h2>Βοηθός AI</h2><p id="askp"></p></div>
  <div id="askbody"></div>
 </section>
 
@@ -623,7 +698,7 @@ body {
 </section>
 
 <section class="view" id="v-pass">
- <div class="hero"><h2>Έλεγχος πάσου</h2><p>Τι θέλει κράτηση, τι δεν καλύπτεται, πόσες μέρες πάσου χρειάζεσαι.</p></div>
+ <div class="hero"><h2>Τι καλύπτει το πάσο μου</h2><p>Τι θέλει κράτηση, τι δεν καλύπτεται, πόσες μέρες πάσου χρειάζεσαι.</p></div>
  <div id="passbody"></div>
 </section>
 
@@ -633,17 +708,17 @@ body {
 </section>
 
 <section class="view" id="v-phrases">
- <div class="hero"><h2>Φράσεις και κάρτες χωρών</h2><p>Δείξε τη φράση στο κινητό σου. Χωρίς internet.</p></div>
+ <div class="hero"><h2>Πες το στη γλώσσα τους</h2><p>Δείξε τη φράση στο κινητό σου. Χωρίς internet.</p></div>
  <div id="phrasebody"></div>
 </section>
 
 <section class="view" id="v-timeline">
- <div class="hero"><h2>Χρονολόγιο</h2><p>Το ταξίδι μέρα με τη μέρα, από τις φωτογραφίες σου.</p></div>
+ <div class="hero"><h2>Οι φωτογραφίες ανά μέρα</h2><p>Το ταξίδι μέρα με τη μέρα, από τις φωτογραφίες σου.</p></div>
  <div id="tlbody"></div>
 </section>
 
 <section class="view" id="v-booking">
- <div class="hero"><h2>Κράτηση από email ή PDF</h2><p>Ώρα, τρένο, θέση και κωδικός, κατευθείαν στο πρόγραμμα.</p></div>
+ <div class="hero"><h2>Βάλε κράτηση από email</h2><p>Ώρα, τρένο, θέση και κωδικός, κατευθείαν στο πρόγραμμα.</p></div>
  <div id="bookbody"></div>
 </section>
 
@@ -663,7 +738,7 @@ body {
 </section>
 
 <section class="view" id="v-near">
- <div class="hero"><h2>Κοντά μου</h2><p>Φαγητό, νερό, τουαλέτες, παγκάκια: τι υπάρχει κοντά σου τώρα.</p></div>
+ <div class="hero"><h2>Βρες κάτι κοντά μου</h2><p>Φαγητό, νερό, τουαλέτες, παγκάκια: τι υπάρχει κοντά σου τώρα.</p></div>
  <div id="nearbody"></div>
 </section>
 
@@ -678,7 +753,7 @@ body {
 </section>
 
 <section class="view" id="v-translate">
- <div class="hero"><h2>Μετάφραση πινακίδας</h2><p>Φωτογράφισε πινακίδα ή μενού.</p></div>
+ <div class="hero"><h2>Διάβασε μια πινακίδα</h2><p>Φωτογράφισε πινακίδα ή μενού.</p></div>
  <div id="trbody"></div>
 </section>
 
@@ -688,7 +763,7 @@ body {
 </section>
 
 <section class="view" id="v-search">
- <div class="hero"><h2>Αναζήτηση</h2><p>Σε όλο το ταξίδι.</p></div>
+ <div class="hero"><h2>Αναζήτηση</h2><p>Εργαλεία, ρυθμίσεις και όλο το ταξίδι.</p></div>
  <div id="searchbody"></div>
 </section>
 
@@ -708,7 +783,7 @@ body {
 </section>
 
 <section class="view" id="v-stats">
- <div class="hero"><h2>Στατιστικά</h2><p>Από τις διαδρομές του χάρτη και τα έξοδα.</p></div>
+ <div class="hero"><h2>Το ταξίδι σε αριθμούς</h2><p>Από τις διαδρομές του χάρτη και τα έξοδα.</p></div>
  <div id="statsbody"></div>
 </section>
 
@@ -734,6 +809,7 @@ body {
 <script src="version.js"></script>
 <script src="f-sys.js"></script>
 <script src="f-secure.js"></script>
+<script src="f-inapp.js"></script>
 <script src="f-web.js"></script>
 <script>(function(){var l;try{l=JSON.parse(localStorage.getItem('tc.lang'))}catch(e){}if(!/^(el|en|es|de|it)$/.test(l))l=(navigator.language||'').slice(0,2).toLowerCase();if(/^(es|de|it)$/.test(l))document.write('<script src="i18n-'+l+'.js"><\/script>')})()</script>
 <script src="i18n.js"></script>
@@ -745,10 +821,12 @@ body {
 <script src="f-tripgen.js"></script>
 <script src="f-motion.js"></script>
 <script src="f-win.js"></script>
+<script src="f-help.js"></script>
 <script src="f-update.js"></script>
 <script src="f-maint.js"></script>
 <script src="docs.js"></script>
 <script src="map.js"></script>
+<script src="mapsketch.js"></script>
 <script src="photos.js"></script>
 <script src="files.js"></script>
 <script src="f-cam.js"></script>
@@ -768,11 +846,12 @@ body {
 <script src="f-planb.js"></script>
 <script src="f-phrase.js"></script>
 <script src="f-live.js"></script>
-<script src="f-start.js"></script>
+<script src="f-auto.js"></script>
 <script src="f-autojr.js"></script>
 <script src="f-booking.js"></script>
 <script src="f-group.js"></script>
 <script src="f-sync.js"></script>
+<script src="f-move.js"></script>
 <script src="f-depart.js"></script>
 <script src="f-turn.js"></script>
 <script src="f-library.js"></script>
@@ -800,11 +879,13 @@ body {
 <script src="f-cal.js"></script>
 <script src="f-forecast.js"></script>
 <script src="f-report.js"></script>
+<script src="f-flag.js"></script>
 <script src="f-privacy.js"></script>
 <script src="f-hours.js"></script>
 <script src="f-swipe.js"></script>
 <script src="f-pick.js"></script>
 <script src="f-merge.js"></script>
+<script src="f-fold.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

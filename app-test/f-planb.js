@@ -1,4 +1,4 @@
-/* Trip Companion — Plan B: «I missed my train / my train is late».
+/* Dromolo — Plan B: «I missed my train / my train is late».
    Shows what is at stake (the day's later connections and plans), what the pass and the seat reservation mean now,
    the next trains (f-server.js: a journey planner on the open timetables of the railways, when
    online; Google Maps transit link otherwise), and proposes the changed day, applied only with «Εφάρμοσε» and undoable (A.undoable / A.undo). */
@@ -148,8 +148,8 @@
         return {t: d.toTimeString().slice(0, 5), date: A.ymd(d)};
       }
     }
-    const findAlts = x =>
-      TCNet.run(tr('Επόμενα τρένα'), () => findAlts0(x), {retry: () => findAlts(x)}).catch(() => {});
+    const findAlts = (x, quiet = false) =>
+      TCNet.run(tr('Επόμενα τρένα'), () => findAlts0(x), {quiet, retry: () => findAlts(x)}).catch(() => {});
     async function findAlts0(x) {
       const e = ends(x);
       st.busy = true;
@@ -372,24 +372,15 @@
           : ''
       }
     </div>
-    <div class="sec"><h3>${tr('Τι επηρεάζεται')}</h3>
-      <div class="legbox">${A.leg({t: A.short(x.r.t), date: x.d.date, a: e.from, b: e.to, more: arr != null ? `<small>${tr('άφιξη')} ${hm(arr)}</small>` : ''})}</div>
-      ${I.length ? `<ul class="pbi">${I.map(o => `<li class="${o.lost ? 'lost' : ''}"><span class="t">${A.esc(A.short(o.r.t))}</span><span>${A.esc(plain(o.r.what).slice(0, 80))}</span><b>${o.lost ? tr('χάνεται;') : o.newT !== o.r.t ? '→ ' + A.esc(o.newT) : ''}</b></li>`).join('')}</ul>` : `<p>${tr('Τίποτα άλλο σήμερα μετά από αυτό.')}</p>`}
-      ${lost.length ? `<p class="err">${lost.length} ${trn(lost.length, tr('ανταπόκριση κινδυνεύει. Δες τα επόμενα δρομολόγια και για αυτή.'), tr('ανταποκρίσεις κινδυνεύουν. Δες τα επόμενα δρομολόγια και για αυτές.'))}</p>` : ''}
-    </div>
-    ${!missed ? `<div class="sec"><h3>${tr('Για την αποζημίωση')}</h3><p class="muted">${tr('Κατέγραψε την καθυστέρηση με φωτογραφία του πίνακα: η φόρμα του Interrail/Eurail και οι σιδηρόδρομοι ζητούν ημερομηνία, τρένο και λεπτά.')}</p><div class="btns"><button class="btn small" type="button" data-act="pblog">${tr('Κατέγραψε')} +${st.delay}′</button><button class="btn small" type="button" data-act="pblogcam">${tr('Κατέγραψε με φωτογραφία')}</button></div></div>` : ''}
-    ${delayLog()}
-    <div class="sec"><h3>${tr('Πάσο και κράτηση')}</h3><ul class="pbr">${rules(x, missed, missed ? 0 : +st.delay)
-      .map(s => `<li>${A.esc(s)}</li>`)
-      .join('')}</ul></div>
     ${
       missed
         ? `<div class="sec"><h3>${tr('Επόμενα δρομολόγια')}</h3>
-      <div class="btns"><button class="btn pri" type="button" data-act="pbfind" data-net ${st.busy ? 'disabled' : ''}>${st.busy ? tr('Ψάχνω…') : tr('Βρες τα επόμενα τρένα')}</button><a class="btn" href="${gmaps(x)}" target="_blank" rel="noopener" data-net>Google Maps</a></div>
+      ${window.TCServer.shut() ? TCServer.note(x.r.from, x.r.to, [], {mode: x.mode || x.r.mode || 'train'}) : `<div class="btns"><button class="btn pri" type="button" data-act="pbfind" data-net ${st.busy ? 'disabled' : ''}>${st.busy ? tr('Ψάχνω…') : st.alts || st.err ? tr('Ανανέωση') : tr('Βρες τα επόμενα τρένα')}</button><a class="btn" href="${gmaps(x)}" target="_blank" rel="noopener" data-net>Google Maps</a></div>`}
+      ${st.busy ? TCNet.wait(tr('Ψάχνω τα επόμενα τρένα…'), 3) : ''}
       ${st.err ? `<p class="muted">${A.esc(st.err)}</p>` : ''}
       ${!st.busy && (st.alts || st.fail) ? TCServer.note(st.ends?.[0] || x.r.from, st.ends?.[1] || x.r.to, st.alts || [], {err: st.fail}) : ''}
       ${st.alts?.length ? `${st.est ? `<p class="note" id="pbest">${A.esc(estNote(x, st.est))}</p>` : ''}<ul class="pba">${st.alts.map((a, i) => `<li><button type="button" data-pbpick="${i}" aria-pressed="${st.pick === i}"><span class="t">${a.est ? '~' : ''}${a.dep}</span><span><b>${A.esc(a.lines || tr('Τρένο'))}</b>${a.est ? '' : passTag(a)}<small>${tr('άφιξη')} ${a.est ? '~' : ''}${a.arr}${a.arrDate !== a.depDate ? ' (+1)' : ''} · ${a.changes ? a.changes + ' ' + (a.changes === 1 ? tr('αλλαγή') : tr('αλλαγές')) : tr('απευθείας')}${a.platform ? ' · ' + tr('αποβάθρα') + ' ' + A.esc(a.platform) : ''}${a.late ? ` · <em>+${a.late}′</em>` : ''}</small></span></button></li>`).join('')}</ul><p class="muted">${tr('Ώρες από ανοιχτά δεδομένα των σιδηροδρόμων. Επιβεβαίωσε στον πίνακα του σταθμού.')}</p>` : ''}
-      <label class="fl"><span>${tr('Ή γράψε την ώρα του τρένου που θα πάρεις')}</span><input type="text" id="pbman" inputmode="numeric" placeholder="17:45" value="${A.esc(st.manual)}" maxlength="5"></label>
+      <label class="fl"><span>${window.TCServer.shut() ? tr('Η ώρα του τρένου που θα πάρεις') : tr('Ή γράψε την ώρα του τρένου που θα πάρεις')}</span><input type="text" id="pbman" inputmode="numeric" placeholder="17:45" value="${A.esc(st.manual)}" maxlength="5"></label>
     </div>`
         : ''
     }
@@ -407,13 +398,32 @@
           : `<p class="muted">${tr('Διάλεξε ένα δρομολόγιο ή γράψε την ώρα, για να δεις το νέο πρόγραμμα.')}</p>`
       }
       <div class="btns"><button class="btn" type="button" data-act="pbask" data-net>${tr('Ρώτα τον βοηθό AI')}</button></div>
-    </div>`;
+    </div>
+    <div class="sec"><h3>${tr('Τι επηρεάζεται')}</h3>
+      <div class="legbox">${A.leg({t: A.short(x.r.t), date: x.d.date, a: e.from, b: e.to, more: arr != null ? `<small>${tr('άφιξη')} ${hm(arr)}</small>` : ''})}</div>
+      ${I.length ? `<ul class="pbi">${I.map(o => `<li class="${o.lost ? 'lost' : ''}"><span class="t">${A.esc(A.short(o.r.t))}</span><span>${A.esc(plain(o.r.what).slice(0, 80))}</span><b>${o.lost ? tr('χάνεται;') : o.newT !== o.r.t ? '→ ' + A.esc(o.newT) : ''}</b></li>`).join('')}</ul>` : `<p>${tr('Τίποτα άλλο σήμερα μετά από αυτό.')}</p>`}
+      ${lost.length ? `<p class="err">${lost.length} ${trn(lost.length, tr('ανταπόκριση κινδυνεύει. Δες τα επόμενα δρομολόγια και για αυτή.'), tr('ανταποκρίσεις κινδυνεύουν. Δες τα επόμενα δρομολόγια και για αυτές.'))}</p>` : ''}
+    </div>
+    ${!missed ? `<div class="sec"><h3>${tr('Για την αποζημίωση')}</h3><p class="muted">${tr('Κατέγραψε την καθυστέρηση με φωτογραφία του πίνακα: η φόρμα του Interrail/Eurail και οι σιδηρόδρομοι ζητούν ημερομηνία, τρένο και λεπτά.')}</p><div class="btns"><button class="btn small" type="button" data-act="pblog">${tr('Κατέγραψε')} +${st.delay}′</button><button class="btn small" type="button" data-act="pblogcam">${tr('Κατέγραψε με φωτογραφία')}</button></div></div>` : ''}
+    ${delayLog()}
+    <div class="sec"><h3>${tr('Πάσο και κράτηση')}</h3><ul class="pbr">${rules(x, missed, missed ? 0 : +st.delay)
+      .map(s => `<li>${A.esc(s)}</li>`)
+      .join('')}</ul></div>`;
     }
     // from a delay warning: this train, this delay (0 = cancelled or missed)
+    // «I missed it»: the next trains are looked for by themselves
+    function auto() {
+      const x = A.view === 'planb' && st.mode === 'missed' && current();
+      // (a train that is still far has not been missed: then it waits for the button)
+      if (x && x.w < TCClock.now() + 3 * 3600e3 && !st.alts && !st.busy && !st.err && !TCServer.shut() && navigator.onLine !== false) findAlts(x, true); // (a failure is said on the page)
+    }
     window.TCPlanB = {
       open(key, late) {
         st = {...st, key, mode: late ? 'late' : 'missed', delay: late || st.delay, alts: null, err: '', pick: null};
-        if (A.view === 'planb') render();
+        if (A.view === 'planb') {
+          render();
+          auto();
+        }
       }
     };
     return {
@@ -423,6 +433,7 @@
           if (e.target.id === 'pbleg') {
             st = {...st, key: e.target.value, alts: null, pick: null, err: '', applied: false};
             render();
+            auto();
           }
         });
         document.addEventListener('input', e => {
@@ -445,6 +456,7 @@
         planb() {
           if (A.view !== 'planb') st = {...st, alts: null, pick: null, err: '', applied: false, manual: ''};
           render();
+          setTimeout(auto, 0); // (the view changes a moment later than it is drawn)
         }
       },
       click(t, ds) {
@@ -452,6 +464,7 @@
           st.mode = ds.pbmode;
           st.applied = null;
           render();
+          auto();
           return true;
         }
         if (ds.pbdelay) {

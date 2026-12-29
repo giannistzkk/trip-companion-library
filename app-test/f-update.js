@@ -1,4 +1,4 @@
-/* Trip Companion — «there is a new version», as a window (Android only; the iPhone web app updates itself, see f-web.js).
+/* Dromolo — «there is a new version», as a window (Android only; the iPhone web app updates itself, see f-web.js).
    f-sys.js finds the newer version. The news in the language of the user come from config.json of the library:
      "news": {"0.5.10": {"en": ["…", "…"], "el": […], "es": […], "de": […], "it": […]}}   (2–4 short lines; without them only the number)
    Once per version. «Later», × and Back bring it again after 3 days. The line in Settings stays all the time and opens the same window.
@@ -36,7 +36,8 @@
       if (s?.v === u.v && (s.done || TCClock.real() < s.at + LATER)) return 'told';
       if (navigator.onLine === false) return 'offline';
       if (TCClock.on) return 'rehearsal';
-      if (A.T && (!A.S.get('tc.tour29', false) || !A.S.get('tc.startq', false))) return 'start';
+      // (nothing opens by itself in the first minutes of a new user)
+      if (A.T && (!A.S.get('tc.tour29', false) || TCClock.real() - (A.S.get('tc.tips', {}).at || 0) < 12e4)) return 'start';
       if (!CALM.includes(A.view) || (!A.T && A.view !== 'trips' && A.view !== 'settings')) return 'busy';
       if (window.TCWin.busy() || document.hidden) return 'window';
       if (leaving()) return 'leaving';

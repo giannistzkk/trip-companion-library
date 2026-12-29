@@ -1,4 +1,4 @@
-/* Trip Companion — every <select> gets the app's own picker instead of the phone's default list:
+/* Dromolo — every <select> gets the app's own picker instead of the phone's default list:
    a button that looks like the field, and a sheet that slides up from the bottom (timetable rows, hairlines,
    the chosen one marked; a search box when the list is long). The <select> stays in the page, hidden, and keeps
    the value, so the rest of the app reads it and hears its «change» exactly as before.

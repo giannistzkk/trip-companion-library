@@ -1,4 +1,4 @@
-/* Trip Companion — Today follows the moment, and one button for offline:
+/* Dromolo — Today follows the moment, and one button for offline:
    · before the trip a countdown, the preparation list and how ready for offline the trip is; on a travel day the train
      first, with what helps if it is missed or late; in the evening tonight's place, tomorrow and the evening list.
    · «Get the trip ready for offline» (#prep): map, stops and sights, places near the stays, weather — one bar, the size
@@ -72,8 +72,11 @@
       return ready;
     }
     // the four parts, one after the other; goes on while other screens are open
-    async function prepareAll() {
+    // auto: it started by itself (see big()): a thin line, no messages, and only what is missing
+    async function prepareAll(auto) {
+      auto = auto === true;
       if (prep || !A.T) return;
+      if (!auto) A.S.del('tc.noauto.' + A.curId);
       await readiness();
       const T = A.T,
         id = A.curId,
@@ -90,11 +93,14 @@
           part('weather', 1);
         },
         map: async () => {
+          if (!(await room(ready.mb))) throw new Error(tr('Δεν χωράει στο κινητό. Κάνε λίγο χώρο και δοκίμασε ξανά.'));
           const r = await TCMap.download(T, (d, t, b) => {
             prep.bytes = b;
             part('map', d / Math.max(1, t), `${d}/${t}`);
           });
           prep.bytes = r.bytes;
+          if (r.full) throw new Error(tr('Δεν χωράει στο κινητό. Κάνε λίγο χώρο και δοκίμασε ξανά.'));
+          if (r.more) throw new Error(tr('Κατέβηκε το πρώτο μέρος του χάρτη. Πάτα ξανά «Κατέβασε» για το υπόλοιπο.'));
           if (r.aborted) throw new Error(navigator.onLine ? tr('Σταμάτησε') : tr('Είσαι εκτός σύνδεσης.'));
           if (r.fail) throw new Error(trn(r.fail, tr('{n} από {x} δεν κατέβηκε'), tr('{n} από {x} δεν κατέβηκαν'), {x: r.total}));
         },
@@ -127,6 +133,7 @@
             try {
               for (const k of Object.keys(steps)) {
                 if (A.curId !== id) break;
+                if (auto && k !== 'map2' && ready[k] >= 100) continue;
                 prep.k = k === 'map2' ? 'map' : k;
                 prep.note = '';
                 paint();
@@ -143,7 +150,7 @@
             }
             if (prep.fail.length) throw new Error(prep.fail.map(([k]) => nm[k]).join(', '));
           },
-          {retry: prepareAll, href: '#prep'}
+          {retry: prepareAll, href: '#prep', thin: auto, quiet: auto}
         );
       } catch (e) {}
       failed = A.curId === id ? prep.fail : [];
@@ -152,38 +159,38 @@
       paint();
       if (A.view === 'today') A.renderToday();
       if (A.view === 'map') window.TCNear?.dots?.();
-      if (!failed.length) A.done(`${tr('Έτοιμο χωρίς internet')}: ${ready?.pc ?? 0}%`);
+      if (auto) A.S.set('tc.autotry.' + id, TCClock.real());
+      if (!failed.length && !auto) A.done(`${tr('Έτοιμο χωρίς internet')}: ${ready?.pc ?? 0}%`);
     }
     let failed = [];
-    // the first time the map of a trip is opened: get it ready for offline, now that there is internet
-    let asking = false;
-    async function offer() {
-      const T = A.T,
-        id = A.curId,
-        key = 'tc.prepask.' + id;
-      if (asking || prep || !T || TCClock.on || navigator.onLine === false || A.S.get(key, false)) return;
-      if (T.days[T.days.length - 1]?.date < A.today()) return;
-      asking = true;
+    // is there room for it, with 200 MB to spare (when the phone says)
+    async function room(mb) {
       try {
-        const r = await readiness();
-        if (!r || r.pc >= 90 || A.view !== 'map' || A.curId !== id || A.$('.psheet')) return;
-        A.S.set(key, true);
-        const nm = NAMES(),
-          yes = await A.choose(
-            tr('Ετοίμασε το ταξίδι για χωρίς internet'),
-            `${tr('Κατεβαίνουν στο κινητό')}: ${Object.keys(W)
-              .map(k => nm[k])
-              .join(', ')}. ${tr('Καλύτερα με Wi-Fi. Μπορείς να συνεχίσεις να χρησιμοποιείς την εφαρμογή.')}`,
-            [
-              ['yes', tr('Ετοίμασε τα όλα') + (r.mb ? ` (~${r.mb} MB)` : '')],
-              ['', tr('Όχι τώρα')]
-            ]
-          );
-        if (yes === 'yes') prepareAll();
-        else A.toast(tr('Θα το βρεις στα Εργαλεία: «Έτοιμο χωρίς internet»'));
-      } finally {
-        asking = false;
+        const e = await navigator.storage.estimate();
+        return !e.quota || e.quota - e.usage > (mb + 200) * 1e6;
+      } catch (e) {
+        return true;
       }
+    }
+    const soonTrip = () => {
+      const D = A.T?.days;
+      return !!D?.length && !A.over() && A.dayDiff(A.today(), D[0].date) <= 14;
+    };
+    // everything for no internet, by itself: from 14 days before the trip until its end, only with a Wi-Fi that the phone confirms.
+    // What is left goes on the next time, at the earliest after ten minutes (the map comes in parts, and the free services rest)
+    let bigT = 0;
+    function big(ms = 12000) {
+      clearTimeout(bigT);
+      bigT = setTimeout(async () => {
+        const id = A.curId;
+        if (!soonTrip() || prep || TCClock.on || document.hidden || navigator.onLine === false || TCNet.wifi() !== true) return;
+        if (!A.S.get('tc.auto', true) || A.S.get('tc.noauto.' + id, false)) return;
+        if (TCClock.real() - A.S.get('tc.autotry.' + id, 0) < 6e5) return void big(6.1e5);
+        const r = await readiness();
+        if (!r || r.id !== A.curId || r.pc >= 99) return;
+        await prepareAll(true);
+        if (ready?.pc < 99) big(6.1e5);
+      }, ms);
     }
     function paint() {
       const el = A.$('#prepbody');
@@ -268,29 +275,67 @@
         ]
       }).catch(() => {});
     }
+    // ---------- before the trip: one thing to do next, from what the app already knows; when it is done, the one after it
+    function steps() {
+      const L = [],
+        put = (n, t, href, x = {}) => L.push({n, t, href, ...x}),
+        T = A.T,
+        left = A.dayDiff(A.today(), T.days[0].date),
+        C = window.TCCheck?.state();
+      if (window.TCTimes?.changed()) put(0, tr('Δες τι άλλαξε στις ώρες των τρένων'), '#times');
+      if (C?.bad) put(1, tr('Δες τι δεν βγαίνει στο πλάνο'), '#check');
+      (C?.book || []).forEach(x => {
+        const d = A.dayDiff(A.today(), T.days[x.di].date);
+        // (most railways open the reservations about three months before)
+        if (x.book === 'seat') put(d > 90 ? 400 + d : d - 30 + 10, `${tr('Κλείσε θέση για')} ${x.what}`, '#seats', {seat: x.k});
+        else put(d - 14 + 10, `${tr('Κλείσε κατάλυμα')}: ${x.what}`, '#check');
+      });
+      if (window.TCNext?.list?.().length && !A.S.get('tc.docs.' + A.curId, []).length) put(200, tr('Βάλε τα εισιτήριά σου στα Έγγραφα'), '#docs');
+      const l = T.lists.find(q => !q.daily),
+        it = l && left <= 14 && l.groups.flatMap(g => g.items).find(q => !A.ticked(l, q));
+      if (it) put(300, `${A.plain(l.name)}: ${A.plain(it)}`, '#lists');
+      return L.sort((a, b) => a.n - b.n);
+    }
+    function nextStep() {
+      let L = [];
+      try {
+        L = steps();
+      } catch (e) {
+        window.TCLog?.log('next step', e.message);
+        return '';
+      }
+      const x = L[0];
+      return x
+        ? `<a class="nextst" href="${x.href}" ${x.seat ? `data-nextseat="${A.esc(x.seat)}"` : ''}><small>${tr('Επόμενο βήμα')}${L.length > 1 ? ` · 1/${L.length}` : ''}</small><b>${A.odText(x.t)}</b></a>`
+        : `<p class="nextst done"><b>${A.mark()}${tr('Όλα έτοιμα για το ταξίδι')}</b></p>`;
+    }
     // ---------- Today, by moment
     function focus(d, di) {
       const today = A.today(),
         T = A.T,
         h = TCClock.date().getHours(),
         r = A.S.get('tc.ready.' + A.curId, null);
-      const readyLine =
-        r && r.pc < 100
-          ? `<a class="readyline" href="#prep"><span>${tr('Έτοιμο χωρίς internet')}</span><b data-ready>${r.pc}%</b><i>${tr('Ετοίμασέ το')} ›</i></a>`
-          : '';
+      const readyLine = !r || r.pc >= 100 ? '' : soonTrip() && r.mb && !prep && TCNet.wifi() !== true
+          ? `<a class="readyline" href="#prep" data-act="prepall"><span>${tr('Έτοιμο χωρίς internet')}</span><b data-ready>${r.pc}%</b><i>${tr('Κατέβασε τον χάρτη')} (${r.mb} MB) ›</i></a>`
+          : `<a class="readyline" href="#prep"><span>${tr('Έτοιμο χωρίς internet')}</span><b data-ready>${r.pc}%</b><i>${tr('Δες τι έχει')} ›</i></a>`;
       if (today < T.days[0].date) {
         const n = A.dayDiff(today, T.days[0].date),
           L = T.lists.find(l => !l.daily),
           items = L ? L.groups.flatMap(g => g.items) : [];
         const done = items.filter(it => A.ticked(L, it)).length;
         return `<div class="focus pre"><small>${tr('Φεύγεις σε')}</small><b class="fbig">${n} ${n === 1 ? tr('μέρα') : tr('μέρες')}</b>
+        ${nextStep()}
         ${L ? `<a class="fline" href="#lists"><span>${A.esc(L.name)}</span><b>${done}/${items.length}</b><i class="fbar"><em style="width:${items.length ? (done / items.length) * 100 : 0}%"></em></i></a>` : ''}
         ${readyLine || (r ? '' : `<a class="readyline" href="#prep"><span>${tr('Έτοιμο χωρίς internet')}</span><b>?</b><i>${tr('Έλεγξε')} ›</i></a>`)}
         ${n <= 2 && (!r || r.pc < 90) ? `<p class="note urgent">${tr('Σε 2 μέρες φεύγεις: ετοίμασε το ταξίδι για χωρίς internet όσο έχεις Wi-Fi.')}</p>` : ''}
         ${TCClock.on ? '' : `<a class="golink rehgo" href="#rehearse"><b>${tr('Κάνε πρόβα αυτή τη μέρα')}</b><span>${tr('Δες πώς θα δουλεύει η εφαρμογή στο ταξίδι, σαν να είναι σήμερα.')}</span></a>`}</div>`;
       }
       if (d.date !== today) return '';
-      const N = window.TCX.find(x => x._test?.ends)?._test,
+      return now(d, di, h) + readyLine;
+    }
+    function now(d, di, h) {
+      const T = A.T,
+        N = window.TCX.find(x => x._test?.ends)?._test,
         nx = N?.next(),
         x = nx?.x;
       if (x && [x.d.date, TCTime.dateOf(x.di, x.ri)].includes(today) && (h < 21 || x.w - TCClock.now() < 4 * 36e5)) {
@@ -316,7 +361,7 @@
       if (!root || !A.T) return;
       const d = A.T.days[A.sel - 1];
       if (!d) return;
-      root.querySelector('.focus')?.remove();
+      root.querySelectorAll('.focus, :scope > .readyline').forEach(x => x.remove());
       const h = focus(d, A.sel - 1);
       if (!h) return;
       const anchor = root.querySelector('#nownext, .nownext') || root.querySelector(':scope > .sec');
@@ -330,9 +375,12 @@
       renew: remind,
       saved() {
         if (ready && ready.id !== A.curId) ready = null;
+        big();
       },
       init(api) {
         A = api;
+        addEventListener('online', () => big());
+        big(15000);
         setTimeout(() => {
           if (!A.T) return;
           readiness().then(() => {
@@ -341,8 +389,8 @@
           remind();
         }, 3000);
       },
-      route(v) {
-        if (v === 'map') setTimeout(offer, 1200);
+      removed(id) {
+        ['noauto', 'autotry'].forEach(k => A.S.del(`tc.${k}.${id}`));
       },
       views: {
         prep() {
@@ -354,13 +402,23 @@
         place();
       },
       click(t, ds) {
+        if (ds.nextseat) {
+          window.TCSeats.show(ds.nextseat);
+          return true;
+        }
         if (ds.act === 'prepall') {
           prepareAll();
           return true;
         }
+        if (ds.act === 'autoprep') {
+          const v = !A.S.get('tc.auto', true);
+          A.S.set('tc.auto', v);
+          if (v) big(500);
+          return true;
+        }
         return false;
       },
-      _test: {readiness, focus, prepareAll, show}
+      _test: {readiness, big, soonTrip, focus, prepareAll, show}
     };
   })()
 );

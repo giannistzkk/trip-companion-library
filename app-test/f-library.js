@@ -1,4 +1,4 @@
-/* Trip Companion — library of ready trips: a public GitHub repository (tripcompanion-app/trip-library, free,
+/* Dromolo — library of ready trips: a public GitHub repository (dromolo-app/trip-library, free,
    also on GitHub Pages) holds tripapp/1 files and an index. The list is kept on the phone (tc.lib) for offline viewing;
    each trip opens on a page of its own: the start date and «Add» first, then every day in short; it is added with the start
    date the user picks (all days shift, and f-times.js looks its trains up again for the new dates). «Δώρισε»: the open trip without booking codes,
@@ -6,7 +6,7 @@
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
-    const REPO = 'tripcompanion-app/trip-library';
+    const REPO = 'dromolo-app/trip-library';
     const RAW_ = () => window.TCCfg?.first('library') || `https://raw.githubusercontent.com/${REPO}/main/`;
     let A,
       busy = false, // the list is being refreshed
@@ -74,23 +74,6 @@
       const l = I18N.ui === 'el' ? 'el' : 'en';
       return [...L].sort((a, b) => (a.lang === l ? 0 : 1) - (b.lang === l ? 0 : 1));
     };
-    // on the first screen: a few ready trips before anything has to be made
-    function first() {
-      const el = A.$('#newlib');
-      if (!el) return;
-      const L = mineFirst(lib()?.trips || []);
-      el.hidden = !L.length;
-      el.innerHTML = L.length
-        ? `<h3 class="cap">${tr('Ξεκίνα από ένα έτοιμο ταξίδι')}</h3>${L.slice(0, 4)
-            .map(
-              t =>
-                `<a class="golink" href="#library" data-libopen="${A.esc(t.id)}"><b>${A.esc(t.title)}</b><span>${t.days} ${trn(t.days, tr('μέρα'), tr('μέρες'))} · ${A.esc(short(t) || (t.countries || []).join(', '))}</span></a>`
-            )
-            .join(
-              ''
-            )}<div class="btns pad"><a class="btn wide" href="#library">${tr('Δες και τα')} ${L.length} ${trn(L.length, tr('έτοιμο ταξίδι'), tr('έτοιμα ταξίδια'))}</a></div><h3 class="cap">${tr('Ή φτιάξε δικό σου')}</h3>`
-        : '';
-    }
     async function refresh() {
       busy = true;
       err = '';
@@ -109,13 +92,24 @@
         );
       } catch (e) {
         err = navigator.onLine
-          ? tr('Δεν φορτώθηκε η βιβλιοθήκη.') + ' ' + (e.message || '')
+          ? tr('Δεν φορτώθηκε η βιβλιοθήκη.') + ' ' + (window.TCNet?.why?.(e) || '')
           : tr('Χρειάζεται internet για να φορτώσει η βιβλιοθήκη.');
       } finally {
         busy = false;
         render();
       }
     }
+    // the ready trips say that the app looks at an estimated hour again: not true where the timetables are closed (Google Play)
+    // i18n-off (the trip's own words, in the two languages of the library)
+    const honest = T =>
+      window.TCServer?.shut()
+        ? JSON.parse(
+            JSON.stringify(T)
+              .replaceAll('the one of your day is checked again by the app.', 'for your own day look at the official page of the railway.')
+              .replaceAll('της δικής σου μέρας το ξαναελέγχει η εφαρμογή.', 'για τη δική σου μέρα δες την επίσημη σελίδα του σιδηροδρόμου.')
+          )
+        : T;
+    // i18n-on
     // move every day so the trip starts on `start`
     function shift(T, start) {
       const d0 = T.days[0]?.date;
@@ -137,7 +131,7 @@
         tr('Ετοιμάζω το «Σήμερα»…')
       ]);
       try {
-        const T = shift(await TCNet.run(it.title, () => tripFile(it), {retry: () => add(id, start)}), start);
+        const T = shift(honest(await TCNet.run(it.title, () => tripFile(it), {retry: () => add(id, start)})), start);
         const got = A.createTrip(A.norm(T));
         if (!got) return;
         window.TCTurn.came(got, !!start && start !== A.addDays(A.today(), TCTurn.DEFAULT));
@@ -195,8 +189,7 @@
         el.innerHTML = '<div class="pad" id="libwait"></div>';
         return wait('#libwait', tr('Φορτώνω τα έτοιμα ταξίδια…'));
       }
-      el.innerHTML = `<div class="pad"><div class="btns" style="margin-top:0"><button class="btn" type="button" data-act="libref" data-net ${busy ? 'disabled' : ''}>${busy ? tr('Φορτώνει…') : tr('Ανανέωση')}</button></div>
-        ${err ? `<p class="muted">${A.esc(err)}</p>` : ''}${L ? `<p class="muted">${tr('Ενημερώθηκε')}: ${A.esc(L.updated || '')} · ${L.trips.length} ${trn(L.trips.length, tr('ταξίδι'), tr('ταξίδια'))}</p>` : ''}</div>
+      el.innerHTML = `${err && !L ? `<div class="pad"><p class="muted">${A.esc(err)}</p></div>` : ''}
       ${
         L
           ? `<ul class="libl">${mineFirst(L.trips)
@@ -209,6 +202,8 @@
             ? `<div class="pad"><p class="muted">${tr('Πάτα «Ανανέωση» για να δεις τα ταξίδια της βιβλιοθήκης.')}</p></div>`
             : ''
       }
+      <div class="pad"><div class="btns" style="margin-top:0"><button class="btn" type="button" data-act="libref" data-net ${busy ? 'disabled' : ''}>${busy ? tr('Φορτώνει…') : tr('Ανανέωση')}</button></div>
+        ${err ? `<p class="muted">${A.esc(err)}</p>` : ''}${L ? `<p class="muted">${tr('Ενημερώθηκε')}: ${L.updated ? A.dm(L.updated) : ''} · ${L.trips.length} ${trn(L.trips.length, tr('ταξίδι'), tr('ταξίδια'))}</p>` : ''}</div>
       ${
         A.T
           ? `<div class="sec"><h3>${tr('Δώρισε το ταξίδι σου')}</h3><p class="muted">${tr('Το ταξίδι που έχεις ανοιχτό, χωρίς κωδικούς κρατήσεων, αριθμό πάσου, τηλέφωνα και ονόματα· τα έξοδα και το ημερολόγιο δεν μπαίνουν ποτέ. Μοιράσου το αρχείο και επισύναψέ το στο issue που ανοίγει (θέλει λογαριασμό GitHub, δωρεάν).')}</p>
@@ -216,7 +211,7 @@
         <div class="btns"><button class="btn" type="button" data-act="libgive">${tr('Φτιάξε το αρχείο')}</button>${gave ? `<a class="btn pri" href="https://github.com/${REPO}/issues/new?title=${encodeURIComponent(tr('Νέο ταξίδι') + ': ' + plain(A.T.title))}&body=${encodeURIComponent(`${plain(A.T.title)} · ${A.T.days.length} ${trn(A.T.days.length, tr('μέρα'), tr('μέρες'))}\n\n${tr('Επισύναψε εδώ το αρχείο .json')}`)}" target="_blank" rel="noopener" data-net>${tr('Άνοιξε το issue στο GitHub')}</a>` : ''}</div></div>`
           : ''
       }
-      <p class="muted pad">${tr('Η βιβλιοθήκη είναι δημόσια')}: <a href="https://tripcompanion-app.github.io/trip-library/" target="_blank" rel="noopener">tripcompanion-app.github.io/trip-library</a></p>`;
+      <p class="muted pad">${tr('Η βιβλιοθήκη είναι δημόσια')}: ${window.TCPlat.play ? `<a href="https://github.com/${REPO}/tree/main/trips" target="_blank" rel="noopener">github.com/${REPO}</a>` : '<a href="https://dromolo-app.github.io/trip-library/" target="_blank" rel="noopener">dromolo-app.github.io/trip-library</a>'}</p>`;
     }
     // one trip: when, add, and what every day has
     const strip = s => A.esc(plain(String(s || '')));
@@ -297,7 +292,6 @@
           dates(lib()?.trips.find(t => t.id === open)?.days || 1);
         });
         loadOwn().then(() => {
-          first();
           render();
           window.TCTurn.old(lib()?.trips);
         });
@@ -309,9 +303,6 @@
         render();
         A.scrollBack(listY);
         return true;
-      },
-      route(v) {
-        if (v === 'new') first();
       },
       views: {
         library: Object.assign(
@@ -354,7 +345,7 @@
         }
         return false;
       },
-      _test: {shift, gift, refresh, first, setOwn: o => ((own = o), (ready = true))}
+      _test: {shift, honest, gift, refresh, setOwn: o => ((own = o), (ready = true))}
     };
   })()
 );

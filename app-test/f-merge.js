@@ -1,4 +1,4 @@
-/* Trip Companion — two copies of one trip become one (window.TCMerge). Used by the group (f-group.js) and by two tabs of the web app (app.js).
+/* Dromolo — two copies of one trip become one (window.TCMerge). Used by the group (f-group.js) and by two tabs of the web app (app.js).
    Imports do not come here: they use merge() of app.js, where the day that is given replaces the one that was there.
    · A trip is a set of things (rows, meals, days, stays, tickets, list items …) and of fields (title, notes, cost of a day …). keys() gives
      every thing a name made of its own words, so the same row has the same name on every phone; the line on the map and the coordinates,

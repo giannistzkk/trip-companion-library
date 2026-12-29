@@ -1,4 +1,4 @@
-/* Trip Companion — which trains the Interrail / Eurail pass covers and which want a seat reservation. Data only, one line per kind.
+/* Dromolo — which trains the Interrail / Eurail pass covers and which want a seat reservation. Data only, one line per kind.
    Every line was read on the source page on the day in `checked`; what no page says is «unknown» (res: '?'), never a guess.
    re: how the train is written · in: both ends in these countries · x: from the one to the other · end: one end there
    cov: false = not in the pass · res: req (compulsory) / opt / none / '?' · fee: 2nd class, as the page says · n: a number to compare

@@ -1,6 +1,7 @@
-/* Trip Companion — plan check (#check, window.TCCheck): reads the whole trip and says what will go wrong, why, and what to do.
+/* Dromolo — plan check (#check, window.TCCheck): reads the whole trip and says what will go wrong, why, and what to do.
    Rules only, no AI and no internet: the same trip gives the same answer. Each rule is one function in RULES: (c) → list of
-   {lvl: bad | warn | ok | skip | info, k, di, ri, what, why, fix, href}. «skip» = something is missing, so nothing can be said (never «ok»).
+   {lvl: bad | todo | warn | ok | skip | info, k, di, ri, what, why, fix, href, book}. «todo» = something to book that still has time;
+   it turns «bad» when the day comes near (book = 'stay' or 'seat': both are in the group «to be booked»). «skip» = something is missing, so nothing can be said (never «ok»).
    Trains and reservations are read from TCPass / TCSeats, opening hours from TCHours: no second opinion here.
    Limits: tc.checkcfg. Hidden findings: tc.checkhide.<id> {k: signature}; they come back only when their text changes.
    Last run: tc.checkts.<id>. */
@@ -578,10 +579,11 @@
             if (x.need === 'req' && x.st !== 'done')
               return {
                 ...o,
-                lvl: x.left <= 30 ? 'bad' : 'warn',
-                what: `${o.what}: ${tr('θέλει κράτηση θέσης και δεν έχει')}`,
-                why: `${A.esc(x.b.name || name(x.r))}${cov.has(x.k) ? ' · ' + tr('δωρεάν με το πάσο') : x.b.fee ? ' · ' + x.b.fee : ''}`,
-                fix: tr('Κλείσε θέση και πάτα «Κλείστηκε».')
+                lvl: x.left <= window.TCSeats.NEAR ? 'bad' : 'todo',
+                book: 'seat',
+                left: x.left,
+
+                why: `${A.esc(x.b.name || name(x.r))}${cov.has(x.k) ? ' · ' + tr('δωρεάν με το πάσο') : x.b.fee ? ' · ' + x.b.fee : ''}`
               };
             if (x.need === '?') return {...o, lvl: 'skip', why: tr('Δεν ξέρω αν θέλει κράτηση θέσης.')};
             return {...o, lvl: 'ok'};
@@ -754,9 +756,10 @@
       end();
       return out.length ? out : c.days.length ? [{lvl: 'ok', k: 'all'}] : [];
     }
+    const OPEN = /δεν έχει κλειστεί|να γίνει|εκκρεμ|not booked|pending|to do\b|sin reservar|nicht gebucht|non prenotato/i;
+    const NEAR = 14; // days before, when «to be booked» becomes serious
     function complete(c) {
-      const out = [],
-        OPEN = /δεν έχει κλειστεί|να γίνει|εκκρεμ|not booked|pending|to do\b/i;
+      const out = [];
       c.T.stays.forEach((s, i) => {
         const di = Math.max(
             0,
@@ -767,25 +770,28 @@
             !plain(s.addr) && tr('διεύθυνση'),
             !/\d{5}/.test(plain(s.phone).replace(/\D/g, '')) && tr('τηλέφωνο')
           ].filter(Boolean);
-        if (OPEN.test(plain(s.code) + ' ' + plain(s.checkin)))
+        if (OPEN.test(plain(s.code) + ' ' + plain(s.checkin))) {
+          const n = c.T.days.filter(d => d.stay === i).length;
           out.push({
-            lvl: 'bad',
+            lvl: A.dayDiff(A.today(), c.T.days[di].date) <= NEAR ? 'bad' : 'todo',
+            book: 'stay',
+            at: i,
             k: k + '|open',
             di,
-            what: `${k}: ${tr('δεν έχει κλειστεί ακόμα')}`,
-            why: plain(s.checkin).slice(0, 90),
-            fix: tr('Κλείσε το και γράψε τον κωδικό.'),
-            href: '#edit'
+            what: `${k}${s.city && !k.includes(plain(s.city)) ? ', ' + plain(s.city) : ''}`,
+            why: n ? trn(n, tr('{n} νύχτα'), tr('{n} νύχτες')) : ''
           });
-        else if (!plain(s.code))
+          return; // (its address and phone come with the booking)
+        }
+        if (!plain(s.code))
           out.push({
             lvl: 'warn',
             k: k + '|code',
             di,
             what: `${k}: ${tr('λείπει ο κωδικός κράτησης')}`,
             why: tr('Τον ζητούν στο check-in.'),
-            fix: tr('Γράψ’ τον στην Επεξεργασία.'),
-            href: '#edit'
+            at: i,
+            code: true
           });
         else out.push({lvl: 'ok', k: k + '|code', di});
         if (no.length)
@@ -795,8 +801,7 @@
             di,
             what: `${k}: ${tr('λείπει')} ${no.join(', ')}`,
             why: tr('Το χρειάζεσαι αν αργήσεις ή χαθείς.'),
-            fix: tr('Γράψ’ το στην Επεξεργασία.'),
-            href: '#edit'
+            at: i
           });
         else out.push({lvl: 'ok', k: k + '|data', di});
       });
@@ -886,7 +891,7 @@
       flights: tr('Πτήσεις'),
       hours: tr('Ωράρια')
     });
-    const RANK = {bad: 0, warn: 1, skip: 2, info: 3, ok: 4};
+    const RANK = {bad: 0, todo: 1, warn: 2, skip: 3, info: 4, ok: 5};
     function run(trip = A.T, exp = trip === A.T ? A.exp : []) {
       const c = {...read(trip), E: exp},
         items = [];
@@ -927,7 +932,8 @@
         T: A.T,
         L: on,
         hid: L.filter(off),
-        bad: n('bad'),
+        bad: on.filter(x => x.lvl === 'bad' && !x.book).length,
+        book: on.filter(x => x.book),
         warn: n('warn'),
         ok: n('ok'),
         skip: n('skip'),
@@ -935,7 +941,7 @@
       });
     }
     const item = (x, hid) =>
-      `<li class="${x.lvl}"><small>${NAMES()[x.rule]}${x.di != null ? ` · ${A.wd(A.T.days[x.di].date)} ${A.dm(A.T.days[x.di].date)}` : ''}</small><b>${A.odText(plain(x.what))}</b>${x.why ? `<p>${x.lvl === 'skip' ? tr('Δεν μπορώ να το ελέγξω.') + ' ' : ''}${A.esc(plain(x.why))}</p>` : ''}${x.fix ? `<p class="fix">${A.esc(x.fix)}</p>` : ''}<div class="btns">${x.href ? `<a class="btn small" href="${x.href}">${tr('Πήγαινέ με εκεί')}</a>` : x.di != null ? `<button type="button" class="btn small" data-ckgo="${x.di}:${x.ri ?? ''}">${tr('Πήγαινέ με εκεί')}</button>` : ''}<button type="button" class="btn small" data-ckhide="${A.esc(x.id)}">${hid ? tr('Δείξ’ το ξανά') : tr('Το ξέρω, κρύψ’ το')}</button></div></li>`;
+      `<li class="${x.lvl}"><small>${NAMES()[x.rule]}${x.di != null ? ` · ${A.wd(A.T.days[x.di].date)} ${A.dm(A.T.days[x.di].date)}` : ''}</small><b>${A.odText(plain(x.what))}</b>${x.why ? `<p>${x.lvl === 'skip' ? tr('Δεν μπορώ να το ελέγξω.') + ' ' : ''}${A.esc(plain(x.why))}</p>` : ''}${x.fix ? `<p class="fix">${A.esc(x.fix)}</p>` : ''}<div class="btns">${hid ? '' : x.book === 'seat' ? `<button type="button" class="btn small pri" data-ckseat="${A.esc(x.k)}">${tr('Κλείσε θέση')}</button>` : x.book || x.code ? `<button type="button" class="btn small pri" data-ckbook="${x.at}">${x.book ? tr('Το έκλεισα') : tr('Γράψε τον κωδικό')}</button>` : x.at != null ? `<button type="button" class="btn small pri" data-ckat="${x.at}">${tr('Συμπλήρωσέ το')}</button>` : x.href ? `<a class="btn small" href="${x.href}">${tr('Πήγαινέ με εκεί')}</a>` : x.di != null ? `<button type="button" class="btn small" data-ckgo="${x.di}:${x.ri ?? ''}">${tr('Πήγαινέ με εκεί')}</button>` : ''}<button type="button" class="btn small" data-ckhide="${A.esc(x.id)}">${hid ? tr('Δείξ’ το ξανά') : tr('Το ξέρω, κρύψ’ το')}</button></div></li>`;
     function render() {
       const el = A.$('#checkbody');
       if (!el || !A.T) return;
@@ -945,7 +951,7 @@
       }
       const R = state(),
         sec = (l, h) => {
-          const L = R.L.filter(x => x.lvl === l);
+          const L = l === 'book' ? R.book : R.L.filter(x => x.lvl === l && !x.book);
           return L.length
             ? `<div class="sec"><h3>${h}</h3><ul class="fnd">${L.map(x => item(x)).join('')}</ul></div>`
             : '';
@@ -953,10 +959,10 @@
         c = cfg(),
         lim = (k, l, u) =>
           `<label class="fl"><span>${l}</span><input type="text" inputmode="numeric" data-cklim="${k}" value="${c[k] || ''}" placeholder="${u}"></label>`;
-      el.innerHTML = `<div class="ckt"><b class="${R.bad ? 'bad' : ''}">${R.bad} ${tr('σοβαρά')}</b><b>${R.warn} ${tr('προσοχή')}</b><b class="okt">${A.mark()}${R.ok} ${tr('σωστά')}</b></div>
+      el.innerHTML = `<div class="ckt"><b class="${R.bad ? 'bad' : ''}">${R.bad} ${trn(R.bad, tr('σοβαρό'), tr('σοβαρά'))}</b>${R.book.length ? `<b class="${R.book.some(x => x.lvl === 'bad') ? 'bad' : ''}">${R.book.length} ${tr('να κλειστούν')}</b>` : ''}<b>${R.warn} ${tr('προσοχή')}</b><b class="okt">${A.mark()}${R.ok} ${tr('σωστά')}</b></div>
       <p class="pad muted">${tr('Τελευταίος έλεγχος')}: ${new Date(A.S.get('tc.checkts.' + A.curId, TCClock.real())).toLocaleString(I18N.loc, {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})}. ${tr('Ξανατρέχει μόνος του όταν αλλάζει το πλάνο.')}</p>
-      ${sec('bad', tr('Σοβαρά'))}${sec('warn', tr('Προσοχή'))}
-      ${!R.bad && !R.warn ? `<p class="pad">${tr('Δεν βρέθηκε κάτι που να θέλει αλλαγή.')}</p>` : ''}
+      ${sec('bad', tr('Σοβαρά'))}${sec('book', `${tr('Να κλειστούν')} (${R.book.length})`)}${sec('warn', tr('Προσοχή'))}
+      ${!R.bad && !R.warn && !R.book.length ? `<p class="pad">${tr('Δεν βρέθηκε κάτι που να θέλει αλλαγή.')}</p>` : ''}
       ${
         R.skip
           ? `<details class="sec"><summary>${tr('Δεν μπόρεσα να ελέγξω')} (${R.skip})</summary><ul class="fnd">${R.L.filter(
@@ -977,6 +983,24 @@
       }
       ${R.hid.length ? `<details class="sec" ${showHid ? 'open' : ''}><summary>${tr('Κρυμμένα')} (${R.hid.length})</summary><ul class="fnd">${R.hid.map(x => item(x, true)).join('')}</ul></details>` : ''}
       <details class="sec"><summary>${tr('Όρια του ελέγχου')}</summary><div class="g2">${lim('bad', tr('Ανταπόκριση, σοβαρό κάτω από (λεπτά)'), 10)}${lim('warn', tr('Ανταπόκριση, προσοχή κάτω από (λεπτά)'), 20)}${lim('extra', tr('Επιπλέον για τρένο με κράτηση (λεπτά)'), 10)}${lim('sleep', tr('Ύπνος τουλάχιστον (ώρες)'), 6)}${lim('air', tr('Στο αεροδρόμιο πριν την πτήση (λεπτά)'), 90)}${lim('day', tr('Έξοδα μιας μέρας το πολύ'), tr('αυτόματα'))}</div></details>`;
+    }
+    // «I booked it»: the code goes where the check-in looks for it, and «not booked» leaves the stay
+    async function booked(i) {
+      const s = A.T.stays[i],
+        id = A.curId;
+      if (!s) return;
+      const code = await A.askText(tr('Κωδικός κράτησης'), 'text', {text: plain(s.name), yes: tr('Αποθήκευση'), attr: 'autocapitalize="characters" maxlength="60"'});
+      if (code == null || A.curId !== id || A.T.stays[i] !== s) return;
+      const u = A.undoable(() => {
+        const rest = plain(s.checkin)
+          .split(/\s*[·,;]\s*/)
+          .filter(x => x && !OPEN.test(x) && !/^(πρόταση|suggestion|sugerencia|vorschlag|suggerimento)$/i.test(x));
+        if (OPEN.test(plain(s.checkin))) s.checkin = rest.join(' · ');
+        s.code = code.trim() || (OPEN.test(plain(s.code)) ? '' : s.code);
+      });
+      if (!u) return;
+      again();
+      A.done(tr('Αποθηκεύτηκε'), {label: tr('Αναίρεση'), run: async () => (await A.undo(u)) && again()});
     }
     // the day that has something serious says so
     function mark() {
@@ -1033,10 +1057,22 @@
         const n = state().L.filter(x => x.lvl === 'bad' && x.di != null && A.T.days[x.di] === d);
         setTimeout(mark, 0);
         return n.length
-          ? `<a class="chkline" href="#check"><b>${A.esc(plain(n[0].what))}</b><span>${n.length > 1 ? `+${n.length - 1} · ` : ''}${tr('Έλεγχος πλάνου')} ›</span></a>`
+          ? `<a class="chkline" href="#check"><b>${n[0].book ? tr('Να κλειστεί') + ': ' : ''}${A.esc(plain(n[0].what))}</b><span>${n.length > 1 ? `+${n.length - 1} · ` : ''}${tr('Τι μπορεί να πάει στραβά')} ›</span></a>`
           : '';
       },
       click(t, ds) {
+        if (ds.ckseat) {
+          window.TCSeats.show(ds.ckseat);
+          return true;
+        }
+        if (ds.ckat) {
+          A.editAt('stays', +ds.ckat);
+          return true;
+        }
+        if (ds.ckbook) {
+          booked(+ds.ckbook);
+          return true;
+        }
         if (ds.ckhide) {
           const H = hidden(),
             x = [...state().L, ...state().hid].find(q => q.id === ds.ckhide);
@@ -1057,6 +1093,7 @@
             const li = ri !== '' && A.$$('#today .rows > li')[+ri];
             if (!li) return;
             li.hidden = false;
+            window.TCFold?.rows(li);
             li.classList.add('open', 'found');
             li.scrollIntoView({block: 'center'});
             setTimeout(() => li.classList.remove('found'), 2500);

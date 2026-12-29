@@ -1,4 +1,4 @@
-/* Trip Companion — every window of the app (window.TCWin): questions, sheets, «type this», lists to choose from, small messages.
+/* Dromolo — every window of the app (window.TCWin): questions, sheets, «type this», lists to choose from, small messages.
    One family, drawn like railway paper. Three kinds that look different at once:
    · ask     a ticket that comes out of the machine from below: choose, askText, lists, dates, hours, PIN
    · info    a departure board: a black strip on top that flips once, then the words: explanations, sheets with content, new version
@@ -127,10 +127,12 @@ window.TCWin = (() => {
   // something to read or a few buttons, that scrolls; answers {el, close}
   const sheet = (title, html, {icon = ''} = {}) => open({kind: 'info', icon, title, cls: 'choose', html: `<div class="sheetb">${html}</div>`});
   // «are you sure?»: red when something is lost
-  const sure = async (text, yes, {kind = 'danger', icon = ''} = {}) =>
-    (await choose(
-      kind === 'danger' ? tr('Σίγουρα;') : text,
-      kind === 'danger' ? text : '',
+  // (a short question is its own title; of a longer one the first sentence)
+  const sure = async (text, yes, {kind = 'danger', icon = ''} = {}) => {
+    const [, q, more = ''] = /^(.{3,70}?[;?.!])(?:\s+(\S[^]*))?$/.exec(text) || [];
+    return (await choose(
+      q || (kind === 'danger' ? tr('Σίγουρα;') : text),
+      q ? more : kind === 'danger' ? text : '',
       [
         ['yes', yes || tr('Διαγραφή')],
         ['', tr('Άκυρο')]
@@ -138,6 +140,7 @@ window.TCWin = (() => {
       '',
       {kind, icon: icon || (kind === 'danger' && yes ? 'warn' : '')}
     )) === 'yes';
+  };
   // one line to type; '' = nothing
   function askText(title, type = 'text', {text = '', label = '', attr = '', yes = tr('Συνέχεια'), cls = '', icon = ''} = {}) {
     const w = open({

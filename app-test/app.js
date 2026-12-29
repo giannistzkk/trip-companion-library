@@ -403,6 +403,13 @@
     }
     return {id, k: u.k};
   }
+  // the editor takes something out at once, and says it with the way back (no «are you sure?»)
+  function takeOut(f, said) {
+    const u = undoable(f);
+    if (!u) return;
+    renderEditor();
+    toast(said, {label: tr('Αναίρεση'), run: async () => (await undo(u)) && prev === 'edit' && renderEditor()});
+  }
   const undoOf = u => (u && A(S.get('tc.undo.' + u.id, [])).find(x => x.k === u.k)) || null;
   // the button is there only on the trip where the change was made
   const undoHere = u => !!u && u.id === curId && !!undoOf(u);
@@ -717,11 +724,8 @@
       try {
         o = JSON.parse(j.replace(/,\s*([}\]])/g, '$1'));
       } catch (e2) {
-        throw new Error(
-          tr('Το κείμενο δεν είναι έγκυρο JSON (') +
-            e.message +
-            tr('). Αν είναι από AI, ζήτα του «Δώσε μου μόνο το JSON, ολόκληρο».')
-        );
+        window.TCLog?.log('import', e.message);
+        throw new Error(tr('Το κείμενο δεν διαβάζεται: κάτι λείπει ή περισσεύει. Αν είναι από AI, ζήτα του «Δώσε μου μόνο το JSON, ολόκληρο».'));
       }
     }
     if (o && (o.overview || o.sched) && !o.schema)
@@ -1023,12 +1027,18 @@
     const tok = ++photoTok,
       box = $('#dphotos');
     if (!box) return;
-    const list = await TCPhotos.forDay(txt(d.title || d.route), night);
-    if (tok !== photoTok || !list.length) return;
+    // their three places, before they come (nothing moves when they do)
+    box.innerHTML = '<a></a><a></a><a></a>';
+    box.hidden = false;
+    const none = () => {
+      if (tok === photoTok) box.hidden = true;
+    };
+    const list = await TCPhotos.forDay(txt(d.title || d.route), night).catch(() => []);
+    if (tok !== photoTok || !list.length) return none();
     const urls = (await Promise.all(list.map(x => TCPhotos.src(x.u))))
       .map((u, i) => u && {u, p: list[i].p})
       .filter(Boolean);
-    if (tok !== photoTok || !urls.length) return;
+    if (tok !== photoTok || !urls.length) return none();
     box.innerHTML =
       urls
         .map(
@@ -1588,7 +1598,7 @@
     try {
       j = parseTripText($('#' + id).value);
     } catch (e) {
-      $('#' + id + '-res').innerHTML = `<div class="note err">${esc(e.message)}</div>`;
+      $('#' + id + '-res').innerHTML = `<div class="note err">${esc(TCNet.why(e))}</div>`;
       return;
     }
     offer(id, j);
@@ -1611,6 +1621,7 @@
     // what to do next is seen at once: the boxes above it make room
     $('#v-import').classList.toggle('got', id === 'imptext');
     res.innerHTML = `<div class="note ok"><b>${esc(raw.title || tr('Χωρίς τίτλο'))}</b><br>${esc(sm)}${draft ? tr('<br>Πρόχειρο: έλεγξέ το και συμπλήρωσέ το στην Επεξεργασία.') : ''}</div><div class="btns">${add ? bAdd + bNew : bNew + bAdd}</div>${T ? tr('<p class="muted">Η προσθήκη κρατά ό,τι έχεις ήδη: μέρες με την ίδια ημερομηνία ενημερώνονται, όλα τα άλλα προστίθενται.</p>') : ''}`;
+    if (id === 'aitext') res.insertAdjacentHTML('beforeend', window.TCFlag?.line('trip') || '');
     setTimeout(() => res.scrollIntoView?.({behavior: reduced() ? 'auto' : 'smooth', block: 'center'}), 60);
   }
   function doImport(kind, id) {
@@ -1619,6 +1630,7 @@
     flush();
     if (kind === 'new') {
       if (!createTrip(norm(j))) return; // (what was read is still on the screen)
+      if (id === 'aitext') window.TCFlag?.trip(curId);
       toastOk(tr('Το ταξίδι δημιουργήθηκε'));
     } else {
       const ok = atomic(() => {
@@ -2010,10 +2022,10 @@ MY PLAN:
       : null;
   }
   function renderAi(add) {
-    $('#aip').textContent =
+    $('#aip').innerHTML =
       add && T
-        ? `${tr('Πρόσθεσε ή άλλαξε πράγματα στο «')}${T.title}${tr('»: π.χ. «συμπλήρωσε το πρόγραμμα της 3ης μέρας», «φτιάξε λίστα για το σακίδιο», ή επικόλλησε ένα νέο email κράτησης.')}`
-        : tr('Γράψε με δικά σου λόγια πού και πότε θέλεις να πας, έστω σε μία πρόταση. Το AI το κάνει ταξίδι, δωρεάν.');
+        ? `${tr('Πες τι να μπει ή να αλλάξει στο «')}${esc(T.title)}».${TCHelp.q(tr('Π.χ. «συμπλήρωσε το πρόγραμμα της 3ης μέρας», «φτιάξε λίστα για το σακίδιο», ή επικόλλησε ένα νέο email κράτησης.'))}`
+        : `${tr('Γράψε με δικά σου λόγια πού και πότε θέλεις να πας, έστω σε μία πρόταση.')}${TCHelp.q(tr('Το AI το κάνει ταξίδι, δωρεάν.'))}`;
     $('#aiaddbox').innerHTML = aiPlan
       ? `<div class="note">${tr('Στο τέλος του μηνύματος μπαίνει')} ${esc(aiPlan.from)} (${aiPlan.text.length.toLocaleString(I18N.loc)} ${tr('χαρακτήρες)')}${aiPlan.cut ? tr(', κομμένο στους ') + PLAN_MAX.toLocaleString(I18N.loc) : ''}${tr('. Στέλνεται μαζί με ό,τι γράψεις παρακάτω.')}<div class="btns"><button class="btn small" type="button" data-act="noplan">${tr('Αφαίρεση')}</button></div></div>`
       : '';
@@ -2213,7 +2225,7 @@ MY PLAN:
       m = await addWork(on => TCSay.answer(wish || tr('Βάλε στο ταξίδι ό,τι χρειάζεται από το κείμενο.'), {extra: aiPlan?.text || '', on}));
       if (m.off) m = {text: tr('Γράψε μια αλλαγή για αυτό το ταξίδι.')};
     } catch (e) {
-      m = {text: `${e.message || e} ${tr('Δεν άλλαξε τίποτα.')}`};
+      m = {text: `${TCNet.why(e)} ${tr('Δεν άλλαξε τίποτα.')}`};
     }
     if (curId !== id) return;
     S.set('tc.chgadd.' + id, m);
@@ -2253,7 +2265,7 @@ MY PLAN:
           toast(d.start ? tr('Δες αν κατάλαβα σωστά και συνέχισε.') : tr('Διάλεξε μέρα αναχώρησης και συνέχισε.'));
         }
       } catch (e) {
-        err = e instanceof SyntaxError ? tr('Το AI δεν έδωσε απάντηση. Δοκίμασε ξανά.') : e.message;
+        err = e instanceof SyntaxError ? tr('Το AI δεν έδωσε απάντηση. Δοκίμασε ξανά.') : TCNet.why(e);
       }
       stop();
       aiBusy = false;
@@ -2294,7 +2306,7 @@ MY PLAN:
       stopAnim();
       // never a dead end: again, a second key, or a draft without AI from the same words
       $('#aitext-res').innerHTML =
-        `<div class="note err">${esc(e.message)}</div><div class="btns">${e.fatal ? '' : `<button class="btn pri" type="button" data-act="aigen">${tr('Δοκίμασε ξανά')}</button>`}${e.fatal ? `<a class="btn" href="#aikeys">${tr('Κλειδί AI')}</a>` : ''}<button class="btn" type="button" data-act="aidraft">${tr('Πρόχειρο χωρίς AI')}</button></div>`;
+        `<div class="note err">${esc(TCNet.why(e))}</div><div class="btns">${e.fatal ? '' : `<button class="btn pri" type="button" data-act="aigen">${tr('Δοκίμασε ξανά')}</button>`}${e.fatal ? `<a class="btn" href="#aikeys">${tr('Δωρεάν AI')}</a>` : ''}<button class="btn" type="button" data-act="aidraft">${tr('Πρόχειρο χωρίς AI')}</button></div>`;
     } finally {
       stopAnim();
       aiBusy = false;
@@ -2698,12 +2710,10 @@ MY PLAN:
   function renderVoice() {
     $('#vqs').innerHTML = VQ.map(
       ([k, q, ph], i) =>
-        `<div class="vq" data-vq="${i}"><span class="no">${String(i + 1).padStart(2, '0')}</span><div><label for="vq-${k}">${esc(q)}</label><textarea id="vq-${k}" rows="2" placeholder="${esc(ph)}">${esc(VA[k] || '')}</textarea></div>${hasSpeech() ? `<button class="mic" type="button" data-mic="${i}" aria-label="${tr('Απάντηση με φωνή')}">${micSvg}</button>` : '<span></span>'}</div>`
+        `<div class="vq" data-vq="${i}"><span class="no">${String(i + 1).padStart(2, '0')}</span><div><label for="vq-${k}">${esc(q)}</label><textarea id="vq-${k}" rows="2" placeholder="${esc(ph)}">${esc(VA[k] || '')}</textarea></div>${hasSpeech() ? `<button class="mic" type="button" data-mic="${i}" aria-label="${tr('Απάντηση με φωνή')}" data-w="${tr('Φωνή')}">${micSvg}</button>` : '<span></span>'}</div>`
     ).join('');
-    $('#vhint').textContent = hasSpeech()
-      ? tr(
-          'Η καθοδήγηση διαβάζει κάθε ερώτηση και ακούει την απάντηση. Η αναγνώριση γίνεται από το κινητό (Google)· αν δεν έχεις κατεβάσει τα ελληνικά για χρήση χωρίς internet, θέλει σύνδεση.'
-        )
+    $('#vhint').innerHTML = hasSpeech()
+      ? tr('Η καθοδήγηση διαβάζει κάθε ερώτηση και ακούει την απάντηση.') + TCHelp.q(tr('Η αναγνώριση γίνεται από το κινητό (Google)· αν δεν έχεις κατεβάσει τα ελληνικά για χρήση χωρίς internet, θέλει σύνδεση.'))
       : tr(
           'Σε αυτή τη συσκευή δεν υπάρχει αναγνώριση φωνής για εφαρμογές. Πάτα το μικρόφωνο του πληκτρολογίου σου και μίλα· γράφει το ίδιο.'
         );
@@ -2785,7 +2795,7 @@ MY PLAN:
         readVoice();
       }
     } catch (e) {
-      toast(e.message || tr('Δεν άκουσα· δοκίμασε ξανά ή γράψε την απάντηση'));
+      toast(I18N.ours(e.message) ? e.message : tr('Δεν άκουσα· δοκίμασε ξανά ή γράψε την απάντηση'));
       vBusy = false;
       mic?.classList.remove('on');
       return null;
@@ -2807,10 +2817,12 @@ MY PLAN:
   }
 
   // ================= Map (OpenFreeMap tiles + MapLibre; lines computed once and kept in the trip)
-  let mapDay = null,
+  let mapAgain = 0,
+    mapDay = null,
     mapBusy = false;
   function mapMsg(html, err) {
     const m = $('#mapmsg');
+    m.classList.remove('big');
     m.hidden = !html;
     m.innerHTML = html || '';
     m.classList.toggle('err', !!err);
@@ -2851,10 +2863,16 @@ MY PLAN:
     if (!L.length)
       mapMsg(
         tr(
-          'Δεν υπάρχουν ακόμα μετακινήσεις για τον χάρτη. Στην Επεξεργασία, σε κάθε γραμμή του προγράμματος που μετακινείσαι, διάλεξε «Μέσο» και γράψε «Από» και «Προς». Η γραμμή στον χάρτη μπαίνει μόνη της.'
+          'Δεν υπάρχουν ακόμα μετακινήσεις για τον χάρτη. Στην Επεξεργασία, σε κάθε γραμμή του προγράμματος που μετακινείσαι, διάλεξε «Μέσο (για τον χάρτη)» και γράψε «Από» και «Προς». Η γραμμή στον χάρτη μπαίνει μόνη της.'
         )
       );
-    else if (missing)
+    else if (missing && (auto || mapBusy) && !TCMap.frame(T, mapDay)?.legs.length) {
+      // nothing to draw yet: it says so in the middle, and it moves
+      mapMsg('');
+      $('#mapmsg').hidden = false;
+      $('#mapmsg').classList.add('big');
+      $('#mapmsg').innerHTML = TCNet.wait(tr('Φτιάχνω τον χάρτη σου'), 0);
+    } else if (missing)
       mapMsg(
         auto || mapBusy
           ? tr('Υπολογίζω διαδρομές…')
@@ -2896,12 +2914,12 @@ MY PLAN:
         if (legKey) TCMap.focus(legKey);
         window.TCNear?.dots?.();
       })
-      .catch(e =>
-        mapMsg(
-          tr('Ο χάρτης δεν φόρτωσε: ') + esc(e?.message || tr('σφάλμα δικτύου')) + tr('. Δοκίμασε ξανά με σύνδεση.'),
-          true
-        )
-      );
+      .catch(e => {
+        window.TCLog?.log('map', e?.message || e);
+        clearTimeout(mapAgain);
+        mapAgain = setTimeout(() => prev === 'map' && T && navigator.onLine !== false && renderMap(), 3e4);
+        mapMsg(tr('Οι δρόμοι του χάρτη δεν κατέβηκαν ακόμα. Βλέπεις τη διαδρομή σου· ξαναδοκιμάζω μόλις έχεις καλό internet.'));
+      });
   }
   // the routes one by one, in the order they are travelled (the same numbers as on the map)
   let legKey = null;
@@ -3117,7 +3135,7 @@ MY PLAN:
     const tab = TABS.includes(v),
       root = !T && (v === 'new' || (v === 'trips' && trips.length));
     const own = !T || ['trips', 'new', 'import', 'voice', 'ai', 'settings', 'aikeys', 'wizard', 'days'].includes(v); // screens not about this trip
-    $('#htitle').textContent = own ? 'Trip Companion' : T.title.trim() || tr('Ταξίδι');
+    $('#htitle').textContent = own ? 'Dromolo' : T.title.trim() || tr('Ταξίδι');
     $('#stxt').textContent = !own ? statusLine() : tr('Ο ταξιδιωτικός σου βοηθός, χωρίς internet');
     const b = $('#hbtn');
     b.hidden = tab || root;
@@ -3319,11 +3337,8 @@ MY PLAN:
       $('#v-new .langtop').hidden = !!trips.length;
       $('#v-new .prefs').hidden = !trips.length;
       $('#newh').textContent = trips.length ? tr('Νέο ταξίδι') : tr('Καλώς ήρθες');
-      $('#newp').textContent = trips.length
-        ? tr('Διάλεξε πώς θα το φτιάξεις. Μετά μπορείς να προσθέσεις κι άλλα με οποιονδήποτε τρόπο.')
-        : tr(
-            'Φτιάξε το πρώτο σου ταξίδι. Διάλεξε τρόπο· μετά μπορείς να προσθέσεις κι άλλα με οποιονδήποτε από τους τέσσερις.'
-          );
+      $('#newp').textContent = trips.length ? tr('Διάλεξε πώς θα το φτιάξεις.') : tr('Όλο το ταξίδι σου στο κινητό, και χωρίς internet.');
+      $('#newsafe').hidden = !!trips.length;
     }
     setHeader(v);
     if (prev !== v) scrollBack(was);
@@ -3356,7 +3371,7 @@ MY PLAN:
           return x.click?.(t, ds, e);
         } catch (err) {
           console.error(err);
-          toast(err.message || String(err));
+          toast(TCNet.why(err));
           return true;
         }
       })
@@ -3382,12 +3397,14 @@ MY PLAN:
     }
     if (t.closest('.rows') && t.tagName === 'BUTTON') {
       const li = t.parentElement;
+      window.TCFold?.rows(li);
       li.classList.toggle('open');
       t.setAttribute('aria-expanded', li.classList.contains('open'));
       return;
     }
     if (t.classList.contains('head')) {
       const li = t.parentElement;
+      window.TCFold?.rows(li);
       li.classList.toggle('open');
       t.setAttribute('aria-expanded', li.classList.contains('open'));
       return;
@@ -3640,19 +3657,24 @@ MY PLAN:
         arr = gp(p),
         k = +i;
       const it = arr[k],
+        id = curId,
         hasData =
           it &&
           JSON.stringify(it)
             .replace(/"[^"]*":/g, '')
             .replace(/[\[\]{}",\s]|false|null|0/g, '').length > 0;
       const f = () => {
-        arr.splice(k, 1);
-        if (p === 'stays') remapStays(s => (s === k ? null : s > k ? s - 1 : s));
+        if (id !== curId || gp(p)?.[k] !== it) return; // (a second tap while it was leaving)
+        const cut = () => {
+          gp(p).splice(k, 1);
+          if (p === 'stays') remapStays(s => (s === k ? null : s > k ? s - 1 : s));
+        };
+        if (hasData) return takeOut(cut, tr('Διαγράφηκε'));
+        cut();
         saveSoon();
         renderEditor();
       };
-      const go = () => (window.TCMotion ? TCMotion.out(t.closest('.ecard'), f) : f());
-      hasData ? sure(tr('Διαγραφή;')).then(y => y && go()) : go();
+      window.TCMotion ? TCMotion.out(t.closest('.ecard'), f) : f();
       return;
     }
     if (ds.mv) {
@@ -3687,13 +3709,10 @@ MY PLAN:
     }
     if (ds.rmday != null) {
       const k = +ds.rmday;
-      sure(`${tr('Διαγραφή της μέρας')} ${k + 1};`).then(y => {
-        if (!y) return;
+      takeOut(() => {
         T.days.splice(k, 1);
         OPEN.delete('day.' + k);
-        saveSoon();
-        renderEditor();
-      });
+      }, `${tr('Διαγράφηκε η μέρα')} ${k + 1}`);
       return;
     }
   });
@@ -3894,10 +3913,15 @@ MY PLAN:
     if (!capsT) capsT = requestAnimationFrame(capsRun);
   }).observe(document.body, {childList: true, subtree: true, characterData: true});
   addEventListener('load', () => decap(document.body));
-  // the big rows of Expenses stay as they were left
-  $$('details[data-keep]').forEach(d => {
-    d.open = !!S.get('tc.keep', {})[d.dataset.keep];
-    d.addEventListener('toggle', () => S.set('tc.keep', {...S.get('tc.keep', {}), [d.dataset.keep]: d.open}));
+  // the big rows of Expenses stay as they were left: the one that was open (older versions kept many)
+  $$('details[data-keep]').forEach((d, i, L) => {
+    const k = d.dataset.keep;
+    d.open = L.find(x => S.get('tc.keep', {})[x.dataset.keep]) === d;
+    d.addEventListener('toggle', () => {
+      if (d.classList.contains('closing')) return;
+      if (d.open) S.set('tc.keep', {[k]: true});
+      else if (S.get('tc.keep', {})[k]) S.set('tc.keep', {});
+    });
   });
   // text boxes keep their size and grow only when the text no longer fits (also when filled by code)
   function fit(ta) {
@@ -3946,13 +3970,26 @@ MY PLAN:
     'toggle',
     e => {
       const d = e.target;
-      if (!d.dataset?.o) return;
-      if (d.open === OPEN.has(d.dataset.o)) return;
-      d.open ? OPEN.add(d.dataset.o) : OPEN.delete(d.dataset.o);
+      if (!d.dataset?.o || d.classList.contains('closing') || d.open === OPEN.has(d.dataset.o)) return;
+      openBox(d.dataset.o, d.open);
       renderEditor();
     },
     true
   );
+  // the lists of the editor: one section at a time, and one day inside the days (f-fold.js)
+  function openBox(k, open) {
+    const day = k => /^day\./.test(k);
+    if (open) [...OPEN].forEach(x => day(x) === day(k) && OPEN.delete(x));
+    if (open) OPEN.add(k);
+    else OPEN.delete(k);
+  }
+  document.addEventListener('tcfold', e => {
+    const k = e.target.dataset.o;
+    if (!k) return;
+    e.preventDefault();
+    openBox(k, e.detail);
+    window.TCFold.redraw($('#ed'), '[data-o]', x => x.dataset.o, 'div', renderEditor);
+  });
   $('#addf').addEventListener('submit', e => {
     e.preventDefault();
     const a = Math.round(TCNum($('#amt').value) * 100) / 100;
@@ -3993,7 +4030,7 @@ MY PLAN:
     } catch (err) {
       $('#docbox').hidden = true;
       $('#imptext-res').innerHTML =
-        `<div class="note err">${tr('Δεν διαβάστηκε:')} ${esc(err.message || String(err))}</div>`;
+        `<div class="note err">${tr('Δεν διαβάστηκε:')} ${escTCNet.why(err)}</div>`;
       return;
     }
     if (r.kind === 'json') {
@@ -4192,6 +4229,13 @@ MY PLAN:
     renderAll,
     renderToday,
     renderEditor: () => prev === 'edit' && renderEditor(),
+    // the editor, open at one card (A.editAt('stays', 2))
+    editAt(k, i) {
+      OPEN.clear();
+      OPEN.add(k);
+      location.hash = '#edit';
+      setTimeout(() => $(`[data-rm="${k}|${i}"]`)?.closest('.ecard')?.scrollIntoView({block: 'start'}), 350);
+    },
     renderMoney,
     draft,
     // Expenses on a day of the trip

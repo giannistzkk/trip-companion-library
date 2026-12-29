@@ -155,7 +155,14 @@ window.TCMap = (() => {
     const j = await getJson(`${ORR}?${q}&profile=all_tracks&points_encoded=false&instructions=false&calc_points=true`);
     return j.paths?.[0]?.points?.coordinates?.map(c => [c[0], c[1]]);
   }
+  // the free router of FOSSGIS answers one question a second (its rules): the next one waits for its turn
+  let free = 0;
   async function road(pts, prof) {
+    const gap = TCMap.pause ?? 1000,
+      now = performance.now(),
+      at = Math.max(now, free);
+    free = at + gap;
+    if (at > now) await sleep(at - now);
     const j = await getJson(
       `${OSRM}${prof}/route/v1/driving/${pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(';')}?overview=full&geometries=geojson`
     );
@@ -207,7 +214,7 @@ window.TCMap = (() => {
           return await f(...a);
         } catch (e) {
           // «no way between these points» is an answer (400); anything else is a service that did not answer
-          if (/^HTTP 4(?!29|08)/.test(e.message || '') || e.unpub) return null;
+          if (/^HTTP 4(?!29|08)/.test(e.message || '') || e.unpub || e.shut) return null;
           if (n || navigator.onLine === false || e.name === 'AbortError') {
             busy = true;
             return null;
@@ -511,7 +518,8 @@ window.TCMap = (() => {
     ];
     for (const z of base ? [0, 3, 4] : [0, 1, 2, 3, 4])
       for (let x = tx(b[0], z); x <= tx(b[2], z); x++) for (let y = ty(b[3], z); y <= ty(b[1], z); y++) add(z, x, y);
-    return [...keys];
+    // the small scale first: if a download is cut in the middle, the whole route is there and only some streets are missing
+    return [...keys].sort((a, b) => a.split('/')[0] - b.split('/')[0]);
   }
   // average KB per tile and zoom (measured), for the size shown before downloading
   const KB = [100, 200, 1700, 1250, 600, 450, 330, 300, 230, 195, 140, 90, 90, 75, 350];
@@ -533,6 +541,7 @@ window.TCMap = (() => {
         (ks.has('/s/ofm_f384/ofm.png') || [...ks].some(k => k.startsWith('/g/')) ? 0 : 6e6)
     };
   }
+  const MOST = 48e6; // OpenFreeMap: at most 50 MB in one download (docs/play-store.md). A longer trip is kept in two times
   let run = null; // the download that is going on; a new one takes its place (what came is kept)
   async function download(T, onProgress, {base = false} = {}) {
     if (run) run.stop = true;
@@ -576,7 +585,7 @@ window.TCMap = (() => {
       i = 0;
     onProgress?.(done, jobs.length, bytes);
     const worker = async () => {
-      while (i < todo.length && !my.stop) {
+      while (i < todo.length && !my.stop && bytes < MOST) {
         const [k, u] = todo[i++];
         try {
           const r = await TCNet.fetch(u, {}, 30000);
@@ -587,14 +596,15 @@ window.TCMap = (() => {
           } else fail++;
         } catch (e) {
           fail++;
-          if (!navigator.onLine) my.stop = my.cut = true;
+          if (e?.name === 'QuotaExceededError') my.stop = my.full = true;
+          else if (!navigator.onLine) my.stop = my.cut = true;
         }
         done++;
         if (done % 8 === 0 || done === jobs.length) onProgress?.(done, jobs.length, bytes);
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    return {done, total: jobs.length, bytes, fail, aborted: my.stop, cut: !!my.cut};
+    return {done, total: jobs.length, bytes, fail, aborted: my.stop, cut: !!my.cut, full: !!my.full, more: !my.stop && i < todo.length};
   }
   // ---------- what a kept tile of the map says about a place: the same OpenStreetMap, without asking any other server
   // a small reader of vector tiles (protobuf): the points of one layer, x and y from 0 to 1 inside the tile
@@ -873,6 +883,7 @@ window.TCMap = (() => {
     if (!map)
       return TCNet.run((window.I18N ? I18N.t : x => x)('Χάρτης'), () => show2(el, T, opts), {
         quiet: navigator.onLine === false,
+        thin: true, // (the route is already drawn: mapsketch.js)
         retry: () => show(el, T, opts)
       });
     return show2(el, T, opts);
@@ -884,6 +895,7 @@ window.TCMap = (() => {
     // drawn without its background: once more, now that there may be internet
     if (map && bare && navigator.onLine !== false && TCClock.real() - bare > 15000) reset();
     if (map) return draw(el, T, opts);
+    window.TCSketch?.put(el, T, opts.day);
     built = draw(el, T, opts);
     try {
       return await built;
@@ -901,6 +913,8 @@ window.TCMap = (() => {
     await loadLib();
     const dark = document.documentElement.dataset.theme === 'dark',
       data = features(T, opts.day);
+    const fresh = !map,
+      first = frame(T, opts.day)?.b;
     if (!map) {
       protocol();
       map = new maplibregl.Map({
@@ -910,6 +924,8 @@ window.TCMap = (() => {
         // which a WebView before Chrome 130 ignores for an address like tcm://
         transformRequest: url => ({url: url.replace(OFM + '/sprites/', 'tcm://s/')}),
         attributionControl: false,
+        // from the first moment in its place, where the drawing already is
+        ...(first ? {bounds: first, fitBoundsOptions: {padding: PAD, maxZoom: 14}} : {}),
         // it turns with two fingers, never tilts; the library asks for a clear twist first (25 px of arc), and a map that is left almost
         // straight goes back to north by itself
         bearingSnap: SNAP,
@@ -926,7 +942,7 @@ window.TCMap = (() => {
           onAdd() {
             const d = document.createElement('div');
             d.className = 'maplibregl-ctrl maplibregl-ctrl-group';
-            d.innerHTML = `<button type="button" class="me-btn" aria-pressed="false" aria-label="${(window.I18N ? I18N.t : x => x)('Η θέση μου')}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>`;
+            d.innerHTML = `<button type="button" class="me-btn" aria-pressed="false" aria-label="${(window.I18N ? I18N.t : x => x)('Η θέση μου')}" data-w="${(window.I18N ? I18N.t : x => x)('Εγώ')}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>`;
             const b = d.firstChild;
             b.onclick = () => {
               const on = b.getAttribute('aria-pressed') !== 'true';
@@ -1106,16 +1122,23 @@ window.TCMap = (() => {
     map._onLeg = opts.onLeg;
     map._onMeErr = opts.onMeErr;
     select(null);
-    // flights are left out of the frame so the overland route fills the screen
-    const ground = data.lines.features.filter(f => f.properties.mode !== 'flight');
-    const fr = ground.length ? ground : data.lines.features;
-    const b = bounds({features: opts.day != null && fr.length ? fr : [...fr, ...data.stays.features]});
-    whole = b;
+    const b = (whole = first || null);
     // a day always starts with the north up
-    if (b) map.fitBounds(b, {padding: PAD, maxZoom: 14, bearing: 0, duration: opts.animate === false ? 0 : 600});
+    if (b) map.fitBounds(b, {padding: PAD, maxZoom: 14, bearing: 0, duration: fresh || opts.animate === false ? 0 : 600});
     else map.jumpTo({bearing: 0});
     compass();
+    if (fresh) window.TCSketch?.clear(map);
     return {map, count: data.count};
+  }
+  // what is shown and the frame around it. Flights are left out of the frame so the overland route fills the screen
+  function frame(T, day) {
+    const L = legs(T).filter(l => !l.missing && (day == null || l.di === day)),
+      stays = T.stays.filter(s => s.lat != null),
+      line = l => ({geometry: {type: 'LineString', coordinates: l.path}}),
+      ground = L.filter(l => l.r.mode !== 'flight'),
+      fr = (ground.length ? ground : L).map(line),
+      b = bounds({features: day != null && fr.length ? fr : [...fr, ...stays.map(s => ({geometry: {type: 'Point', coordinates: [s.lon, s.lat]}}))]});
+    return b && {b, pad: PAD, legs: L, stays};
   }
   // the compass: only on a map that is turned. The needle shows the north; a tap turns the map back, in the same place
   const SNAP = 12; // degrees
@@ -1267,6 +1290,8 @@ window.TCMap = (() => {
     reset,
     north,
     select: k => select(k),
+    frame,
+    ready: () => loadLib(),
     get map() {
       return map;
     },

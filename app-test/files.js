@@ -1,4 +1,4 @@
-/* Trip Companion — files kept on the phone (documents, receipts, journal photos).
+/* Dromolo — files kept on the phone (documents, receipts, journal photos).
    Bytes live in IndexedDB (no size limit worth worrying about, unlike localStorage); the lists that point to them
    live with each feature. Also: photo shrinking, a full-screen viewer for images and PDFs, sharing a file. */
 window.TCFiles = (() => {
@@ -57,7 +57,7 @@ window.TCFiles = (() => {
     return tx('readwrite', s => s.delete(fid));
   };
   // (without the files of a copy that is just being restored, f-tools.js)
-  const keys = async all => (await tx('readonly', s => s.getAllKeys())).filter(k => all || !String(k).startsWith('r~'));
+  const keys = async all => (await tx('readonly', s => s.getAllKeys())).filter(k => all || !/^[rpm]~/.test(k));
   const urls = new Map();
   async function url(fid) {
     if (urls.has(fid)) return urls.get(fid);
@@ -405,10 +405,25 @@ window.TCFiles = (() => {
     body.addEventListener('dblclick', e => twice([e.clientX, e.clientY]));
   }
   let ov;
+  // a document behind a PIN is on the screen: Android leaves it out of the recent apps and of screenshots, in a browser it is covered
+  // while the app is not in front
+  let hidden = false;
+  async function hide(on) {
+    hidden = on;
+    await window.TCClock.plug('TCNative')
+      ?.secure?.({on})
+      ?.catch(() => {});
+  }
+  const cover = away => ov && hidden && ov.classList.toggle('away', away);
+  document.addEventListener('visibilitychange', () => cover(document.hidden));
+  addEventListener('pagehide', () => cover(true));
+  addEventListener('blur', () => cover(true));
+  addEventListener('focus', () => cover(false));
   async function view(fid, title, ticket) {
     const r = await get(fid);
     if (!r) return;
     close();
+    if (r.enc) await hide(true); // before anything of it is drawn
     ov = document.createElement('div');
     ov.className = 'viewer';
     ov.setAttribute('role', 'dialog');
@@ -444,7 +459,7 @@ window.TCFiles = (() => {
           await page.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
         }
       } catch (e) {
-        body.innerHTML = `<p class="vmsg">${tr('Δεν άνοιξε το PDF.')} ${e.message || ''}</p>`;
+        body.innerHTML = `<p class="vmsg">${tr('Δεν άνοιξε το PDF.')} ${TCNet.why(e)}</p>`;
       }
     } else if (/^image\//.test(r.type)) {
       const img = new Image();
@@ -460,6 +475,7 @@ window.TCFiles = (() => {
     if (!ov) return;
     ov.remove();
     ov = null;
+    if (hidden) hide(false);
     bright(false);
     document.body.classList.remove('noscroll');
   }
@@ -487,6 +503,7 @@ window.TCFiles = (() => {
     unb64,
     size,
     view,
+    hide,
     firstPage,
     close,
     isOpen: () => !!ov

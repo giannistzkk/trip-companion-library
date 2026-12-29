@@ -1,4 +1,4 @@
-/* Trip Companion — the country of a place, offline (made by make_borders.js from Natural Earth, public domain).
+/* Dromolo — the country of a place, offline (made by make_borders.js from Natural Earth, public domain).
    window.TCLand.at(lat, lon) → 'IT' or ''. Each ring: steps of longitude and latitude in thousandths of a degree. */
 window.TCLand = (() => {
   const D = {

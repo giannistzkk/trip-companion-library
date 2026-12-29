@@ -1,4 +1,4 @@
-/* Trip Companion — from the traveller's words to a change of the trip (window.TCSay), for the assistant (#ask) and for «Change with AI»
+/* Dromolo — from the traveller's words to a change of the trip (window.TCSay), for the assistant (#ask) and for «Change with AI»
    (#ai-add) alike. First by rules, in the five languages, without internet and without AI («βγάλε το Prater», «move the museum to day 3»,
    «3 nights in Vienna»); what the rules do not understand goes to the AI, with the user's key or the free one, which only names the operations
    of f-change.js. The box under an answer shows what changes (before → after), and only its button «Apply» touches the trip.
@@ -351,7 +351,7 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
           st: 'no',
           ops,
           len,
-          why: e.why ? e.message : net ? tr('Χάθηκε η σύνδεση πριν τελειώσει. Δεν άλλαξε τίποτα.') : tr('Δεν ολοκληρώθηκε. Δεν άλλαξε τίποτα.'),
+          why: e.why ? TCNet.why(e) : net ? tr('Χάθηκε η σύνδεση πριν τελειώσει. Δεν άλλαξε τίποτα.') : tr('Δεν ολοκληρώθηκε. Δεν άλλαξε τίποτα.'),
           fix: e.fix || '',
           again: !!e.again || !e.why,
           ...(e.pick != null ? {pick: {verb: ops[0]?.op === 'remove' ? 'remove' : 'move', day: e.pick, ...(e.list ? {list: slim(e.list)} : {})}} : {})
@@ -571,7 +571,7 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
         try {
           r = C().apply(c.id);
         } catch (e) {
-          return A.toast(e.message);
+          return A.toast(TCNet.why(e));
         }
         if (r === 'stale') {
           A.toast(tr('Το ταξίδι άλλαξε στο μεταξύ: φτιάχνω την πρόταση ξανά.'));

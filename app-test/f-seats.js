@@ -1,4 +1,4 @@
-/* Trip Companion — seat reservations (#seats, window.TCSeats): every train of the plan with what it wants (compulsory, optional, not
+/* Dromolo — seat reservations (#seats, window.TCSeats): every train of the plan with what it wants (compulsory, optional, not
    needed, unknown), where that is written and when it was read, and what has been done about it: to do / booked / cancelled, with
    code, coach, seat, price and the ticket. The plan check, the pass check, the timetable screen and Today read from here.
    What it wants: your own choice first, then rail-rules.js, then what the plan itself says about this train, else «unknown».
@@ -8,6 +8,7 @@
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
     const DAYS = [60, 30, 14, 7, 2];
+    const NEAR = 30; // days before, when a reservation that is missing turns red (here, in the plan check and in the pass check)
     let A,
       open = '';
     const plain = s => A.plain(s);
@@ -135,7 +136,7 @@
           .filter(Boolean)
           .join(' · ');
       return `<li class="${red ? 'bad' : ''}" data-seat="${A.esc(x.k)}">
-        <button type="button" class="sthd" data-stopen="${A.esc(x.k)}" aria-expanded="${o}">${A.leg({t: A.short(x.r.t), date: x.d.date, a: x.from || (x.to ? '' : plain(x.r.what).slice(0, 60)), b: x.to, more: `<small>${when(x)}</small><span class="stl"><i class="${x.need === 'req' ? 'must' : ''}">${N[x.need]}</i>${x.st ? `<i class="${x.st}">${x.st === 'done' ? A.mark() : ''}${ST()[x.st]}</i>` : ''}${x.need === 'req' && cov.has(x.k) ? `<em>${tr('δωρεάν με το πάσο')}</em>` : ''}${seat ? `<em>${A.esc(seat)}</em>` : ''}</span>`})}</button>
+        <button type="button" class="sthd" data-stopen="${A.esc(x.k)}" aria-expanded="${o}">${A.leg({t: A.short(x.r.t), date: x.d.date, a: x.from || (x.to ? '' : plain(x.r.what).slice(0, 60)), b: x.to, more: `<small>${when(x)}</small><span class="stl"><i class="${x.need === 'req' ? 'must' : ''}">${N[x.need]}</i>${x.st ? `<i class="${x.st}${x.left > NEAR ? ' far' : ''}">${x.st === 'done' ? A.mark() : ''}${ST()[x.st]}</i>` : ''}${x.need === 'req' && cov.has(x.k) ? `<em>${tr('δωρεάν με το πάσο')}</em>` : ''}${seat ? `<em>${A.esc(seat)}</em>` : ''}</span>`})}</button>
         ${
           x.moved
             ? `<div class="ckq"><p>${tr(
@@ -193,11 +194,11 @@
       const on = A.S.get('tc.notif', {}).on;
       el.innerHTML = !L.length
         ? `<p class="pad muted">${tr('Δεν υπάρχουν τρένα στο πρόγραμμα.')}</p>`
-        : `<div class="stbig"><div><small>${tr('Να κλειστούν')}</small><b class="${P.length ? 'over' : ''}">${P.length}</b></div><div><small>${tr('Κλεισμένες')}</small><b>${L.filter(x => x.st === 'done').length}</b></div>${A.T.pass ? `<div><small>${tr('Δωρεάν του πάσου')}</small><b><button type="button" class="lnk" data-act="stfree">${fr ? tr('{a} από {b}').replace('{a}', used(L)).replace('{b}', fr) : '—'}</button></b></div>` : ''}</div>
+        : `<div class="stbig"><div><small>${tr('Να κλειστούν')}</small><b class="${P.some(x => x.left <= NEAR) ? 'over' : ''}">${P.length}</b></div><div><small>${tr('Κλεισμένες')}</small><b>${L.filter(x => x.st === 'done').length}</b></div>${A.T.pass ? `<div><small>${tr('Δωρεάν του πάσου')}</small><b><button type="button" class="lnk stf" data-act="stfree">${fr ? tr('{a} από {b}').replace('{a}', used(L)).replace('{b}', fr) : '—'}</button></b></div>` : ''}</div>
         ${fr && P.length > fr - used(L) ? `<div class="pad"><p>${tr('Οι υποχρεωτικές είναι περισσότερες από τις δωρεάν που μένουν.')} ${W.length ? `${tr('Αξίζουν περισσότερο εδώ:')} ${W.map(x => `<b>${A.esc(x.from)} → ${A.esc(x.to)}</b> (${A.esc(x.b.fee)})`).join(', ')}.` : ''}</p></div>` : ''}
         <ul class="stls">${O.map(row).join('')}</ul>
         <div class="sec"><h3>${tr('Υπενθυμίσεις')}</h3><p class="muted">${on ? tr('Μία ειδοποίηση για όλες μαζί, μόνο για υποχρεωτικές που δεν έκλεισαν.') : tr('Οι ειδοποιήσεις είναι κλειστές.')} ${on ? '' : `<a href="#alerts">${tr('Άνοιξέ τες')}</a>`}</p>
-        <div class="chips">${DAYS.map(d => `<button type="button" class="chip" data-stday="${d}" aria-pressed="${days().includes(d)}">${tr('{n} μέρες πριν').replace('{n}', d)}</button>`).join('')}<button type="button" class="chip" data-stday="0" aria-pressed="${days().includes(0)}">${tr('Όταν βγει το δρομολόγιο')}</button></div></div>
+        <div class="chips">${DAYS.map(d => `<button type="button" class="chip" data-stday="${d}" aria-pressed="${days().includes(d)}">${tr('{n} μέρες πριν').replace('{n}', d)}</button>`).join('')}${window.TCServer.shut() ? '' : `<button type="button" class="chip" data-stday="0" aria-pressed="${days().includes(0)}">${tr('Όταν βγει το δρομολόγιο')}</button>`}</div></div>
         <p class="pad muted">${tr('Οι τιμές είναι για 2η θέση, όπως τις γράφει η σελίδα του Interrail. Η εφαρμογή Rail Planner έχει τον τελευταίο λόγο.')}</p>`;
     }
 
@@ -301,12 +302,20 @@
       const s = store()[k] || {},
         has = A.exp.some(e => e.id === s.exp);
       put(k, {st: 'off'});
-      if (has && (await A.sure(tr('Να φύγει και το έξοδο της κράτησης;'), tr('Ναι, βγάλ’ το')))) {
-        A.hook('expenseDeleted', A.exp.find(e => e.id === s.exp));
-        A.exp = A.exp.filter(e => e.id !== s.exp);
-        put(k, {exp: ''});
-      }
       after();
+      // the money that was paid stays in the expenses, unless they say otherwise
+      const id = A.curId;
+      if (has)
+        A.toast(tr('Το έξοδο της κράτησης έμεινε στα Έξοδα.'), {
+          label: tr('Σβήσε το'),
+          run() {
+            if (A.curId !== id) return;
+            A.hook('expenseDeleted', A.exp.find(e => e.id === s.exp));
+            A.exp = A.exp.filter(e => e.id !== s.exp);
+            put(k, {exp: ''});
+            after();
+          }
+        });
     }
     async function addFile(k) {
       const f = (await TCFiles.pick({accept: 'image/*,application/pdf', doc: true}))?.[0];
@@ -334,9 +343,16 @@
       after();
     }
     window.TCSeats = {
+      NEAR,
       list: T => list(T),
       pending: () => pending(),
       free: () => free(),
+      // the page of the reservations, with this train open
+      show(k) {
+        open = k;
+        location.hash = '#seats';
+        setTimeout(() => [...A.$$('#seatsbody [data-stopen]')].find(b => b.dataset.stopen === k)?.scrollIntoView({block: 'center'}), 350);
+      },
       covered: L => covered(L),
       // the reservation of a row, when there is one
       booked: (di, ri) => list().find(x => x.di === di && x.ri === ri && x.st === 'done') || null
@@ -365,7 +381,7 @@
       click(t, ds) {
         if (ds.stopen) {
           open = open === ds.stopen ? '' : ds.stopen;
-          render();
+          window.TCFold.redraw(A.$('#seatsbody'), 'li[data-seat]', x => x.dataset.seat, '.stf', render);
           return true;
         }
         if (ds.stdone || ds.stsave) {

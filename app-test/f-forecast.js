@@ -1,4 +1,4 @@
-/* Trip Companion — will the money last? (under the trip total in Expenses; window.TCForecast.run)
+/* Dromolo — will the money last? (under the trip total in Expenses; window.TCForecast.run)
    left = budget − spent − fixed costs still to pay − pace × days that remain
    · fixed: what the plan says is paid on a known day (check-in amounts, tickets with a price, compulsory seats). Each one is «paid»
      when an expense fits it; «I paid it» writes that expense. Fixed expenses never count in the pace.

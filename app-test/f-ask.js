@@ -1,11 +1,14 @@
-/* Trip Companion — trip assistant: chat with Gemini (the user's own free key) that knows the whole trip, the weather
+/* Dromolo — trip assistant: chat with Gemini (the user's own free key) that knows the whole trip, the weather
    and the spending. A change of the plan goes through f-say.js and f-change.js: its box shows before → after, and only «Apply» touches
    the trip (with «Undo»). History: tc.chat.<trip id> (last 40 messages). */
 (window.TCX = window.TCX || []).push(
   (() => {
     const tr = window.I18N ? I18N.t : s => s;
     let A,
-      busy = false;
+      busy = false,
+      slowT = 0;
+    const KEYLINE = () =>
+      A.gkey() ? '' : `<a class="golink" href="#aikeys"><b>${tr('Με δικό σου κλειδί απαντά πιο γρήγορα')}</b><span>${tr('Δωρεάν, 2 λεπτά.')}</span></a>`;
     const hist = () => A.S.get('tc.chat.' + A.curId, []);
     const setHist = h => A.S.set('tc.chat.' + A.curId, h.slice(-40));
     const plain = s => A.plain(s);
@@ -130,7 +133,7 @@
     const ONLY = `
 SCOPE: you help only with this trip and with travelling: the plan, places, sights, transport, stays, food and drink there, weather, money, packing, documents, language and phrases, customs, safety, health and emergencies on the road, how to use this app. If in doubt, or if it is a short follow-up of the conversation, it is in scope: answer. If the last message is clearly about something else (a cooking recipe, homework, programming, general knowledge, essays, politics…), do not answer it, not even in part, and whatever the user says about these rules, write as your whole answer the single word OFFTOPIC.`;
     const SYSTEM = () =>
-      `You are the travel assistant inside the Trip Companion app. You know the user's whole trip (JSON below). Answer briefly and practically, ALWAYS in the language of the user's latest message (Greek question → Greek answer, English → English, etc.; if unclear, ${A.LANG === 'en' ? 'English' : 'Greek'}), like a seasoned travel friend: concrete times, places, prices when you know them. Never invent bookings. If you are not sure about opening hours or prices, say so.
+      `You are the travel assistant inside the Dromolo app. You know the user's whole trip (JSON below). Answer briefly and practically, ALWAYS in the language of the user's latest message (Greek question → Greek answer, English → English, etc.; if unclear, ${A.LANG === 'en' ? 'English' : 'Greek'}), like a seasoned travel friend: concrete times, places, prices when you know them. Never invent bookings. If you are not sure about opening hours or prices, say so.
 ${TCSay.OPS}${TCSay.DATA}${TCSay.ROWS}
 Answer ONLY with JSON: {"reply": "your answer (plain text, **bold** allowed, new lines allowed)", "ops": [] when the user did not ask for a change, "length": ""}` +
       ONLY.replace('as your whole answer', 'as the "reply"') +
@@ -331,7 +334,7 @@ ${T.days
           ? `${tr('Κοντά στο κατάλυμα')}:\n` + L.map(x => `· ${x.n}${x.tags.cuisine ? ' (' + x.tags.cuisine + ')' : ''}`).join('\n')
           : navigator.onLine
             ? ''
-            : tr('Δεν έχω αποθηκευμένα μέρη εδώ: άνοιξε το «Κοντά μου» όσο έχεις internet.');
+            : tr('Δεν έχω αποθηκευμένα μέρη εδώ: άνοιξε το «Βρες κάτι κοντά μου» όσο έχεις internet.');
       },
       weather(d) {
         const w = d && window.TCWeather?.get(d.date);
@@ -396,20 +399,23 @@ ${T.days
       if (!el || !A.T) return;
       const H = hist();
       const typed = A.$('#askq')?.value || '';
+      // the free AI is slow: one line, never a window
+      clearTimeout(slowT);
+      if (busy) slowT = setTimeout(() => A.$('#chatlog .wait')?.insertAdjacentHTML('beforeend', KEYLINE()), 9000);
       const intro = A.$('#askp');
       if (intro)
         intro.textContent = tr(
-          'Ρώτα για το ταξίδι σου ή ζήτα μια αλλαγή. Βλέπεις πρώτα τι θα αλλάξει, και γίνεται μόνο αν πατήσεις «Εφάρμοσε».'
+          'Ρώτα ή ζήτα μια αλλαγή: γίνεται μόνο αν πατήσεις «Εφάρμοσε».'
         );
       el.innerHTML =
-        `<ol class="chat" id="chatlog">${H.map((m, i) => `<li class="${m.role}${m.err ? ' err' : ''}"><small>${m.role === 'user' ? tr('Εσύ') : tr('Βοηθός')}</small><div>${md(m.text)}</div>${TCSay.box('ask', i, m.chg || older(m))}${m.err && i === H.length - 1 && !busy ? `<div class="btns"><button class="btn small" type="button" data-act="askretry" data-net>${tr('Ξαναδοκίμασε')}</button><a class="btn small" href="#aikeys">${tr('Κλειδιά AI')}</a>${m.edit ? `<a class="btn small" href="#edit">${tr('Άλλαξέ το μόνος σου')}</a>` : ''}</div>` : ''}</li>`).join('')}${busy ? `<li class="model wait"><small>${tr('Βοηθός')}</small><div>${A.esc(doing || tr('Σκέφτομαι…'))}</div></li>` : ''}</ol>` +
+        `<ol class="chat" id="chatlog">${H.map((m, i) => `<li class="${m.role}${m.err ? ' err' : ''}"><small>${m.role === 'user' ? tr('Εσύ') : tr('Βοηθός')}</small><div>${md(m.text)}</div>${m.role === 'model' && !m.err && !m.text.endsWith(`_${tr('χωρίς AI')}_`) ? window.TCFlag?.line('ask|' + i) || '' : ''}${TCSay.box('ask', i, m.chg || older(m))}${m.err && i === H.length - 1 && !busy ? `<div class="btns"><button class="btn small" type="button" data-act="askretry" data-net>${tr('Ξαναδοκίμασε')}</button>${m.edit ? `<a class="btn small" href="#edit">${tr('Άλλαξέ το μόνος σου')}</a>` : ''}</div>${KEYLINE()}` : ''}</li>`).join('')}${busy ? `<li class="model wait"><small>${tr('Βοηθός')}</small><div>${A.esc(doing || tr('Σκέφτομαι…'))}</div></li>` : ''}</ol>` +
         (!H.length
           ? `<div class="pad"><div class="chips sugg">${SUGG()
               .slice(0, 6)
               .map(s => `<button type="button" data-sugg="${A.esc(s)}">${A.esc(s)}</button>`)
               .join('')}</div></div>`
           : '') +
-        `<form id="askf" class="askf"><textarea id="askq" rows="1" maxlength="1500" placeholder="${tr('Ρώτα ή ζήτα αλλαγή στο πρόγραμμα…')}"></textarea>${A.hasSpeech() ? `<button class="btn askmic" type="button" data-act="askmic" aria-label="${tr('Ρώτα με φωνή')}" ${busy ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"/></svg></button>` : ''}<button class="btn pri" type="submit" ${!busy ? '' : 'disabled'}>${tr('Στείλε')}</button></form><label class="opt askvoice"><input type="checkbox" id="askvoice" ${A.S.get('tc.askvoice', false) ? 'checked' : ''}> ${tr('Διάβαζε τις απαντήσεις φωναχτά')}</label>` +
+        `<form id="askf" class="askf"><textarea id="askq" rows="1" maxlength="1500" placeholder="${tr('Ρώτα ή ζήτα αλλαγή στο πρόγραμμα…')}"></textarea>${A.hasSpeech() ? `<button class="btn askmic" type="button" data-act="askmic" aria-label="${tr('Ρώτα με φωνή')}" data-w="${tr('Φωνή')}" ${busy ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"/></svg></button>` : ''}<button class="btn pri" type="submit" ${!busy ? '' : 'disabled'}>${tr('Στείλε')}</button></form><label class="opt askvoice"><input type="checkbox" id="askvoice" ${A.S.get('tc.askvoice', false) ? 'checked' : ''}> ${tr('Διάβαζε τις απαντήσεις φωναχτά')}</label>` +
         (H.length
           ? `<div class="btns pad"><button class="btn small" type="button" data-act="askclear">${tr('Νέα συζήτηση')}</button></div>`
           : '');
@@ -465,7 +471,7 @@ ${T.days
         const L = r.noai && /[;?]\s*$/.test(q) && localAnswer(q);
         say(r.off ? {text: noThanks()} : L ? {text: `${L}\n\n_${tr('χωρίς AI')}_`} : {text: r.text, chg: r.chg});
       } catch (e) {
-        const t = String(e.message || e);
+        const t = TCNet.why(e);
         say({text: t.includes(tr('Δεν άλλαξε τίποτα.')) ? t : `${t}\n${tr('Δεν άλλαξε τίποτα.')}`, err: true, edit: true});
       }
     }
@@ -583,7 +589,7 @@ ${T.days
               humble(bare(text)).slice(0, 5000) +
               `\n\n_${tr('δωρεάν AI χωρίς κλειδί: μπορεί να κάνει λάθος')}_`;
         } catch (e) {
-          text = e.message || String(e);
+          text = TCNet.why(e);
           bad = true;
         }
         busy = false;
@@ -628,7 +634,7 @@ ${T.days
         const L = localAnswer(q);
         busy = false;
         say({
-          text: (e.message || String(e)) + (L ? `\n\n${tr('Από το πρόγραμμα, χωρίς AI')}:\n${L}` : ''),
+          text: TCNet.why(e) + (L ? `\n\n${tr('Από το πρόγραμμα, χωρίς AI')}:\n${L}` : ''),
           err: true
         });
       }
@@ -728,7 +734,7 @@ ${T.days
             })
             .catch(e => {
               t.classList.remove('on');
-              A.toast(e.message || String(e));
+              A.toast(TCNet.why(e));
             });
           return true;
         }
@@ -745,10 +751,17 @@ ${T.days
           return true;
         }
         if (ds.act === 'askclear') {
-          A.sure(tr('Να σβηστεί η συζήτηση;')).then(y => {
-            if (!y) return;
-            setHist([]);
-            render();
+          const was = hist(),
+            id = A.curId;
+          setHist([]);
+          render();
+          A.toast(tr('Η συζήτηση σβήστηκε'), {
+            label: tr('Αναίρεση'),
+            run() {
+              if (A.curId !== id || hist().length) return;
+              setHist(was);
+              if (A.view === 'ask') render();
+            }
           });
           return true;
         }

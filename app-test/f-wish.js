@@ -1,4 +1,4 @@
-/* Trip Companion — from a few words to a plan (window.TCWish). «ηλιοβασίλεμα, καλό φαγητό, όχι μουσεία» becomes places and
+/* Dromolo — from a few words to a plan (window.TCWish). «ηλιοβασίλεμα, καλό φαγητό, όχι μουσεία» becomes places and
    interests that the step-by-step trip (f-wizard.js) can use; a whole trip in one sentence becomes a filled-in draft of it.
    The AI only proposes names and marks interests (TCAI.quick: the traveller's own key, or a free service without one). Every name
    is looked for near its city on Wikipedia and one that is not there is dropped, so nothing invented enters a trip; what the

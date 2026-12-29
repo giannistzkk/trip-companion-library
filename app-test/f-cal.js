@@ -1,4 +1,4 @@
-/* Trip Companion — my trains in the phone's calendar (#calendar, window.TCCal), without a server and without a permission.
+/* Dromolo — my trains in the phone's calendar (#calendar, window.TCCal), without a server and without a permission.
    One event for every journey that has a time: from, to, platform when written, seat when booked, the reminder that was chosen.
    · times: the zone of the station (TZID + VTIMEZONE made from the phone's own rules, so summer time and a change of country are right);
      after midnight = the next day; the arrival is in the zone of the station where it arrives
@@ -272,7 +272,7 @@
         codes && s?.code ? `${tr('Κωδικός')} ${s.code}` : '',
         x.src ? `${x.src.name}, ${tr('έλεγχος')} ${A.dm(x.src.day)}` : '',
         x.z ? '' : tr('Η ζώνη ώρας του σταθμού δεν είναι γνωστή.'),
-        'Trip Companion'
+        'Dromolo'
       ]
         .filter(Boolean)
         .join('\n');
@@ -282,7 +282,7 @@
         out = [
           'BEGIN:VCALENDAR',
           'VERSION:2.0',
-          'PRODID:-//Trip Companion//Trip Companion//EN',
+          'PRODID:-//Dromolo//Dromolo//EN',
           'CALSCALE:GREGORIAN',
           'METHOD:PUBLISH',
           `X-WR-CALNAME:${escT(plain(A.T.title))}`
@@ -330,7 +330,7 @@
 
     // ---------- into the calendar
     const file = L => ({
-      name: `trip-companion-${A.ymd(new Date(L[0].w))}.ics`,
+      name: `dromolo-${A.ymd(new Date(L[0].w))}.ics`,
       blob: new Blob([ics(L)], {type: 'text/calendar;charset=utf-8'})
     });
     const b64u = u8 => {
@@ -433,7 +433,7 @@
               ...S.gone.map(o => `<p>${tr('Δεν υπάρχει πια, σβήσ’ το εσύ')}: ${A.esc(o.label)}, ${when(o.w)}</p>`)
             ].join(
               ''
-            )}<p class="muted">${tr('Αν κάτι φανεί δύο φορές, σβήσε το παλιό. Για να τα βρεις όλα, γράψε «Trip Companion» στην αναζήτηση του ημερολογίου.')}</p>${S.gone.length ? `<button class="btn small" type="button" data-act="calgone">${tr('Τα έσβησα')}</button>` : ''}</div></div>`
+            )}<p class="muted">${tr('Αν κάτι φανεί δύο φορές, σβήσε το παλιό. Για να τα βρεις όλα, γράψε «Dromolo» (ή το παλιό όνομα, «Trip Companion») στην αναζήτηση του ημερολογίου.')}</p>${S.gone.length ? `<button class="btn small" type="button" data-act="calgone">${tr('Τα έσβησα')}</button>` : ''}</div></div>`
           : S.ts
             ? `<div class="pad"><p class="muted">${tr('Το πρόγραμμα δεν άλλαξε από τότε που γέμισες το ημερολόγιο.')} (${A.dm(A.ymd(new Date(S.ts)))})</p></div>`
             : '',
@@ -451,7 +451,7 @@
         S.none.length
           ? `<div class="sec"><h3>${tr('Δεν μπαίνουν: δεν έχουν ώρα')}</h3><ul class="nxl call">${S.none.map(x => `<li class="wide">${A.leg({t: '—', date: x.d.date, a: x.from || '…', b: x.to || '…', more: `<a class="btn small" href="#today" data-go="${x.di + 1}">${tr('Όλη η μέρα')} ${x.di + 1}</a>`})}</li>`).join('')}</ul></div>`
           : '',
-        `<div class="pad"><p class="muted">${tr('Οι ώρες είναι στην τοπική ώρα κάθε σταθμού. Τα αστικά λεωφορεία μένουν έξω.')} ${tr('Αν το ημερολόγιο σε ρωτήσει πού να μπουν, διάλεξε ένα ξεχωριστό, π.χ. «Ταξίδι»: μετά τα σβήνεις όλα μαζί.')}</p></div>`
+        `<div class="pad"><p class="muted">${tr('Οι ώρες είναι στην τοπική ώρα κάθε σταθμού.')}${TCHelp.q(tr('Τα αστικά λεωφορεία μένουν έξω.') + ' ' + tr('Αν το ημερολόγιο σε ρωτήσει πού να μπουν, διάλεξε ένα ξεχωριστό, π.χ. «Ταξίδι»: μετά τα σβήνεις όλα μαζί.'))}</p></div>`
       ].join('');
       if (P.ios) {
         const id = part ? {part: pick, all: S.L} : {all: S.L};
@@ -483,7 +483,7 @@
       el.innerHTML =
         note() ||
         (journeys().out.length
-          ? `<a class="golink" href="#calendar"><b>${tr('Βάλε τα τρένα στο ημερολόγιο')}</b><span>${tr('Κάθε μετακίνηση με την ώρα της, στο ημερολόγιο του κινητού.')}</span></a>`
+          ? `<a class="golink" href="#calendar"><b>${tr('Βάλε τα τρένα στο ημερολόγιο του κινητού')}</b><span>${tr('Κάθε μετακίνηση με την ώρα της, στο ημερολόγιο του κινητού.')}</span></a>`
           : '');
     }
     window.TCCal = {state, note};
@@ -527,7 +527,7 @@
           }
           give(L, ds.cal === 'share')
             .then(done)
-            .catch(e => A.toast(e.message || String(e)));
+            .catch(e => A.toast(TCNet.why(e)));
           return true;
         }
         if (ds.act === 'calyes' || ds.act === 'calno') {

@@ -1,4 +1,4 @@
-/* Trip Companion — the group in step by itself, without an account and without a server of ours.
+/* Dromolo — the group in step by itself, without an account and without a server of ours.
    · Off until somebody turns it on. That phone makes a random key (AES-256), which leaves it only inside the invitation
      (QR or text) that the friends open. Everything is encrypted with it on the phone, before it is sent.
    · It travels through free public Nostr relays (list: config.json «nostr»). They keep the last version of each phone's packet,
@@ -142,7 +142,7 @@
         }
         c.err = '';
       } catch (e) {
-        c.err = e.message || String(e);
+        c.err = TCNet.why(e);
       }
       c.busy = false;
       paint();
@@ -179,6 +179,7 @@
       // nothing is redrawn under somebody's fingers
       while (typing()) await new Promise(r => setTimeout(r, 700));
       if (cur !== c) return;
+      if (c.id && (G(c.id)?.seen?.[k] || 0) >= s) return; // the same packet from another relay, while this one waited
       if (!c.id) {
         // the first plan after an invitation makes the trip
         if (!P.trip) {
@@ -218,7 +219,7 @@
         .slice(0, 4);
     async function connect() {
       const g = wait || (A.T && G());
-      if (!g?.key || document.hidden || !navigator.onLine) return drop();
+      if (!g?.key || document.hidden || !navigator.onLine || window.TCMove?.off()) return drop();
       if (cur && cur.key === g.key && cur.socks.some(w => w.readyState < 2)) return;
       drop();
       const c = (cur = {
@@ -317,18 +318,33 @@
       window.TCGroup.render();
       return true;
     }
-    async function leave() {
-      const c = cur,
-        n = G()?.sent ? MAXP : 0;
-      // my packets on the relays are replaced by empty ones that expire at once
-      if (c?.up && n) {
-        const at = Math.max(Math.floor(TCClock.real() / 1000), (G()?.at || 0) + 1);
-        for (const k of ['t0', 't1', 't2', 'd0', 'd1']) {
-          const e = await event(c, `${c.topic}-${k}`, '', at, at + 60);
-          c.socks.forEach(w => w.readyState === 1 && w.send(JSON.stringify(['EVENT', e])));
-        }
-        await new Promise(r => setTimeout(r, 400));
+    // my packets on the relays are replaced by empty ones that expire at once
+    async function wipe() {
+      const c = cur;
+      if (!c?.up || !G()?.sent) return;
+      const at = Math.max(Math.floor(TCClock.real() / 1000), (G()?.at || 0) + 1);
+      for (const k of ['t0', 't1', 't2', 'd0', 'd1']) {
+        const e = await event(c, `${c.topic}-${k}`, '', at, at + 60);
+        c.socks.forEach(w => w.readyState === 1 && w.send(JSON.stringify(['EVENT', e])));
       }
+      await new Promise(r => setTimeout(r, 400));
+    }
+    // Somebody left: another key, so whoever has the old invitation gets nothing more. The trip keeps its number (tc.gid): the friends who
+    // stay open the new invitation and go on with the same trip and expenses, also with an older version of the app.
+    async function renew() {
+      const id = A.curId;
+      if (!(await A.sure(tr('Φτιάχνεται νέο κλειδί. Όποιος έφυγε κρατά ό,τι είχε ήδη πάρει, αλλά δεν παίρνει πια τίποτα καινούργιο. Στείλε τη νέα πρόσκληση σε όσους μένουν: μέχρι να την ανοίξουν δεν παίρνουν αλλαγές. Τα έξοδα και το πρόγραμμα μένουν όπως είναι.'), tr('Νέα παρέα')))) return;
+      if (A.curId !== id || !G()) return;
+      await wipe().catch(() => {});
+      A.S.set(K(id), {key: rnd(), sk: rnd(), seen: {}, sent: {}, last: null});
+      drop();
+      invite = true;
+      connect();
+      await drawQr();
+      A.done(tr('Έτοιμη η νέα πρόσκληση'));
+    }
+    async function leave() {
+      await wipe();
       A.S.del(K());
       drop();
       invite = false;
@@ -379,7 +395,8 @@
         <details class="kguide"><summary>${tr('Ποιος βλέπει τα δεδομένα μας;')}</summary><ul><li>${tr('Μόνο όποιος έχει την πρόσκλησή σου. Όλα κλειδώνονται στο κινητό πριν φύγουν.')}</li><li>${tr('Περνούν από δωρεάν δημόσιους κόμβους (Nostr). Αυτοί βλέπουν ένα κλειδωμένο πακέτο, την ώρα, το μέγεθός του και τη διεύθυνση IP, όχι ονόματα, ταξίδι ή ποσά.')}</li><li>${tr('Πηγαίνουν και οι σημειώσεις του ημερολογίου σου. Δεν πηγαίνουν φωτογραφίες, έγγραφα και κλειδιά.')}</li><li>${tr('Χωρίς λογαριασμό. Το κλείνεις όποτε θέλεις· μένουν το αρχείο και το QR.')}</li></ul></details>
         <div class="btns"><button class="btn pri" type="button" data-act="glon" data-net>${tr('Άνοιξέ τον')}</button><button class="btn" type="button" data-act="gljoin">${tr('Έχω πρόσκληση')}</button></div></div>`;
       return `<div class="sec glive"><h3>${tr('Ζωντανός συγχρονισμός')}</h3><p id="glstate" role="status">${A.esc(state())}</p>
-      ${invite && qr ? `<div class="qrbox">${qr}</div><p class="muted">${tr('Ο φίλος πατάει «Έχω πρόσκληση» και σκανάρει. Δείξε ή στείλε την πρόσκληση μόνο σε όσους ταξιδεύουν: όποιος την έχει βλέπει τα πάντα.')}</p><div class="btns"><button class="btn small" type="button" data-act="glshare">${tr('Στείλε την ως μήνυμα')}</button><button class="btn small" type="button" data-act="glinvite">${tr('Κλείσιμο')}</button></div>` : `<div class="btns"><button class="btn pri" type="button" data-act="glinvite">${tr('Κάλεσε φίλο')}</button><button class="btn" type="button" data-act="gloff">${tr('Σταμάτησέ τον')}</button></div>`}</div>`;
+      ${invite && qr ? `<div class="qrbox">${qr}</div><p class="muted">${tr('Ο φίλος πατάει «Έχω πρόσκληση» και σκανάρει. Δείξε ή στείλε την πρόσκληση μόνο σε όσους ταξιδεύουν: όποιος την έχει βλέπει τα πάντα.')}</p><div class="btns"><button class="btn small" type="button" data-act="glshare">${tr('Στείλε την ως μήνυμα')}</button><button class="btn small" type="button" data-act="glinvite">${tr('Κλείσιμο')}</button></div>` : `<div class="btns"><button class="btn pri" type="button" data-act="glinvite">${tr('Κάλεσε φίλο')}</button><button class="btn" type="button" data-act="gloff">${tr('Σταμάτησέ τον')}</button></div>
+      <div class="glnew"><p class="muted">${tr('Έφυγε κάποιος από την παρέα; Ένας από εσάς φτιάχνει νέα, για να μη βλέπει πια τις αλλαγές.')}</p><div class="btns"><button class="btn small" type="button" data-act="glnew">${tr('Νέα παρέα')}</button></div></div>`}</div>`;
     }
     async function askCode() {
       const f = await window.TCCam?.open({
@@ -395,7 +412,8 @@
         window.TCSync = {
           join,
           html,
-          _test: {seal, open, creds, event, start, push, connect, got, G, cur: () => cur, code, leave, relays}
+          pause: (on = true) => (on ? drop() : connect()), // (while the trips go to the other app, f-move.js)
+          _test: {seal, open, creds, event, start, push, connect, got, G, cur: () => cur, code, leave, renew, relays}
         };
         wait = A.S.get('tc.gjoin', null);
         addEventListener('online', connect);
@@ -441,10 +459,11 @@
             else window.TCGroup.render();
           },
           glshare: () => {
-            const text = `${tr('Έλα στο ταξίδι μας')} «${A.T.title}»: ${tr('αντίγραψε όλο το μήνυμα και στην εφαρμογή Trip Companion άνοιξε Παρέα → Έχω πρόσκληση.')}\n${code()}`;
+            const text = `${tr('Έλα στο ταξίδι μας')} «${A.T.title}»: ${tr('αντίγραψε όλο το μήνυμα και στην εφαρμογή Dromolo άνοιξε Παρέα → Έχω πρόσκληση.')}\n${code()}`;
             if (window.Capacitor?.isNativePlatform?.()) TCFiles.shareText(text);
             else A.copyText(text).then(ok => ok && A.toast(tr('Αντιγράφηκε')));
           },
+          glnew: () => renew(),
           gloff: () => leave()
         }[ds.act];
         if (!f) return false;

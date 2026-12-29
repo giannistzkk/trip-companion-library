@@ -1,4 +1,4 @@
-/* Trip Companion — after the trip (#memories):
+/* Dromolo — after the trip (#memories):
    · a short video of the trip made on the phone: title, the route drawing itself over the stops, the journal photos with
      a slow zoom and the day under them, and the numbers at the end — canvas + MediaRecorder (MP4 where the phone can, WebM
      otherwise), 9:16 for stories;
@@ -177,17 +177,20 @@
         ]);
       });
       const C = D.S.countries?.length || 0,
-        saved = Math.max(0, (D.S.flyAll || 0) - (D.S.co2 || 0));
+        TT = window.TCTense,
+        N = TT?.soFar() || D.S,
+        two = (a, b) => (TT ? TT.pair(a.toLocaleString(I18N.loc), b.toLocaleString(I18N.loc)) : b.toLocaleString(I18N.loc)),
+        saved = Math.max(0, (N.flyAll || 0) - (N.co2 || 0));
       scenes.push([
         3.2,
         t => {
           g.fillStyle = '#0b0b0b';
           g.fillRect(0, 0, W, H);
           const rows = [
-            [tr('Μέρες'), A.T.days.length],
-            [tr('Χώρες'), C],
-            ['km', Math.round(D.S.total || 0)],
-            [tr('CO₂ γλίτωσα'), Math.round(saved) + ' kg']
+            [tr('Μέρες'), two(N.days ?? A.T.days.length, A.T.days.length)],
+            [tr('Χώρες'), two(N.countries?.length || 0, C)],
+            ['km', two(Math.round(N.total || 0), Math.round(D.S.total || 0))],
+            [TT?.co2() || tr('CO₂ που γλίτωσα'), two(Math.round(saved), Math.round(Math.max(0, (D.S.flyAll || 0) - (D.S.co2 || 0)))) + ' kg']
           ];
           rows.forEach(([l, v], i) => {
             const a = Math.max(0, Math.min(1, t * 4 - i * 0.5));
@@ -197,14 +200,15 @@
             g.fillText(A.capsText(String(l)).toUpperCase(), 64, 360 + i * 190);
             g.fillStyle = '#fff';
             g.font = F(800, 96);
-            g.fillText(typeof v === 'number' ? v.toLocaleString(I18N.loc) : v, 64, 460 + i * 190);
+            for (let s = 96; s > 40 && g.measureText(v).width > W - 128; ) g.font = F(800, (s -= 6));
+            g.fillText(v, 64, 460 + i * 190);
           });
           g.globalAlpha = 1;
           g.fillStyle = '#e4002b';
           g.fillRect(0, H - 10, W, 10);
           g.fillStyle = '#fff';
           g.font = F(700, 24);
-          g.fillText('TRIP COMPANION', 64, H - 60);
+          TCMark.by(g, 'DROMOLO', 64, H - 60);
         }
       ]);
       function wrap(s, x, y, lh, maxW) {
@@ -464,7 +468,7 @@
           }
           g.fillStyle = '#9a9a9a';
           g.font = F(600, 18);
-          g.fillText(`${plain(A.T.title)} · Trip Companion`, M, PH - 50);
+          TCMark.by(g, `Dromolo · ${plain(A.T.title)}`, M, PH - 50);
         }
       }
       alb.p = 1;
@@ -476,7 +480,9 @@
     function yearStats(y) {
       const CO2 = window.TCX.find(x => x._test?.CO2)?._test.CO2 || {train: 35, flight: 200},
         P = window.TCX.find(x => x._test?.countryOf)?._test;
-      const out = {trips: [], days: 0, km: 0, train: 0, co2: 0, fly: 0, countries: new Set()};
+      const zero = () => ({trips: [], days: 0, km: 0, train: 0, co2: 0, fly: 0, countries: new Set()}),
+        t0 = A.today(),
+        out = {...zero(), was: zero()}; // was: only until today
       A.trips.forEach(t => {
         const T = A.S.get('tc.trip.' + t.id, null);
         if (!T?.days?.length) return;
@@ -484,21 +490,42 @@
         if (!days.length) return;
         out.trips.push(T.title);
         out.days += days.length;
+        const past = days.filter(d => d.date <= t0);
+        if (past.length) out.was.trips.push(T.title);
+        out.was.days += past.length;
         days.forEach(d => {
           const c = P?.countryOf(d);
-          if (c) out.countries.add(tr(c[1]));
+          if (c) for (const o of d.date <= t0 ? [out, out.was] : [out]) o.countries.add(tr(c[1]));
         });
         try {
           (window.TCMap?.legs(T) || [])
             .filter(l => !l.missing && T.days[l.di]?.date.startsWith(String(y)))
             .forEach(l => {
-              out.km += l.dist;
-              if (l.r.mode === 'train') out.train += l.dist;
-              out.co2 += (l.dist * (CO2[l.r.mode] ?? 50)) / 1000;
-              if (l.r.mode !== 'walk') out.fly += (l.dist * CO2.flight) / 1000;
+              for (const o of T.days[l.di].date <= t0 ? [out, out.was] : [out]) {
+                o.km += l.dist;
+                if (l.r.mode === 'train') o.train += l.dist;
+                o.co2 += (l.dist * (CO2[l.r.mode] ?? 50)) / 1000;
+                if (l.r.mode !== 'walk') o.fly += (l.dist * CO2.flight) / 1000;
+              }
             });
         } catch (e) {}
       });
+      // the numbers as they are read: «12 / 30» while the year is going on
+      out.ph = !out.was.days ? 'before' : out.was.days < out.days ? 'now' : 'after';
+      const n = f => {
+        const x = Math.round(f(out)).toLocaleString(I18N.loc),
+          w = Math.round(f(out.was)).toLocaleString(I18N.loc);
+        return out.ph === 'now' && w !== x ? `${w} / ${x}` : x;
+      };
+      out.rows = [
+        [tr('Ταξίδια'), n(o => o.trips.length)],
+        [tr('Μέρες'), n(o => o.days)],
+        [tr('Χώρες'), n(o => o.countries.size)],
+        ['km', n(o => o.km)],
+        [tr('με τρένο'), n(o => o.train)],
+        [out.ph === 'after' ? tr('CO₂ γλίτωσα') : out.ph === 'now' ? tr('CO₂ λιγότερο') : tr('CO₂ που θα γλιτώσω'), n(o => Math.max(0, o.fly - o.co2)) + ' kg']
+      ];
+      out.say = out.ph === 'before' ? tr('Όπως τη σχεδίασες') : out.ph === 'now' ? tr('Ως σήμερα / σε όλη τη χρονιά') : '';
       return out;
     }
     function years() {
@@ -513,8 +540,8 @@
         year = Ys.includes(TCClock.realDate().getFullYear()) ? TCClock.realDate().getFullYear() : Ys[Ys.length - 1];
       const Y = yearStats(year);
       return `<div class="sec"><h3>${tr('Η χρονιά σου')} · ${year}</h3>${Ys.length > 1 ? `<div class="seg" role="group">${Ys.map(y => `<button type="button" data-year="${y}" aria-pressed="${y === year}">${y}</button>`).join('')}</div>` : ''}
-      <div class="stbig"><div><small>${tr('Ταξίδια')}</small><b>${Y.trips.length}</b></div><div><small>${tr('Μέρες')}</small><b>${Y.days}</b></div><div><small>${tr('Χώρες')}</small><b>${Y.countries.size}</b></div></div>
-      <div class="stbig"><div><small>km</small><b>${Math.round(Y.km).toLocaleString(I18N.loc)}</b></div><div><small>${tr('με τρένο')}</small><b>${Math.round(Y.train).toLocaleString(I18N.loc)}</b></div><div><small>${tr('CO₂ γλίτωσα')}</small><b>${Math.round(Math.max(0, Y.fly - Y.co2))} kg</b></div></div>
+      ${Y.say ? `<p class="muted">${Y.say}</p>` : ''}
+      ${[0, 3].map(k => `<div class="stbig">${Y.rows.slice(k, k + 3).map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>`).join('')}
       <p class="muted">${A.esc(Y.trips.join(' · '))}${Y.countries.size ? ' — ' + A.esc([...Y.countries].join(', ')) : ''}</p>
       <div class="btns"><button class="btn small" type="button" data-act="myear">${tr('Κοινοποίηση εικόνας')}</button></div></div>`;
     }
@@ -535,24 +562,22 @@
       g.fillStyle = '#fff';
       g.font = F(800, 170);
       g.fillText(String(year), 64, 290);
-      const rows = [
-        [tr('Ταξίδια'), Y.trips.length],
-        [tr('Μέρες'), Y.days],
-        [tr('Χώρες'), Y.countries.size],
-        ['km', Math.round(Y.km).toLocaleString(I18N.loc)],
-        [tr('με τρένο'), Math.round(Y.train).toLocaleString(I18N.loc) + ' km'],
-        [tr('CO₂ γλίτωσα'), Math.round(Math.max(0, Y.fly - Y.co2)) + ' kg']
-      ];
-      rows.forEach(([l, v], i) => {
+      if (Y.say) {
+        g.fillStyle = '#d0d0d0';
+        g.font = F(600, 30);
+        g.fillText(Y.say, 72, 338);
+      }
+      Y.rows.forEach(([l, v], i) => {
         const x = 72 + (i % 2) * 480,
           y = 420 + Math.floor(i / 2) * 200;
         g.fillStyle = '#333';
         g.fillRect(x, y - 60, 420, 2);
         g.fillStyle = '#9a9a9a';
-        g.font = F(700, 24);
-        g.fillText(A.capsText(String(l)).toUpperCase(), x, y - 20);
+        const L = A.capsText(String(l)).toUpperCase();
+        for (let s = 24; (g.font = F(700, s)), s > 15 && g.measureText(L).width > 420; ) s--;
+        g.fillText(L, x, y - 20);
         g.fillStyle = '#fff';
-        g.font = F(800, 80);
+        for (let s = 80; (g.font = F(800, s)), s > 34 && g.measureText(String(v)).width > 420; ) s -= 4;
         g.fillText(String(v), x, y + 70);
       });
       g.fillStyle = '#d0d0d0';
@@ -572,7 +597,7 @@
       if (line) g.fillText(line.trim(), 72, yy);
       g.fillStyle = '#fff';
       g.font = F(700, 26);
-      g.fillText('TRIP COMPANION', 72, 1290);
+      TCMark.by(g, 'DROMOLO', 72, 1290);
       return new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
     }
     function paintProgress() {
@@ -586,7 +611,7 @@
       if (!el || !A.T) return;
       const D = data(),
         n = D.days.reduce((s, x) => s + (x.e.photos?.length || 0), 0);
-      el.innerHTML = `<div class="sec"><h3>${tr('Βίντεο του ταξιδιού')}</h3><p class="muted">${tr('Τίτλος, η διαδρομή που ζωγραφίζεται πάνω στον χάρτη, οι φωτογραφίες του ημερολογίου και οι αριθμοί στο τέλος. Κάθετο, για stories.')} ${n} ${trn(n, tr('φωτογραφία'), tr('φωτογραφίες'))}.</p>
+      el.innerHTML = `<div class="sec"><h3>${tr('Βίντεο του ταξιδιού')}</h3><p class="muted">${tr('Κάθετο, για stories.')}${TCHelp.q(tr('Τίτλος, η διαδρομή που ζωγραφίζεται πάνω στον χάρτη, οι φωτογραφίες του ημερολογίου και οι αριθμοί στο τέλος.'))} ${n} ${trn(n, tr('φωτογραφία'), tr('φωτογραφίες'))}.</p>
         ${vid.busy ? `<div class="mbar" id="vidp"><i></i></div><p class="muted">${tr('Γράφεται σε πραγματικό χρόνο· άφησε την οθόνη ανοιχτή.')}</p>` : ''}
         ${vid.url ? `<video class="mvid" src="${vid.url}" controls playsinline></video>` : ''}
         <div class="xl">${tr('Διάρκεια')}</div><div class="seg" role="group">${[15, 30, 60].map(d => `<button type="button" data-vopt="dur:${d}" aria-pressed="${vopt().dur === d}">${d}″</button>`).join('')}</div>
@@ -604,10 +629,10 @@
         <div class="btns"><button class="btn pri" type="button" data-act="mvid" ${vid.busy ? 'disabled' : ''}>${vid.url ? tr('Φτιάξε ξανά') : tr('Φτιάξε το βίντεο')}</button>${vid.blob ? `<button class="btn" type="button" data-act="mvidshare">${tr('Κοινοποίηση')}</button>` : ''}</div>
         ${vid.type && /webm/.test(vid.type) ? `<p class="muted">${tr('Το κινητό έγραψε WebM· το Instagram μπορεί να θέλει MP4 (το μετατρέπει η Συλλογή ή το CapCut).')}</p>` : ''}</div>
       ${yearHtml()}
-      <div class="sec"><h3>${tr('Άλμπουμ σε PDF')}</h3><p class="muted">${tr('Το ημερολόγιο σαν βιβλίο: εξώφυλλο, και κάθε μέρα με το κείμενο και τις φωτογραφίες της. Για εκτύπωση ή για να το στείλεις.')} ${D.days.length} ${trn(D.days.length, tr('μέρα'), tr('μέρες'))}.</p>
+      <div class="sec"><h3>${tr('Άλμπουμ σε PDF')}</h3><p class="muted">${tr('Το ημερολόγιο σαν βιβλίο: εξώφυλλο, και κάθε μέρα με το κείμενο και τις φωτογραφίες της.')}${TCHelp.q(tr('Για εκτύπωση ή για να το στείλεις.'))} ${D.days.length} ${trn(D.days.length, tr('μέρα'), tr('μέρες'))}.</p>
         ${alb.busy ? `<div class="mbar" id="albp"><i></i></div>` : ''}
         <div class="btns"><button class="btn" type="button" data-act="malbum" ${alb.busy || !D.days.length ? 'disabled' : ''}>${tr('Φτιάξε το άλμπουμ')}</button></div></div>
-      ${!D.days.length ? `<div class="pad"><p class="muted">${tr('Γράψε στο Ημερολόγιο ή πρόσθεσε φωτογραφίες (Χρονολόγιο) για να βγουν βίντεο και άλμπουμ.')}</p><div class="btns"><a class="btn small" href="#journal">${tr('Ημερολόγιο')}</a><a class="btn small" href="#timeline">${tr('Χρονολόγιο')}</a></div></div>` : ''}`;
+      ${!D.days.length ? `<div class="pad"><p class="muted">${tr('Γράψε στο «Το ημερολόγιό μου» ή βάλε φωτογραφίες στο «Οι φωτογραφίες ανά μέρα», για να βγουν βίντεο και άλμπουμ.')}</p><div class="btns"><a class="btn small" href="#journal">${tr('Το ημερολόγιό μου')}</a><a class="btn small" href="#timeline">${tr('Χρονολόγιο')}</a></div></div>` : ''}`;
       paintProgress();
     }
     const fname = ext => A.fileName(plain(A.T.title), ext);
@@ -631,7 +656,7 @@
               vid.type = b.type;
               vid.url = URL.createObjectURL(b);
             })
-            .catch(e => A.toast(e.message || String(e)))
+            .catch(e => A.toast(TCNet.why(e)))
             .finally(() => {
               vid.busy = false;
               render();
@@ -640,7 +665,7 @@
         }
         if (ds.act === 'mvidshare' && vid.blob) {
           TCFiles.share(vid.blob, fname(/mp4/.test(vid.type) ? 'mp4' : 'webm')).catch(e =>
-            A.toast(e.message || String(e))
+            A.toastTCNet.why(e)
           );
           return true;
         }
@@ -657,8 +682,8 @@
         }
         if (ds.act === 'myear') {
           yearImage()
-            .then(b => TCFiles.share(b, `trip-companion-${year}.jpg`))
-            .catch(e => A.toast(e.message || String(e)));
+            .then(b => TCFiles.share(b, `dromolo-${year}.jpg`))
+            .catch(e => A.toast(TCNet.why(e)));
           return true;
         }
         if (ds.act === 'malbum') {
@@ -666,7 +691,7 @@
           render();
           album()
             .then(b => TCFiles.share(b, A.fileName(plain(A.T.title) + '-album', 'pdf')))
-            .catch(e => A.toast(e.message || String(e)))
+            .catch(e => A.toast(TCNet.why(e)))
             .finally(() => {
               alb.busy = false;
               render();

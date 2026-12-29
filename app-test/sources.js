@@ -1,4 +1,4 @@
-/* Trip Companion — where the timetables of our server come from (made by app/make_sources.js, do not edit).
+/* Dromolo — where the timetables of our server come from (made by app/make_sources.js, do not edit).
    missing: countries whose railway is not in it · part: one company is not. The server's own list replaces this one (f-server.js). */
 window.TCSources = {
   missing: {"PT":"CP","GB":"National Rail","HR":"HŽ","BA":"ŽFBH","RS":"Srbija Voz","ME":"ŽPCG","MK":"ŽRSM","GR":"Hellenic Train","RO":"CFR Călători","TR":"TCDD","HU":"MÁV","SI":"SŽ","US":"Amtrak","CA":"VIA Rail","UA":"Ukrzaliznytsia"},

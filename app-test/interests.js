@@ -1,4 +1,4 @@
-/* Trip Companion — what the traveller likes, in one place (window.TCLikes): which kinds of place and which words belong to each
+/* Dromolo — what the traveller likes, in one place (window.TCLikes): which kinds of place and which words belong to each
    interest, and how much each thing weighs when a day is built (f-fill.js, f-day.js). Change the numbers here, nowhere else.
    kinds: numbers of KINDS in f-fill.js (0 museum, 1 palace, 2 church, 3 park, 4 view, 5 water, 6 market, 7 street/square,
    8 building, 9 sport, 10 night, 11 food). re: words of the Wikipedia description (English). find: an extra search when the

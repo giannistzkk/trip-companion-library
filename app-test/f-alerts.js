@@ -1,4 +1,4 @@
-/* Trip Companion — on the road:
+/* Dromolo — on the road:
    · «Now / Next» bar on Today with a live countdown
    · local notifications (no internet, no server): before every departure, wake-up, «time to leave», rain in the forecast
    · a real alarm in the phone's Clock app for the wake-up time (native TCNative plugin)
@@ -666,11 +666,11 @@
       <div class="xrow" style="margin-top:4px"><label class="xl" for="nfbefore">${tr('Πριν από κάθε αναχώρηση')}</label><select id="nfbefore" ${c.on ? '' : 'disabled'}>${[10, 15, 20, 30, 45, 60, 90].map(m => `<option value="${m}" ${m === c.before ? 'selected' : ''}>${m}′</option>`).join('')}</select></div>
       ${sw('wake', tr('Ξύπνημα'), tr('Στην ώρα «Ξύπνημα» της μέρας, με το πρώτο πράγμα του προγράμματος.'))}
       ${sw('leave', tr('Ώρα να φύγεις'), tr('Στην ώρα «Φεύγεις» της μέρας.'))}
-      ${sw('delay', tr('Αν αργεί το τρένο μου'), tr('Τρεις έλεγχοι πριν από κάθε τρένο (90′, 45′, 20′). Θέλει internet, και δουλεύει στις χώρες που δίνουν ζωντανά δεδομένα.'))}
+      ${window.TCServer.shut() ? '' : sw('delay', tr('Αν αργεί το τρένο μου'), tr('Τρεις έλεγχοι πριν από κάθε τρένο (90′, 45′, 20′). Θέλει internet, και δουλεύει στις χώρες που δίνουν ζωντανά δεδομένα.'))}
       ${sw('live', tr('Μόνιμη ειδοποίηση με αντίστροφη μέτρηση'), tr('Τη μέρα που ταξιδεύεις: το επόμενο τρένο με αντίστροφη μέτρηση, και «+ €» για έξοδο χωρίς να ανοίξεις την εφαρμογή.'))}
       ${sw('eve', tr('Σύνοψη το βράδυ (21:00)'), tr('Το αυριανό ξύπνημα, το πρώτο τρένο με την αποβάθρα αν είναι γνωστή, ο καιρός και «φόρτισε το powerbank».'))}
       ${sw('rain', tr('Βροχή'), tr('Το πρωί, αν η πρόγνωση δίνει βροχή 50% ή πάνω, με το «Αν κάτι πάει στραβά» της μέρας.'))}
-      ${P && exact === 'denied' && c.on ? `<div class="note urgent">${tr('Για να έρχονται στο λεπτό, επίτρεψε «Ξυπνητήρια και υπενθυμίσεις» στην εφαρμογή.')}<div class="btns"><button class="btn small" type="button" data-act="nfexact">${tr('Άνοιγμα ρυθμίσεων')}</button></div></div>` : ''}
+      ${P && exact === 'denied' && c.on ? `<div class="note urgent">${tr('Οι υπενθυμίσεις μπορεί να έρχονται λίγα λεπτά αργότερα. Για να έρχονται στην ώρα τους, επίτρεψε «Ξυπνητήρια και υπενθυμίσεις».')}<div class="btns"><button class="btn small" type="button" data-act="nfexact">${tr('Άνοιγμα ρυθμίσεων')}</button></div></div>` : ''}
       ${c.on ? `<div class="btns"><button class="btn small" type="button" data-act="nftest">${tr('Δοκιμαστική ειδοποίηση')}</button></div>` : ''}</div>
       ${c.on ? window.TCTurn.box() : ''}
       ${
@@ -685,7 +685,7 @@
               )}</ul><p class="muted">${tr('Οι ώρες είναι στην ώρα του κινητού σου τώρα· η εφαρμογή λογαριάζει τη διαφορά ώρας της χώρας κάθε μέρας.')}</p></div>`
           : ''
       }
-      ${NAT() ? `<div class="sec"><h3>${tr('Widget στην αρχική οθόνη')}</h3><p class="muted">${tr('Πάτα παρατεταμένα σε κενό σημείο της αρχικής οθόνης → Widgets → Trip Companion. Δείχνει την επόμενη μετακίνηση χωρίς να ανοίξεις την εφαρμογή.')}</p></div>` : ''}`;
+      ${NAT() ? `<div class="sec"><h3>${tr('Widget στην αρχική οθόνη')}</h3><p class="muted">${tr('Πάτα παρατεταμένα σε κενό σημείο της αρχικής οθόνης → Widgets → Dromolo. Δείχνει την επόμενη μετακίνηση χωρίς να ανοίξεις την εφαρμογή.')}</p></div>` : ''}`;
     }
     // ---------- widget + alarm (native)
     function pushWidget() {
@@ -807,13 +807,16 @@
           NAT()
             .alarm({hour: Math.floor(m / 60), minute: m % 60, message: `${tr('Ταξίδι')}: ${ds.alabel || ''}`})
             .then(() => A.done(tr('Το ξυπνητήρι μπήκε στο ρολόι')))
-            .catch(e => A.toast(e.message || tr('Δεν μπήκε το ξυπνητήρι')));
+            .catch(e => A.toast(I18N.ours(e.message) ? e.message : tr('Δεν μπήκε το ξυπνητήρι')));
           return true;
         }
         if (ds.act === 'nfexact') {
           LN()
             ?.changeExactNotificationSetting?.()
-            .then(() => renderView());
+            .then(() => {
+              schedule(); // (what is already planned was planned without it)
+              renderView();
+            });
           return true;
         }
         if (ds.act === 'nftest') {
@@ -823,7 +826,7 @@
               notifications: [
                 {
                   id: 999,
-                  title: tr('Δοκιμή') + ' · Trip Companion',
+                  title: tr('Δοκιμή') + ' · Dromolo',
                   body: tr('Έτσι θα έρχονται οι ειδοποιήσεις του ταξιδιού.'),
                   channelId: 'trip',
                   schedule: {at: new Date(TCClock.real() + 5000), allowWhileIdle: true},
@@ -832,7 +835,7 @@
               ]
             });
             A.toast(tr('Σε 5 δευτερόλεπτα'));
-          })().catch(e => A.toast(e.message));
+          })().catch(e => A.toast(TCNet.why(e)));
           return true;
         }
         return false;

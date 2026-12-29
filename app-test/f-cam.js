@@ -1,4 +1,4 @@
-/* Trip Companion — the camera inside the app (photos, documents, receipts, QR codes), in the app's own look.
+/* Dromolo — the camera inside the app (photos, documents, receipts, QR codes), in the app's own look.
    TCCam.open({mode: 'photo' | 'doc' | 'qr', multi, onCode}) → [File] (empty when closed), or null when the phone gives no camera:
    TCFiles.pick() then falls back to the phone's own camera app.
    doc: a frame, more pages one after the other, black-and-white for text. qr: reads live, no photo needed. */
@@ -154,7 +154,7 @@
           if (r?.text) msg(r.text);
         }
       } catch (e) {
-        msg(e.message || String(e));
+        msg(TCNet.why(e));
       }
       s.busy = false;
     }

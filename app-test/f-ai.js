@@ -1,4 +1,4 @@
-/* Trip Companion — the AI engine (window.TCAI.run), used by every AI feature through A.gemini().
+/* Dromolo — the AI engine (window.TCAI.run), used by every AI feature through A.gemini().
    Three free providers with the user's own keys: Google Gemini, OpenRouter (free models), Groq (short questions).
    · Model names change often: the list comes from config.json in the library repo («ai»), and Gemini's own model list
      (once a day, with the user's key) removes the retired ones and adds new «flash» models.
@@ -496,11 +496,9 @@
     if (S.get('tc.aifree', null) === false || !A || (old && said === false)) return false;
     const r = await A.choose(
       tr('Να βοηθήσει το AI;'),
-      tr(
-        'Δωρεάν και χωρίς κλειδί. Όσα γράφεις εδώ και το πρόγραμμά σου (μέρες, πόλεις, στάσεις, ώρες) πηγαίνουν σε εξωτερική υπηρεσία AI (Kilo ή OVHcloud), που μπορεί να τα κρατήσει. Μη γράφεις προσωπικά στοιχεία. Ονόματα, τηλέφωνα και κωδικούς του ταξιδιού δεν τα στέλνω.'
-      ),
+      tr('Όσα γράφεις εδώ και το πρόγραμμά σου (χωρίς ονόματα, τηλέφωνα και κωδικούς) πάνε δωρεάν σε εξωτερική υπηρεσία, την Kilo ή την OVHcloud, που μπορεί να τα κρατήσει: μη γράφεις προσωπικά στοιχεία.'),
       [
-        ['yes', tr('Ναι, βοήθησέ με')],
+        ['yes', tr('Στείλ’ τα στο AI')],
         ['no', tr('Όχι, χωρίς AI')]
       ]
     );
@@ -624,7 +622,7 @@
             `<button type="button" data-aifree="${v}" aria-pressed="${S.get('tc.aifree', null) === v}">${l}</button>`
         )
         .join('')}</div>
-      <h3 style="margin-top:22px">${tr('Με δικό σου κλειδί (προαιρετικό)')}</h3><p class="muted">${tr('Πιο δυνατό AI: ολόκληρα ταξίδια με κάθε λεπτομέρεια, αλλαγές στο πρόγραμμα από τον βοηθό, φωτογραφίες.')} ${tr('Ένα κλειδί αρκεί: το Gemini της Google. Δωρεάν, χωρίς κάρτα, μένει μόνο σε αυτό το κινητό.')}</p></div>
+      <h3 style="margin-top:22px">${tr('Με δικό σου κλειδί (προαιρετικό)')}</h3><p class="muted">${tr('Ένα κλειδί αρκεί: το Gemini της Google. Δωρεάν, χωρίς κάρτα, μένει μόνο σε αυτό το κινητό.')}${TCHelp.q(tr('Πιο δυνατό AI: ολόκληρα ταξίδια με κάθε λεπτομέρεια, αλλαγές στο πρόγραμμα από τον βοηθό, φωτογραφίες.'))}</p></div>
     ${block(gem)}
     <details class="aimore" ${more.some(m => key(m[0])) ? 'open' : ''}><summary>${tr('Άλλες υπηρεσίες AI (δεν χρειάζονται)')}</summary>${more.map(block).join('')}</details>
     ${

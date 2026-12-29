@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Trip Companion</title>
+<title>Dromolo</title>
 <!-- The trains for the calendar, opened in Safari: only a page that opens the file itself gets Safari's «Add all».
      Everything comes after the «#» of the address, so it is never sent to anyone, and it is wiped from the address (and the history) at once. -->
 <style>
@@ -20,7 +20,7 @@ p{margin:0 0 14px}
 </style>
 </head>
 <body>
-<header>Trip Companion</header>
+<header>Dromolo</header>
 <main id="m"></main>
 <script>
 (async () => {
@@ -52,7 +52,7 @@ p{margin:0 0 14px}
   } catch (e) {}
   if (!/^BEGIN:VCALENDAR\r\n[\s\S]*END:VCALENDAR\r\n$/.test(s)) return add('p', T[5]);
   history.replaceState(null, '', location.pathname);
-  const name = 'trip-companion.ics',
+  const name = 'dromolo.ics',
     f = new File([s], name, {type: 'text/calendar'}),
     n = (s.match(/^BEGIN:VEVENT/gm) || []).length;
   add('p', T[0].replace('{n}', n)).style.cssText = 'font-weight:800;font-size:22px';

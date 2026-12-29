@@ -1,4 +1,4 @@
-/* Trip Companion — «something is wrong» (#report, #reports; the small button in the header of every screen).
+/* Dromolo — «something is wrong» (#report, #reports; the small button in the header of every screen).
    The picture of the screen is taken before the form opens, with private things already covered. The text says where the user was and
    what they pressed (names of buttons and screens only), never what is in the trip. Nothing leaves by itself: the user sees exactly
    the text and the picture, and sends them with the phone's share sheet. Offline it waits in «My reports».
@@ -17,7 +17,8 @@
       bug: tr('Δεν δουλεύει'),
       wrong: tr('Λάθος πληροφορία'),
       lost: tr('Μπερδεύτηκα'),
-      idea: tr('Ιδέα')
+      idea: tr('Ιδέα'),
+      ...(window.TCFlag?.on() ? {ai: tr('Κείμενο από AI')} : {})
     });
     // (written past the copy of a rehearsal: a report made in it must stay)
     const read = () => {
@@ -163,9 +164,9 @@
     }
     const text = r =>
       [
-        `Trip Companion · ${r.id} · ${KINDS()[r.kind] || ''}`.replace(/ · $/, ''),
+        `Dromolo · ${r.id} · ${KINDS()[r.kind] || ''}`.replace(/ · $/, ''),
         '',
-        `${tr('Τι έκανες;')} ${r.did}`,
+        `${r.kind === 'ai' ? tr('Τι δεν πάει καλά;') : tr('Τι έκανες;')} ${r.did}`,
         ...(r.want ? [`${tr('Τι περίμενες;')} ${r.want}`] : []),
         '',
         r.facts
@@ -248,15 +249,16 @@
       return c.toDataURL('image/jpeg', 0.72);
     }
     let taking = false;
-    async function begin(kind) {
+    // about: {why, text} of something that an AI wrote (f-flag.js): it is in the report, and the user sees it there
+    async function begin(kind, about) {
       if (taking) return;
       taking = true;
       const where = view(),
         img = await shot().catch(e => (window.TCLog?.log('shot', e.message || e), null));
       if (window.TCPlat.web) await measure();
       taking = false;
-      cur = {id: code(), ts: C.real(), kind: kind || '', facts: facts(where), img, undo: []};
-      form = {};
+      cur = {id: code(), ts: C.real(), kind: kind || '', facts: (about ? `${tr('Κείμενο από AI')}:\n${about.text}\n\n` : '') + facts(where), img, undo: [], open: !!about};
+      form = about ? {did: about.why} : {};
       if (view() === 'report') draw();
       else location.hash = '#report';
     }
@@ -266,13 +268,13 @@
       if (!el) return;
       cur ||= {id: code(), ts: C.real(), kind: '', facts: facts('report'), img: null, undo: []};
       const K = KINDS();
-      el.innerHTML = `<div class="pad"><label class="fl"><span>${tr('Τι έκανες;')}</span><textarea id="rpdid" rows="2" maxlength="600">${A.esc(form.did || '')}</textarea></label>
+      el.innerHTML = `<div class="pad"><label class="fl"><span>${cur.open ? tr('Τι δεν πάει καλά;') : tr('Τι έκανες;')}</span><textarea id="rpdid" rows="2" maxlength="600">${A.esc(form.did || '')}</textarea></label>
       <label class="fl"><span>${tr('Τι περίμενες; (αν θες)')}</span><textarea id="rpwant" rows="2" maxlength="600">${A.esc(form.want || '')}</textarea></label>
       <div class="chips">${Object.entries(K)
         .map(([k, l]) => `<button type="button" data-rpkind="${k}" aria-pressed="${cur.kind === k}">${l}</button>`)
         .join('')}</div>
       ${cur.img ? `<div class="rpimg"><canvas id="rpcv" data-noswipe></canvas><p class="muted">${cur.own ? tr('Κάλυψε με το δάχτυλο ό,τι δεν θες να φανεί.') : tr('Κάλυψα κωδικούς, τηλέφωνα και ποσά. Έλεγξέ το, και κάλυψε ό,τι άλλο θες με το δάχτυλο.')}</p><div class="btns"><button type="button" class="btn small" data-act="rpundo">${tr('Αναίρεση')}</button><button type="button" class="btn small" data-act="rpnoimg">${tr('Χωρίς εικόνα')}</button></div></div>` : window.TCPlat.web ? `<div class="btns"><button type="button" class="btn" data-act="rppick">${tr('Πρόσθεσε στιγμιότυπο οθόνης')}</button></div>` : ''}
-      <details class="fcw"><summary>${tr('Τι ακριβώς θα σταλεί')}</summary><pre class="logv" id="rptext"></pre></details>
+      <details class="fcw" ${cur.open ? 'open' : ''}><summary>${tr('Τι ακριβώς θα σταλεί')}</summary><pre class="logv" id="rptext"></pre></details>
       ${ways()}
       <p class="muted">${tr('Κωδικός')}: <b>${cur.id}</b>. ${tr('Διαλέγεις εσύ πού θα σταλεί. Τίποτα δεν φεύγει μόνο του.')}</p><a class="lnk" href="#reports">${tr('Οι αναφορές μου')}</a></div>`;
       preview();
@@ -348,7 +350,7 @@
       if (P?.mail)
         await P.mail({
           to,
-          subject: `Trip Companion ${r.id}`,
+          subject: `Dromolo ${r.id}`,
           text: text(r),
           name: r.id + '.jpg',
           img: r.img?.split(',')[1] || ''
@@ -356,7 +358,7 @@
       else {
         // a link that is tapped, not a new window: an installed web app would open an empty page
         const a = document.createElement('a');
-        a.href = `mailto:${to}?subject=${encodeURIComponent('Trip Companion ' + r.id)}&body=${encodeURIComponent(text(r).slice(0, 1500))}`;
+        a.href = `mailto:${to}?subject=${encodeURIComponent('Dromolo ' + r.id)}&body=${encodeURIComponent(text(r).slice(0, 1500))}`;
         document.body.append(a);
         a.click();
         a.remove();
@@ -411,17 +413,18 @@
           if (/^rp(did|want)$/.test(e.target.id)) preview();
         });
         // was the app cut while it was on the screen?
-        const mark = on => C.raw.set('tc.alive', on ? '1' : '0'),
-          cut = C.raw.get('tc.alive') === '1';
+        // (a new version closes the app too, and so does the way to the app with the new name: only the same version was cut)
+        const ON = JSON.stringify(window.TC_VERSION || ''),
+          mark = on => C.raw.set('tc.alive', on ? ON : '0'),
+          cut = C.raw.get('tc.alive') === ON;
         mark(!document.hidden);
         document.addEventListener('visibilitychange', () => mark(!document.hidden));
         addEventListener('pagehide', () => mark(false));
         if (cut && window.Capacitor?.isNativePlatform?.()) {
           act(tr('έκλεισε απότομα'));
-          setTimeout(
-            () => A.toast(tr('Έκλεισε απότομα. Θες να στείλεις αναφορά;'), {label: tr('Ναι'), run: () => begin('bug')}),
-            2500
-          );
+          // never over the buttons of a window: it waits until that is closed
+          const say = () => (window.TCWin?.busy() ? setTimeout(say, 1000) : A.toast(tr('Έκλεισε απότομα. Θες να στείλεις αναφορά;'), {label: tr('Ναι'), run: () => begin('bug')}));
+          setTimeout(say, 2500);
         }
       },
       views: {report: Object.assign(draw, {noTrip: true}), reports: Object.assign(list, {noTrip: true})},
@@ -444,7 +447,7 @@
             cur.img = 'data:image/jpeg;base64,' + (await TCFiles.b64(await TCFiles.shrink(f[0], 1200, 0.8)));
             cur.own = true;
             draw();
-          }).catch(e => A.toast(`${tr('Δεν διαβάστηκε:')} ${e?.message || ''}`));
+          }).catch(e => A.toast(`${tr('Δεν διαβάστηκε:')} ${TCNet.why(e)}`));
           return true;
         }
         if (ds.act === 'rpundo') {

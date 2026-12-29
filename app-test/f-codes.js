@@ -1,4 +1,4 @@
-/* Trip Companion — what must not leave the phone by mistake (window.TCCodes): booking codes, PINs, passwords, door codes. They stand in their own
+/* Dromolo — what must not leave the phone by mistake (window.TCCodes): booking codes, PINs, passwords, door codes. They stand in their own
    boxes, but also inside the words of a row, a note or a list. Used before a trip is given away in any form (f-export.js, f-library.js), in the
    calendar file (f-cal.js) and in every request to the AI that needs no key (f-ai.js).
    · hide(text | row | trip) → the same with «•••» in their place. list(T) = the codes that are in the boxes.

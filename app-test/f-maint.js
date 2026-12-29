@@ -1,4 +1,4 @@
-/* Trip Companion — the timetables are being updated: one line under the header, only on the screens that ask them for times.
+/* Dromolo — the timetables are being updated: one line under the header, only on the screens that ask them for times.
    Who says so: config.json of the library
      "maintenance": [{"service": "times", "start": "2027-01-10T01:00:00Z", "end": "2027-01-10T05:00:00Z"}]     («end» may be missing: then 12 hours at most)
    or our own server, when it answers «503 {"maintenance": true, "until": "…"}» (f-server.js → TCMaint.server).

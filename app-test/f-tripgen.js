@@ -1,4 +1,4 @@
-/* Trip Companion — a whole trip from a few words, as detailed as one planned by hand. One single question to the AI gave a
+/* Dromolo — a whole trip from a few words, as detailed as one planned by hand. One single question to the AI gave a
    short skeleton, so the work is split (window.TCGen.make):
    1 the plan: dates, cities, places to stay, journeys, budget, what to see each day
    2 real departures for its journeys from the open timetables (f-server.js), so that the AI does not guess train times
@@ -390,7 +390,7 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
   };
   const HM = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   const near = (a, b, d) => ll(a) && ll(b) && TCTimes.km(a, b) < d;
-  const CHECK = () => tr('Η ώρα δεν επιβεβαιώθηκε από δρομολόγιο: δες την στο ÖBB Scotty ή στο DB Navigator.');
+  const CHECK = () => window.TCServer?.shut() ? tr('Γράψε την ώρα από το εισιτήριό σου.') : tr('Η ώρα δεν επιβεβαιώθηκε από δρομολόγιο: δες την στο ÖBB Scotty ή στο DB Navigator.');
   function blank(r, l) {
     r.at = MIN(r.t); // (only for the order of the day)
     r.t = '';
@@ -553,7 +553,7 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
           h: tr('Πριν βασιστείς στο πρόγραμμα'),
           items: [
             tr('Το έγραψε AI: έλεγξε τιμές, ωράρια και ώρες τρένων πριν κλείσεις κάτι.'),
-            ...(stays.length ? [tr('Τα καταλύματα με «πρόταση» δεν έχουν κλειστεί.')] : [])
+            ...(stays.length ? [tr('Τα καταλύματα που γράφουν «πρόταση, δεν έχει κλειστεί» είναι ιδέες: κλείσ’ τα εσύ.')] : [])
           ],
           note: ''
         }
@@ -610,7 +610,7 @@ THE TRAVELLER'S WORDS: ${text.slice(0, 6000)}`;
     }
     const sk = M.sk,
       D = sk.days;
-    if (!M.timed) {
+    if (!M.timed && !window.TCServer?.shut()) {
       on(0.15, tr('Βρίσκω πραγματικές ώρες τρένων…'));
       await realTimes(sk, M.times, (d, n) =>
         on(0.15 + (0.1 * d) / n, tr('Βρίσκω πραγματικές ώρες τρένων…'), `${d}/${n}`)

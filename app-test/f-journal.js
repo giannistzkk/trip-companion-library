@@ -1,4 +1,4 @@
-/* Trip Companion — travel journal: a note and photos for each day (tc.jr.<trip id> = {date: {text, photos: [file ids], ts}}),
+/* Dromolo — travel journal: a note and photos for each day (tc.jr.<trip id> = {date: {text, photos: [file ids], ts}}),
    and a summary picture of the whole trip (1080×1350, railway-timetable style) to share at the end. */
 (window.TCX = window.TCX || []).push(
   (() => {
@@ -111,7 +111,10 @@
       g.fillRect(0, 0, W, H);
       const T = A.T,
         J = all(),
-        S = window.TCX.find(x => x._test?.stats)?._test.stats();
+        S = window.TCX.find(x => x._test?.stats)?._test.stats(),
+        TT = window.TCTense,
+        N = TT?.soFar() || S,
+        two = (a, b) => (TT ? TT.pair(a, b) : b);
       // photos: up to 6 from the journal (prefer one per day)
       const ph = [];
       for (const d of pages()) {
@@ -158,10 +161,10 @@
       g.fillRect(M, y, W - 2 * M, 3);
       y += 16;
       const nums = [
-        [tr('Μέρες'), T.days.length],
-        [tr('Χώρες'), S?.countries.length || 0],
-        [tr('Πόλεις'), S?.cities.length || 0],
-        ['km', Math.round(S?.total || 0).toLocaleString(I18N.loc)]
+        [tr('Μέρες'), two(N?.days ?? T.days.length, T.days.length)],
+        [tr('Χώρες'), two(N?.countries.length || 0, S?.countries.length || 0)],
+        [tr('Πόλεις'), two(N?.cities.length || 0, S?.cities.length || 0)],
+        ['km', two(Math.round(N?.total || 0).toLocaleString(I18N.loc), Math.round(S?.total || 0).toLocaleString(I18N.loc))]
       ];
       const cw = (W - 2 * M) / 4;
       nums.forEach(([l, v], i) => {
@@ -174,7 +177,7 @@
         g.font = '600 22px Archivo, sans-serif';
         g.fillText(up(l), x + (i ? 18 : 0), y + 30);
         g.fillStyle = ink;
-        g.font = '800 62px Archivo, sans-serif';
+        for (let s = 62; g.font = `800 ${s}px Archivo, sans-serif`, s > 26 && g.measureText(String(v)).width > cw - 30; ) s -= 4;
         g.fillText(String(v), x + (i ? 18 : 0), y + 96);
       });
       y += 124;
@@ -236,11 +239,11 @@
       g.fillRect(M, H - 104, W - 2 * M, 3);
       g.font = '600 24px Archivo, sans-serif';
       g.fillStyle = ink;
-      if (S && S.flyAll - S.co2 > 1)
-        g.fillText(`${tr('CO₂ που γλίτωσα σε σχέση με το αεροπλάνο')}: ${Math.round(S.flyAll - S.co2)} kg`, M, H - 62);
+      if (N && N.flyAll - N.co2 > 1)
+        g.fillText(`${TT?.line() || tr('CO₂ που γλίτωσα σε σχέση με το αεροπλάνο')}: ${Math.round(N.flyAll - N.co2)} kg`, M, H - 62);
       g.fillStyle = mute;
       g.textAlign = 'right';
-      g.fillText('Trip Companion', W - M, H - 62);
+      g.fillText('Dromolo', W - M, H - 62);
       g.textAlign = 'left';
       const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
       return blob;
@@ -280,7 +283,7 @@
       todayMid(d, di) {
         const e = all()[d.date];
         if (d.date > A.today() && !e) return '';
-        return `<div class="sec jrsec"><h3>${tr('Ημερολόγιο')}</h3>${e?.text ? `<p class="jrtxt">${A.esc(e.text.length > 280 ? e.text.slice(0, 280) + '…' : e.text)}</p>` : ''}${
+        return `<div class="sec jrsec"><h3>${tr('Το ημερολόγιό μου')}</h3>${e?.text ? `<p class="jrtxt">${A.esc(e.text.length > 280 ? e.text.slice(0, 280) + '…' : e.text)}</p>` : ''}${
           e?.photos?.length
             ? `<div class="jrph small">${e.photos
                 .slice(0, 4)
@@ -327,7 +330,7 @@
         }
         if (ds.jrph) {
           const id = ds.jrph,
-            see = () => TCFiles.view(id, tr('Ημερολόγιο'));
+            see = () => TCFiles.view(id, tr('Το ημερολόγιό μου'));
           if (A.view !== 'journal') see();
           else
             A.choose(tr('Φωτογραφία'), '', [
@@ -349,7 +352,7 @@
           t.disabled = true;
           card()
             .then(b => TCFiles.share(b, `${A.T.title.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40)}.jpg`))
-            .catch(e => A.toast(e.message || String(e)))
+            .catch(e => A.toast(TCNet.why(e)))
             .finally(() => {
               t.disabled = false;
             });
