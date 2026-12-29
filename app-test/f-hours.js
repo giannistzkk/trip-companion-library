@@ -108,6 +108,8 @@
         .split(/[.;·]\s*/)
         .some(s => OUT.test(s) && (about(s) || !/\p{Lu}/u.test(s.trim().replace(/^\P{L}*\p{L}/u, ''))));
     }
+    // a ready trip in another language: the map knows a place by its first name
+    const first = p => (p?.o ? {...p, name: p.o} : p);
     const keyOf = p => `${fold(p.name).slice(0, 40)}|${(+p.lat).toFixed(3)}|${(+p.lon).toFixed(3)}`;
 
     // the places of the trip and when one is there: [{di, ri, p, k, a, b, free}]
@@ -143,13 +145,13 @@
           L.push({
             di,
             ri,
-            p: r.to,
+            p: first(r.to),
             n,
-            k: keyOf(r.to),
+            k: keyOf(first(r.to)),
             a,
             b: a == null ? null : z ? +z[1] * 60 + +z[2] : nx != null && nx > a ? Math.min(nx, a + 120) : a + 60,
             out,
-            free: out || airName(n, true) || ((ride || HIKE.test(plain(r.what) + ' ' + plain(r.how))) && !DOOR.test(n))
+            free: out || airName(plain(first(r.to).name), true) || ((ride || HIKE.test(plain(r.what) + ' ' + plain(r.how))) && !DOOR.test(plain(first(r.to).name)))
           });
         })
       );

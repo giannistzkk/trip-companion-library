@@ -283,6 +283,11 @@
           `${A.wd(d.date)} ${A.dm(d.date)} · ${plain(d.country)} ${plain(d.how)}`,
           {day: i + 1}
         );
+        const e = out[out.length - 1];
+        if (e?.go.day === i + 1) {
+          e.leg = {n: i + 1, date: d.date, a: plain(d.title || d.route) || `${tr('Μέρα')} ${i + 1}`};
+          e.sub = `${plain(d.country)} ${plain(d.how)}`.trim(); // (the date is on the left)
+        }
         d.rows.forEach(r =>
           add(tr('Πρόγραμμα'), `${A.short(r.t)} ${plain(r.what)}`, `${tr('Μέρα')} ${i + 1} · ${plain(r.how)}`, {
             day: i + 1
@@ -351,7 +356,8 @@
       return h;
     }
     // «10:59 Milano → Verona, arrival 11:28» as a line of the timetable
-    const found = s => {
+    const found = (s, leg) => {
+      if (leg) return A.leg({...leg, f: mark});
       const m = /^(~?\d{1,2}:\d{2}(?:[–-]\d{1,2}:\d{2})?) (.+)$/.exec(s);
       return m ? A.leg({t: m[1], a: m[2], f: mark}) : `<b>${A.ar(mark(s))}</b>`;
     };
@@ -363,7 +369,7 @@
       const list = !q.trim()
         ? `<p class="muted pad">${tr('Γράψε π.χ. «κωδικός», ένα όνομα πόλης, ξενοδοχείου ή τρένου.')}</p><div class="chips pad sqc">${[...new Set(A.T.days.flatMap(d => plain(d.title || d.route).split(/ → | \+ |: /)))].slice(0, 12).map(c => `<button type="button" data-sq="${A.esc(c)}">${A.esc(c)}</button>`).join('')}</div>`
         : R.length || tools.length
-          ? `${tools.length ? `<h3 class="cap">${tr('Εργαλεία και ρυθμίσεις')}</h3><div class="tls">${tools.join('')}</div>` : ''}${R.length ? `${tools.length ? `<h3 class="cap">${tr('Στο ταξίδι')}</h3>` : ''}<ul class="srch">${R.map((x, i) => `<li style="--i:${Math.min(i, 12)}"><button type="button" data-sgo="${A.esc(JSON.stringify(x.go))}"><small>${A.esc(x.kind)}</small>${found(x.t)}${x.sub ? `<span>${mark(x.sub.slice(0, 160))}</span>` : ''}</button></li>`).join('')}</ul>` : ''}`
+          ? `${tools.length ? `<h3 class="cap">${tr('Εργαλεία και ρυθμίσεις')}</h3><div class="tls">${tools.join('')}</div>` : ''}${R.length ? `${tools.length ? `<h3 class="cap">${tr('Στο ταξίδι')}</h3>` : ''}<ul class="srch">${R.map((x, i) => `<li style="--i:${Math.min(i, 12)}"><button type="button" data-sgo="${A.esc(JSON.stringify(x.go))}"><small>${A.esc(x.kind)}</small>${found(x.t, x.leg)}${x.sub ? `<span>${mark(x.sub.slice(0, 160))}</span>` : ''}</button></li>`).join('')}</ul>` : ''}`
           : `<p class="pad">${tr('Δεν βρέθηκε τίποτα.')}</p>`;
       if (!A.$('#sq'))
         el.innerHTML = `<div class="pad"><input type="search" id="sq" placeholder="${tr('Ψάξε οτιδήποτε…')}" autocomplete="off" value="${A.esc(q)}"></div><div id="sres"></div>`;

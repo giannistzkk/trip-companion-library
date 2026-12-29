@@ -757,6 +757,12 @@
       return out.length ? out : c.days.length ? [{lvl: 'ok', k: 'all'}] : [];
     }
     const OPEN = /δεν έχει κλειστεί|να γίνει|εκκρεμ|not booked|pending|to do\b|sin reservar|nicht gebucht|non prenotato/i;
+    // [the text without «not booked yet», whether it said that]
+    const shut = s => {
+      s = plain(s);
+      if (!OPEN.test(s)) return [s, false];
+      return [s.split(/\s*[·,;]\s*/).filter(x => x && !OPEN.test(x) && !/^(πρόταση|suggestion|sugerencia|vorschlag|suggerimento)$/i.test(x)).join(' · '), true];
+    };
     const NEAR = 14; // days before, when «to be booked» becomes serious
     function complete(c) {
       const out = [];
@@ -770,6 +776,16 @@
             !plain(s.addr) && tr('διεύθυνση'),
             !/\d{5}/.test(plain(s.phone).replace(/\D/g, '')) && tr('τηλέφωνο')
           ].filter(Boolean);
+        if (s.dep && !s.dep.paid && window.TCBookStay)
+          out.push({
+            lvl: s.dep.by && A.dayDiff(A.today(), s.dep.by) <= 7 ? 'bad' : 'warn',
+            k: k + '|dep' + s.dep.by,
+            di,
+            what: k,
+            why: TCBookStay.line(s),
+            at: i,
+            dep: true
+          });
         if (OPEN.test(plain(s.code) + ' ' + plain(s.checkin))) {
           const n = c.T.days.filter(d => d.stay === i).length;
           out.push({
@@ -941,7 +957,7 @@
       });
     }
     const item = (x, hid) =>
-      `<li class="${x.lvl}"><small>${NAMES()[x.rule]}${x.di != null ? ` · ${A.wd(A.T.days[x.di].date)} ${A.dm(A.T.days[x.di].date)}` : ''}</small><b>${A.odText(plain(x.what))}</b>${x.why ? `<p>${x.lvl === 'skip' ? tr('Δεν μπορώ να το ελέγξω.') + ' ' : ''}${A.esc(plain(x.why))}</p>` : ''}${x.fix ? `<p class="fix">${A.esc(x.fix)}</p>` : ''}<div class="btns">${hid ? '' : x.book === 'seat' ? `<button type="button" class="btn small pri" data-ckseat="${A.esc(x.k)}">${tr('Κλείσε θέση')}</button>` : x.book || x.code ? `<button type="button" class="btn small pri" data-ckbook="${x.at}">${x.book ? tr('Το έκλεισα') : tr('Γράψε τον κωδικό')}</button>` : x.at != null ? `<button type="button" class="btn small pri" data-ckat="${x.at}">${tr('Συμπλήρωσέ το')}</button>` : x.href ? `<a class="btn small" href="${x.href}">${tr('Πήγαινέ με εκεί')}</a>` : x.di != null ? `<button type="button" class="btn small" data-ckgo="${x.di}:${x.ri ?? ''}">${tr('Πήγαινέ με εκεί')}</button>` : ''}<button type="button" class="btn small" data-ckhide="${A.esc(x.id)}">${hid ? tr('Δείξ’ το ξανά') : tr('Το ξέρω, κρύψ’ το')}</button></div></li>`;
+      `<li class="${x.lvl}"><small>${NAMES()[x.rule]}${x.di != null ? ` · ${A.wd(A.T.days[x.di].date)} ${A.dm(A.T.days[x.di].date)}` : ''}</small><b>${A.odText(plain(x.what))}</b>${x.why ? `<p>${x.lvl === 'skip' ? tr('Δεν μπορώ να το ελέγξω.') + ' ' : ''}${A.esc(plain(x.why))}</p>` : ''}${x.fix ? `<p class="fix">${A.esc(x.fix)}</p>` : ''}<div class="btns">${hid ? '' : x.dep ? `<button type="button" class="btn small pri" data-bspaid="${x.at}">${tr('Την πλήρωσα')}</button>` : x.book === 'seat' ? `<button type="button" class="btn small pri" data-ckseat="${A.esc(x.k)}">${tr('Κλείσε θέση')}</button>` : x.book || x.code ? `<button type="button" class="btn small pri" data-ckbook="${x.at}">${x.book ? tr('Το έκλεισα') : tr('Γράψε τον κωδικό')}</button>` : x.at != null ? `<button type="button" class="btn small pri" data-ckat="${x.at}">${tr('Συμπλήρωσέ το')}</button>` : x.href ? `<a class="btn small" href="${x.href}">${tr('Πήγαινέ με εκεί')}</a>` : x.di != null ? `<button type="button" class="btn small" data-ckgo="${x.di}:${x.ri ?? ''}">${tr('Πήγαινέ με εκεί')}</button>` : ''}<button type="button" class="btn small" data-ckhide="${A.esc(x.id)}">${hid ? tr('Δείξ’ το ξανά') : tr('Το ξέρω, κρύψ’ το')}</button></div></li>`;
     function render() {
       const el = A.$('#checkbody');
       if (!el || !A.T) return;
@@ -992,10 +1008,7 @@
       const code = await A.askText(tr('Κωδικός κράτησης'), 'text', {text: plain(s.name), yes: tr('Αποθήκευση'), attr: 'autocapitalize="characters" maxlength="60"'});
       if (code == null || A.curId !== id || A.T.stays[i] !== s) return;
       const u = A.undoable(() => {
-        const rest = plain(s.checkin)
-          .split(/\s*[·,;]\s*/)
-          .filter(x => x && !OPEN.test(x) && !/^(πρόταση|suggestion|sugerencia|vorschlag|suggerimento)$/i.test(x));
-        if (OPEN.test(plain(s.checkin))) s.checkin = rest.join(' · ');
+        s.checkin = shut(s.checkin)[1] ? shut(s.checkin)[0] : s.checkin;
         s.code = code.trim() || (OPEN.test(plain(s.code)) ? '' : s.code);
       });
       if (!u) return;
@@ -1019,7 +1032,7 @@
       if (A.view === 'check') render();
       mark();
     }
-    window.TCCheck = {read: T => read(T || A.T), run: (T, E) => run(T, E), state: () => state(), again};
+    window.TCCheck = {read: T => read(T || A.T), run: (T, E) => run(T, E), state: () => state(), again, shut};
     return {
       init(api) {
         A = api;

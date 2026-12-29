@@ -105,7 +105,7 @@ window.TCMerge = (() => {
     add(T.budget, 'B|', ['reserve', 'note']);
     add(T.sos, 'S|', ['number', 'text', 'home']);
     const S = named(T.stays, OF.stay);
-    S.forEach(([k, x]) => add(x, k + '|', ['city', 'nights', 'addr', 'phone', 'code', 'checkin', 'kitchen', 'cost']));
+    S.forEach(([k, x]) => add(x, k + '|', ['city', 'nights', 'addr', 'phone', 'code', 'checkin', 'kitchen', 'cost', 'room', 'terms', 'dep']));
     named(T.tickets, OF.ticket).forEach(([k, x]) => add(x, k + '|', ['when', 'code', 'note']));
     named(T.budget?.cats, OF.cat).forEach(([k, x]) => add(x, k + '|', ['name', 'plan']));
     named(T.lists, OF.list).forEach(([k, x]) => add(x, k + '|', ['note', 'daily']));
@@ -177,7 +177,7 @@ window.TCMerge = (() => {
     const stays = both(T.stays, O.stays, OF.stay, (x, y) => {
       if (x.lat == null) [x.lat, x.lon] = [y.lat, y.lon];
     });
-    stays.forEach(([k, x]) => write(x, k + '|', ['city', 'nights', 'addr', 'phone', 'code', 'checkin', 'kitchen', 'cost']));
+    stays.forEach(([k, x]) => write(x, k + '|', ['city', 'nights', 'addr', 'phone', 'code', 'checkin', 'kitchen', 'cost', 'room', 'terms', 'dep']));
     T.stays = vals(stays);
     const tickets = both(T.tickets, O.tickets, OF.ticket);
     tickets.forEach(([k, x]) => write(x, k + '|', ['when', 'code', 'note']));

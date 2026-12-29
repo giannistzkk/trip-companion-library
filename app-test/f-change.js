@@ -330,6 +330,18 @@
       const j = d.rows.findIndex(x => range(x)[0] != null && range(x)[0] > m);
       return j < 0 ? d.rows.length : j;
     };
+    // the journey (train, flight, bus of a line…) that is on the way at minute m: {r, end}, or null
+    function road(T, i, m) {
+      const d = T.days[i];
+      for (const [j, r] of d.rows.entries()) {
+        if (!wall(r) || !r.move) continue;
+        const a = range(r)[0],
+          z = isLink(r) ? arrival(r) : null,
+          end = a == null ? null : z != null && z > a ? z : a + lasts(d, j);
+        if (a != null && a <= m && m < end) return {r, end};
+      }
+      return null;
+    }
     // may one be there at that hour? A stop never goes over a train or to its other side
     function reach(T, i, m, min, to, name) {
       const d = T.days[i];
@@ -989,12 +1001,15 @@
         const i = dayOf(T, p.day),
           at = T.stays[T.days[i].stay] || T.stays[T.days[i - 1]?.stay],
           c = has(at) ? at : before(T, i, 99);
-        if (T.days.some(d => stopsOf(d).some(s => latin(s.name) === latin(p.stop)))) throw no(fill(tr('Το «{x}» είναι ήδη στο πρόγραμμα.'), {x: p.stop}), {fix: tr('Πες μου αν θέλεις άλλη ώρα ή άλλη μέρα.')});
+        // (a place of the map that was chosen: its position is known, and two toilets have the same name)
+        const chose = has(p.place) ? p.place : null;
+        if (chose ? T.days[i].rows.some(r => has(r.to) && km(r.to, chose) < 0.03 && latin(r.to.name) === latin(p.stop)) : T.days.some(d => stopsOf(d).some(s => latin(s.name) === latin(p.stop)))) throw no(fill(tr('Το «{x}» είναι ήδη στο πρόγραμμα.'), {x: p.stop}), {fix: tr('Πες μου αν θέλεις άλλη ώρα ή άλλη μέρα.')});
         let x = null;
-        if (c && has(c) && navigator.onLine !== false) x = await TCFill.locate(p.stop, {...place(c), pool: []}).catch(() => null);
-        if (x && !x.text) await TCFill.words([x]).catch(() => {});
+        if (chose) x = {name: p.stop, lat: chose.lat, lon: chose.lon, text: '', k: {min: +p.min || 30, name: '', note: ''}};
+        else if (c && has(c) && navigator.onLine !== false) x = await TCFill.locate(p.stop, {...place(c), pool: []}).catch(() => null);
+        if (x && !x.text && !chose) await TCFill.words([x]).catch(() => {});
         const stop = x ? {...x, k: x.k || {min: 60, name: '', note: ''}} : {name: p.stop, lat: NaN, lon: NaN},
-          min = Math.max(30, Math.min(180, +p.min || x?.k?.min || 60)),
+          min = Math.max(chose ? 10 : 30, Math.min(180, +p.min || x?.k?.min || 60)),
           m = A.mins(p.t) ?? gap(T, i, stop, min);
         if (m == null) throw no(fill(tr('Το «{x}» δεν χωράει στη μέρα {n}.'), {x: stop.name, n: i + 1}), {fix: tr('Βγάλε κάτι από εκείνη τη μέρα, ή πες μου ώρα και το βάζω εκεί.')});
         reach(T, i, m, min, stop, stop.name);
@@ -1452,7 +1467,7 @@
       });
     }
 
-    window.TCChange = {sig, plan, apply, undo, canUndo, rekey, dates, onDays, stops: d => stopsOf(d), towns: T => towns(T || A.T), fits, latin, which, other, chosen, stopOf, current: () => A.S.get('tc.chg.' + A.curId, null)};
+    window.TCChange = {road, sig, plan, apply, undo, canUndo, rekey, dates, onDays, stops: d => stopsOf(d), towns: T => towns(T || A.T), fits, latin, which, other, chosen, stopOf, current: () => A.S.get('tc.chg.' + A.curId, null)};
     return {
       init(api) {
         A = api;

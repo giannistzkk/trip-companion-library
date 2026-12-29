@@ -1274,6 +1274,92 @@ window.TCMap = (() => {
       map = null;
     }
   }
+  // are the streets around a point on the phone? (without internet a map of black tiles is not shown)
+  async function kept(lat, lon) {
+    try {
+      const c = await mcache();
+      for (const z of [14, 13]) if (await c.match(`/t/${z}/${tx(lon, z)}/${ty(lat, z)}`)) return true;
+    } catch (e) {}
+    return false;
+  }
+  // ---------- a small map for an answer (f-spot.js): a red dot where the programme is, numbers for the places, all inside the frame.
+  // It does not move with the finger: the page scrolls over it, and the big map is one tap away. → {pick(j), remove()}
+  async function small(el, {at, L, sel = 0, pick}) {
+    if (navigator.onLine === false && !(await kept(at.lat, at.lon))) throw new Error('offline');
+    await loadLib();
+    protocol();
+    const dark = document.documentElement.dataset.theme === 'dark',
+      style = await fullStyle(dark);
+    if (!el.isConnected) return null;
+    const pts = [[at.lon, at.lat], ...L.map(x => [x.lon, x.lat])],
+      lo = i => Math.min(...pts.map(p => p[i])),
+      hi = i => Math.max(...pts.map(p => p[i]));
+    el.classList.toggle('dark', dark);
+    const m = new maplibregl.Map({
+      container: el,
+      style,
+      transformRequest: url => ({url: url.replace(OFM + '/sprites/', 'tcm://s/')}),
+      attributionControl: false,
+      interactive: false,
+      bounds: [
+        [lo(0), lo(1)],
+        [hi(0), hi(1)]
+      ],
+      fitBoundsOptions: {padding: 28, maxZoom: 15.8}
+    });
+    m.on('error', e => !/offline/.test(e?.error?.message || '') && window.TCLog?.log('map', e?.error?.message || String(e)));
+    const mark = (cls, p) => {
+      const d = document.createElement(cls === 'spm' ? 'button' : 'i');
+      d.className = cls;
+      return {d, k: new maplibregl.Marker({element: d}).setLngLat(p).addTo(m)};
+    };
+    mark('spat', pts[0]).d.setAttribute('aria-hidden', 'true');
+    const N = L.map((x, j) => {
+      const o = mark('spm', pts[j + 1]);
+      o.d.type = 'button';
+      o.d.textContent = j + 1;
+      // (the list under the map is the way of a screen reader)
+      o.d.tabIndex = -1;
+      o.d.onclick = e => {
+        e.stopPropagation();
+        pick?.(j);
+      };
+      return o;
+    });
+    // two numbers on the same corner, or a number on the dot: they step aside, always inside the frame
+    const W = el.clientWidth,
+      H = el.clientHeight,
+      P = pts.map(p => {
+        const q = m.project(p);
+        return {x: q.x, y: q.y, x0: q.x, y0: q.y};
+      });
+    for (let t = 0; t < 60; t++)
+      P.forEach((a, i) =>
+        P.forEach((b, j) => {
+          if (j <= i) return;
+          const need = i ? 27 : 23,
+            dx = b.x - a.x,
+            dy = b.y - a.y,
+            d = Math.hypot(dx, dy);
+          if (d >= need) return;
+          const s = (need - d) / 2 + 0.2,
+            [ux, uy] = d > 0.5 ? [dx / d, dy / d] : [Math.cos(j * 2.1), Math.sin(j * 2.1)];
+          if (i) {
+            a.x -= ux * s;
+            a.y -= uy * s;
+          }
+          b.x += ux * s * (i ? 1 : 2);
+          b.y += uy * s * (i ? 1 : 2);
+        })
+      );
+    N.forEach((o, j) => {
+      const p = P[j + 1];
+      o.k.setOffset([Math.max(14, Math.min(W - 14, p.x)) - p.x0, Math.max(14, Math.min(H - 14, p.y)) - p.y0]);
+    });
+    const show = j => N.forEach((o, k) => (o.d.setAttribute('aria-pressed', String(k === j)), (o.d.style.zIndex = k === j ? 2 : 1)));
+    show(sel);
+    return {pick: show, remove: () => m.remove(), map: m};
+  }
   const popup = (lngLat, html) =>
     window.maplibregl &&
     map &&
@@ -1301,6 +1387,8 @@ window.TCMap = (() => {
     offlinePlan,
     clearOffline,
     places,
+    small,
+    kept,
     tilePoints,
     stopDownload: () => {
       if (run) run.stop = true;

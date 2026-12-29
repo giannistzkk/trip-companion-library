@@ -1651,12 +1651,24 @@ main:has(#v-map.on) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.maplist span small {
+.maplist .od,
+.maplist .odm,
+.maplist .od span,
+.maplist .odv small {
+  overflow: visible;
+  white-space: normal;
+}
+.maplist span > small:not(.odm) {
   display: block;
   font-size: calc(11px + var(--capfs));
   letter-spacing: var(--capls, 0.06em);
   text-transform: var(--caps);
   color: var(--mut);
+}
+.maplist .odv small {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
 }
 .maplist em {
   font-style: normal;
@@ -2745,21 +2757,189 @@ form.add .fxline .btn {
   border-bottom: 1px solid var(--line);
   animation: rise 0.22s var(--ease);
 }
+/* who speaks is seen from the form; the words are for a screen reader */
 .chat > li > small {
-  display: block;
-  font-size: calc(11px + var(--capfs));
-  font-weight: 700;
-  letter-spacing: var(--capls, 0.08em);
-  text-transform: var(--caps);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.chat li {
+  position: relative;
+}
+.chat li.user {
+  border-bottom: 0;
+  padding: 18px 0 6px;
+}
+.chat li.user > .ans {
+  font-size: 15px;
+  line-height: 1.45;
   color: var(--mut);
-  margin-bottom: 3px;
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
+  overflow-wrap: break-word;
 }
-.chat li.user div {
+.chat li.model > .ans {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+.chat .ans > * {
+  margin: 12px 0 0;
+}
+.chat .ans > :first-child {
+  margin-top: 0;
+}
+.chat .ans .lead {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.chat .ans ul {
+  list-style: none;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.chat .ans ul li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  animation: none;
+}
+.chat .ans ul.tt li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.chat .ans ul.tt time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 3em;
+}
+.chat .ans ul.tt span {
+  flex: 1 1 9em;
+  min-width: 0;
+}
+.chat .ans .aby {
+  display: block;
+  font-size: 13px;
+  color: var(--mut);
+}
+/* the places of an answer: a small map and the same numbers in a list */
+.spot {
+  margin-top: 12px;
+}
+.spmap {
+  position: relative;
+  isolation: isolate;
+  height: 170px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--soft, var(--bg));
+}
+.spmap[hidden] {
+  display: none;
+}
+.spmap.none {
+  height: auto;
+  border: 0;
+  background: none;
+}
+.spmap.none p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+/* the dark streets of OpenFreeMap are almost black: here they must be seen at a glance */
+.spmap.dark canvas {
+  filter: brightness(2.7) contrast(0.9);
+}
+.spmap .spm,
+.spl .spn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
-.chat li.model > div {
-  font-size: 15.5px;
-  line-height: 1.5;
+/* (the number is small so that the streets show, the finger has more room) */
+.spmap .spm::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+.spmap .spm[aria-pressed='true'],
+.spl [aria-pressed='true'] .spn {
+  background: var(--ink);
+  color: var(--bg);
+}
+.spmap .spat {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--red);
+  border: 2px solid #fff;
+}
+.spot > .btn {
+  margin-bottom: 4px;
+}
+.spsrc {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.spl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+.chat .spl li {
+  padding: 0;
+  animation: none;
+}
+.spl button {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.spl button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.spl small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.spl .spn {
+  flex: none;
+}
+.spl .t {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.spot .btns {
+  margin-top: 12px;
 }
 .chat li.err div {
   color: var(--redink);
@@ -5522,6 +5702,12 @@ html[data-theme='sun'] #tabs a {
 }
 html[data-theme='sun'] #tabs {
   zoom: 0.9;
+}
+html[data-theme='sun'][data-fs='l'] #tabs {
+  zoom: 0.81;
+}
+html[data-theme='sun'][data-fs='xl'] #tabs {
+  zoom: 0.73;
 }
 
 /* ---------- header: back, trip name (opens «My trips»), SOS */
@@ -8441,7 +8627,7 @@ table.mini.chr td:first-child {
   display: block;
   position: relative;
   padding-left: 18px;
-  overflow-wrap: normal;
+  overflow-wrap: break-word; /* (only a name longer than the whole line) */
   hyphens: none;
 }
 .od > span + i + span {
@@ -8477,15 +8663,33 @@ table.mini.chr td:first-child {
   width: 2px;
   background: var(--mut);
 }
-.od.one > span {
-  padding-left: 0;
+/* the towns between: small, on the same line */
+.od > .odv {
+  margin: 3px 0 -1px;
 }
-.od.one > span::before {
-  content: none;
+.od > .odv > small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 400;
+}
+.od > .odv::before {
+  left: 3.5px;
+  top: -5px;
+  bottom: calc(-0.65em + 1px);
+  width: 2px;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: var(--mut);
 }
 .odm {
   display: block;
+  margin-top: 3px;
+  color: var(--mut);
+  font-size: 13px;
   font-weight: 400;
+  line-height: 1.35;
 }
 .lgr {
   display: grid;
@@ -8517,6 +8721,51 @@ table.mini.chr td:first-child {
 }
 .legbox {
   margin: 12px 0 14px;
+}
+/* a narrow phone: the pass goes under the towns */
+@media (max-width: 345px) {
+  .board .head {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+  .board .head > .b {
+    grid-column: 2;
+    justify-self: start;
+    margin-left: 18px;
+  }
+  .board .head > span:empty {
+    display: none;
+  }
+}
+/* the largest letters on a narrow phone: the hour and the day go above the stations, so that no name breaks */
+@media (max-width: 380px) {
+  html[data-fs='xl'] .lgr {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  html[data-fs='xl'] .lgt b,
+  html[data-fs='xl'] .lgt small {
+    display: inline;
+    margin: 0 8px 0 0;
+  }
+  html[data-fs='xl'] .srch .lgr + span {
+    padding-left: 18px;
+  }
+}
+@media (max-width: 345px) {
+  html[data-fs='xl'] .mapbar {
+    grid-template-columns: 34px minmax(0, 1fr) 34px;
+  }
+  html[data-fs='xl'] .mapsel {
+    gap: 6px;
+    padding: 6px;
+  }
+  html[data-fs='xl'] .mapsel .k {
+    font-size: 20px;
+    min-width: 0;
+  }
+  html[data-fs='xl'] .mapsel .v {
+    font-size: 14px;
+  }
 }
 /* as a choice: the field and its list */
 .pick.two {
@@ -8585,7 +8834,7 @@ table.mini.chr td:first-child {
   margin-top: 6px;
 }
 /* what stands under two stations begins where their names begin */
-.od:not(.one) ~ * {
+.od ~ * {
   margin-left: 18px;
 }
 .seatnow .lgr b {
@@ -9439,4 +9688,109 @@ input[type='search']::-webkit-search-cancel-button {
 }
 #searchbody .sqc {
   padding: 4px 16px 0;
+}
+
+/* ---------- a booking from an email: the ways it comes, what was found, a stay (f-booking.js, f-bookstay.js) */
+.bkways {
+  border-top: 1px solid var(--rule);
+}
+.bkhow ol.steps {
+  margin-top: 4px;
+}
+#bookbody .bkhow + .pad {
+  margin-top: 14px;
+}
+.bkhint {
+  margin: 8px 0;
+  font-weight: 600;
+}
+.bkkind .btn {
+  flex: 1 1 9em;
+}
+.bkh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-bottom: 6px;
+}
+.bkh h4,
+.bsask h4 {
+  margin: 0;
+  font-size: 17px;
+}
+.bsg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5em, 100%), 1fr));
+  column-gap: 14px;
+}
+.bkstay .fl {
+  margin-top: 10px;
+}
+.fl textarea.one {
+  display: block;
+  min-height: 42px;
+  padding: 8px 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  overflow: hidden;
+  resize: none;
+}
+.bsn {
+  margin: 12px 0 0;
+}
+.bsnote {
+  margin: 6px 0;
+}
+.bspend {
+  margin: 10px 0 4px;
+  padding-left: 11px;
+  border-left: 3px solid var(--rule);
+}
+.bsask {
+  margin-top: 18px;
+  border-top: 2px solid var(--rule);
+  padding-top: 12px;
+}
+.bsask button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  width: 100%;
+  min-height: 56px;
+  padding: 13px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.bsask button i {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border: 1px solid var(--rule);
+}
+.bsask button[aria-pressed='true'] i {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 4px var(--bg);
+}
+.bsask button b,
+.bsask button span span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.bsask button b {
+  font-size: 16px;
+}
+.bsask button span span {
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.bsdue {
+  margin-bottom: 18px;
 }

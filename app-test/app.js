@@ -51,14 +51,53 @@
     a && b
       ? `<span class="od"><span>${f(a)}</span><i> → </i><span>${f(b)}</span></span>${more}`
       : `<span class="od one"><span>${f(a || b || '')}</span></span>${more}`;
-  // the same from a ready text: «A → B», «A → B, arrival 11:28»; anything else stays as it is
-  const odText = (s, f = esc) => {
-    const m = /^([^→]{2,60}) → ([^→,]{2,60})(?:, ([^→]{2,60}))?$/.exec(s || '');
-    return m ? od(m[1], m[2], m[3] ? `<small class="odm">${f(m[3])}</small>` : '', f) : ar(f(s || ''));
+  // a ready text («A → B → C», «A ↔ B · ticket», «City: sight, sight») in its parts: {a, via, b, back, note}. Only the look: nothing of the
+  // text is lost, and what fits no rule is a name as it stands
+  const odParts = s => {
+    s = String(s || '').trim();
+    const whole = {a: s},
+      // where the small letters begin: at the first « · » or comma that is not inside brackets
+      cut = x => {
+        for (let i = 0, n = 0; i < x.length; i++) {
+          if (x[i] === '(' || x[i] === '[') n++;
+          else if (x[i] === ')' || x[i] === ']') n--;
+          else if (!n && i) {
+            const m = /^(?:\s+·\s+|,\s+)(?=\S)/.exec(x.slice(i, i + 8));
+            if (m) return [x.slice(0, i).trim(), x.slice(i + m[0].length).trim()];
+          }
+        }
+        return [x, ''];
+      },
+      both = s.split(/\s*(?:↔|<->)\s*/),
+      way = s.split(/\s*(?:→|->)\s*/);
+    if (both.length > 1) {
+      if (both.length > 2 || way.length > 1 || both.some(x => !x)) return whole;
+      const [b, note] = cut(both[1]);
+      return {a: both[0], back: b, note};
+    }
+    if (way.length > 1) {
+      if (way.some(x => !x)) return whole;
+      const [b, note] = cut(way.pop());
+      return {a: way[0], via: way.slice(1), b, note};
+    }
+    const c = /^([^:([]{2,40}):\s+(\S.*)$/.exec(s);
+    if (c) return {a: c[1], note: c[2]};
+    const [a, note] = cut(s);
+    return {a, note};
+  };
+  // the same drawing from a ready text. all: also a text without «→» gets the mark of a stop (a line of a list); otherwise it stays a plain text
+  const odText = (s, f = esc, all) => {
+    const p = odParts(s);
+    if (!p.b && !p.back && !all) return ar(f(s || ''));
+    const note = [p.back ? `${f(p.back)} ${tr('και επιστροφή')}` : '', p.note ? f(p.note) : ''].filter(Boolean).join(' · '),
+      more = note ? ` <small class="odm">${note}</small>` : '';
+    return p.via?.length
+      ? `<span class="od"><span>${f(p.a)}</span><i>, </i><span class="odv"><small>${tr('μέσω')} ${p.via.map(x => f(x)).join(', ')}</small></span><i> → </i><span>${f(p.b)}</span></span>${more}`
+      : od(p.a, p.b, more, f);
   };
   // a line of a timetable: hour and day on the left, the stations on the right. date: YYYY-MM-DD, n: the number of a day in place of the hour
   const leg = ({t = '', n = '', date = '', a = '', b = '', more = '', f = esc}) =>
-    `<span class="lgr"><span class="lgt">${t || n ? `<b${n ? ' class="n"' : ''}>${f(String(t || n))}</b> ` : ''}${date ? `<small>${wd(date)} ${dm(date)}</small> ` : ''}</span><span class="lgs">${a && !b ? odText(a, f) : od(a, b, '', f)}${more}</span></span>`;
+    `<span class="lgr"><span class="lgt">${t || n ? `<b${n ? ' class="n"' : ''}>${f(String(t || n))}</b> ` : ''}${date ? `<small>${wd(date)} ${dm(date)}</small> ` : ''}</span><span class="lgs">${a && !b ? odText(a, f, true) : od(a, b, '', f)}${more}</span></span>`;
   // …and as a choice of a list (f-pick.js draws it)
   const opt = o => `data-leg="${esc(JSON.stringify(o))}"`;
   // plain text of a value that may carry <b>, <i>, links: asked thousands of times, so plain text returns at once
@@ -171,7 +210,7 @@
   X.forEach(x => Object.assign(XV, x.views || {}));
   // ================= storage (this phone only)
   // kept again by itself at the next chance: when these do not fit nothing of the traveller is lost
-  const CACHE = /^tc\.(wx\.|hours\.|delay\.|lib$|svc$|upd|cfgts$|ai(cool|last|models)$|chat\.|draft)/;
+  const CACHE = /^tc\.(wx\.|hours\.|spot\.|delay\.|lib$|svc$|upd|cfgts$|ai(cool|last|models)$|chat\.|draft)/;
   let lost = false, // something did not fit since the last tap: nothing may be called «saved»
     txn = null; // what was there before, while a change of many things is being written
   const S = {
@@ -479,7 +518,7 @@
   const place = p =>
     p && typeof p === 'object'
       ? Sx(p.name) || N(p.lat) != null
-        ? {name: Sx(p.name), lat: N(p.lat), lon: N(p.lon)}
+        ? {name: Sx(p.name), lat: N(p.lat), lon: N(p.lon), ...(p.o ? {o: Sx(p.o)} : {})} // (o: its first name, before the ready trip was put in another language)
         : null
       : typeof p === 'string' && p.trim()
         ? {name: p.trim(), lat: null, lon: null}
@@ -513,6 +552,7 @@
   const normDay = d => ({
     date: Sx(d?.date).slice(0, 10),
     title: Sx(d?.title),
+    ...(d?.pics?.q ? {pics: {of: Sx(d.pics.of), q: Sx(d.pics.q)}} : {}), // (the first title: its photos are searched with it)
     route: Sx(d?.route),
     how: Sx(d?.how),
     country: Sx(d?.country),
@@ -591,6 +631,7 @@
     });
     return moved;
   }
+  const picsOf = d => txt((d.pics?.of === d.title && d.pics.q) || d.title || d.route);
   // raw: keep it as a partial trip (for merging) — no defaults, stay names unresolved
   function norm(j, raw) {
     j = j && typeof j === 'object' && !Array.isArray(j) ? j : {};
@@ -629,7 +670,11 @@
         kitchen: Sx(x?.kitchen),
         cost: Sx(x?.cost),
         lat: N(x?.lat),
-        lon: N(x?.lon)
+        lon: N(x?.lon),
+        // from the booking of a stay (f-bookstay.js), only when there is something
+        ...(Sx(x?.room) ? {room: Sx(x.room)} : {}),
+        ...(Sx(x?.terms) ? {terms: Sx(x.terms)} : {}),
+        ...(N(x?.dep?.amt) > 0 ? {dep: {amt: N(x.dep.amt), cur: /^[A-Z]{3}$/.test(x.dep.cur) ? x.dep.cur : Sx(j.currency) || 'EUR', by: /^\d{4}-\d\d-\d\d$/.test(x.dep.by) ? x.dep.by : '', paid: !!x.dep.paid, rem: !!x.dep.rem}} : {})
       })),
       days: A(j.days).map(normDay),
       budget: {
@@ -673,6 +718,8 @@
       }
     };
     if (raw) return t;
+    // which ready trip it is, and in what language
+    if (typeof j.lib?.id === 'string' && /^(el|en|es|de|it)$/.test(j.lib.lang)) t.lib = {id: j.lib.id, lang: j.lib.lang};
     if (!t.budget.cats.length) t.budget.cats = DEFAULT_CATS();
     let prev = null;
     t.days.forEach(d => {
@@ -936,7 +983,7 @@
   }
   function removeTrip(id) {
     hook('removed', id);
-    ['trip', 'exp', 'expbad', 'chk', 'draft'].forEach(k => S.del('tc.' + k + '.' + id));
+    ['trip', 'exp', 'expbad', 'chk', 'draft', 'spot'].forEach(k => S.del('tc.' + k + '.' + id));
     trips = trips.filter(x => x.id !== id);
     S.set('tc.trips', trips);
     if (curId === id) {
@@ -1033,7 +1080,7 @@
     const none = () => {
       if (tok === photoTok) box.hidden = true;
     };
-    const list = await TCPhotos.forDay(txt(d.title || d.route), night).catch(() => []);
+    const list = await TCPhotos.forDay(picsOf(d), night).catch(() => []);
     if (tok !== photoTok || !list.length) return none();
     const urls = (await Promise.all(list.map(x => TCPhotos.src(x.u))))
       .map((u, i) => u && {u, p: list[i].p})
@@ -1058,10 +1105,20 @@
       () =>
         T && // the trip may have been deleted meanwhile
         TCPhotos.prefetch(
-          T.days.map(d => ({title: txt(d.title || d.route), night: d.night || T.stays[d.stay]?.city || ''}))
+          T.days.map(d => ({title: picsOf(d), night: d.night || T.stays[d.stay]?.city || ''}))
         ),
       4000
     );
+  }
+  // a title whose longest word is wider than its place gets smaller letters: no word (and no comma) goes to the next line by itself
+  function whole(el) {
+    if (!el) return;
+    el.style.fontSize = '';
+    el.style.overflowWrap = 'normal';
+    const w = el.clientWidth,
+      px = parseFloat(getComputedStyle(el).fontSize);
+    if (w && el.scrollWidth > w) el.style.fontSize = Math.max(14, Math.floor((px * w) / el.scrollWidth)) + 'px';
+    el.style.overflowWrap = '';
   }
   function renderToday() {
     if (!T.days.length) {
@@ -1109,7 +1166,10 @@
         [tr('Διεύθυνση'), esc(st.addr)],
         [tr('Τηλέφωνο'), esc(st.phone)],
         [tr('Κράτηση'), esc(st.code)],
+        [tr('Δωμάτιο'), rich(st.room)],
         ['Check-in', rich(st.checkin)],
+        [tr('Προκαταβολή'), st.dep && window.TCBookStay ? (st.dep.paid ? tr('Πληρώθηκε') : `<b>${esc(window.TCBookStay.line(st))}</b>`) : ''],
+        [tr('Όροι ακύρωσης'), rich(st.terms)],
         [tr('Κουζίνα'), rich(st.kitchen)],
         [tr('Κόστος'), rich(st.cost)]
       ].filter(x => x[1]);
@@ -1119,6 +1179,7 @@
     if (d.wrong) h += `<div class="sec"><h3>${tr('Αν κάτι πάει στραβά')}</h3><p>${rich(d.wrong)}</p></div>`;
     if (d.cost) h += `<div class="sec"><h3>${tr('Έξοδα της μέρας')}</h3><p>${rich(d.cost)}</p></div>`;
     $('#today').innerHTML = h + '<div style="height:12px"></div>';
+    whole($('#today .dayhead h2'));
     dayPhotos(d, night);
     hook('todayAfter', d, i);
   }
@@ -1162,7 +1223,7 @@
             : d.ticket
               ? tr('<span class="b">Εισιτήριο</span>')
               : '<span></span>';
-        return `<li style="--i:${Math.min(i, 14)}" class="${i === ti ? 'today' : ''}"><button class="head" type="button" aria-expanded="false"><span class="d">${dm(d.date)}<small>${wd(d.date)}</small></span><span class="r">${rich(d.route || d.title || tr('Μέρα ') + (i + 1))}${d.how ? `<small>${rich(d.how)}</small>` : ''}</span>${badge}</button><div class="body"><div><div>
+        return `<li style="--i:${Math.min(i, 14)}" class="${i === ti ? 'today' : ''}"><button class="head" type="button" aria-expanded="false"><span class="d">${dm(d.date)}<small>${wd(d.date)}</small></span><span class="r">${/<a\b/.test(d.route || d.title) ? rich(d.route || d.title) : odText(txt(d.route || d.title) || tr('Μέρα ') + (i + 1), esc, true)}${d.how ? `<small>${rich(d.how)}</small>` : ''}</span>${badge}</button><div class="body"><div><div>
       ${pn && d.passInfo ? `<div class="note"><b>${tr('Μέρα πάσου')} ${pn}:</b> ${rich(d.passInfo)}</div>` : ''}
       ${d.ticket ? `<div class="note"><b>${tr('Πληρώνεις:')}</b> ${rich(d.ticket)}</div>` : ''}
       ${legs.length ? legs.map(r => `<div class="leg"><span class="t">${rich(r.t)}</span><div>${rich(r.what)}${window.TCTimes?.tag(d, d.rows.indexOf(r)) || ''}${r.how ? `<p>${rich(r.how)}</p>` : ''}</div></div>`).join('') : tr('<p class="muted">Καμία μετακίνηση σημειωμένη για αυτή τη μέρα.</p>')}
@@ -1417,7 +1478,7 @@
     if (!L.length) {
       $('#seg').innerHTML = '';
       $('#seg').hidden = true;
-      $('#lists').innerHTML = empty(tr('Δεν έχεις λίστες ακόμα.'), '#edit', tr('Φτιάξε λίστα'));
+      $('#lists').innerHTML = slot('listsTop') + empty(tr('Δεν έχεις λίστες ακόμα.'), '#edit', tr('Φτιάξε λίστα'));
       return;
     }
     $('#seg').hidden = false;
@@ -1450,7 +1511,7 @@
     l.info.forEach(s => {
       h += secHtml(s, 'h4');
     });
-    $('#lists').innerHTML = h;
+    $('#lists').innerHTML = slot('listsTop') + h;
   }
 
   // ================= SOS
@@ -2849,7 +2910,7 @@ MY PLAN:
       T.days
         .map(
           (x, i) =>
-            `<li><button type="button" role="option" data-mapday="${i}" aria-selected="${mapDay === i}" class="${x.date === today() ? 'now' : ''}"><b>${pad(i + 1)}</b><span><small>${wd(x.date)} ${dm(x.date)}</small>${esc(txt(x.title || x.route))}</span><em>${per(i) || ''}</em></button></li>`
+            `<li><button type="button" role="option" data-mapday="${i}" aria-selected="${mapDay === i}" class="${x.date === today() ? 'now' : ''}"><b>${pad(i + 1)}</b><span><small>${wd(x.date)} ${dm(x.date)}</small>${odText(txt(x.title || x.route), esc, true)}</span><em>${per(i) || ''}</em></button></li>`
         )
         .join('');
     // the lines are looked for by themselves, once for the same journeys; the button is only for what was not found
@@ -3325,6 +3386,7 @@ MY PLAN:
     // tabs that depend on the selected day are redrawn when opened
     if (T && prev !== v) ({moves: renderTrains, money: renderMoney, lists: renderLists, sos: renderSos})[v]?.();
     if (T && v === 'today' && prev !== v) centerDay();
+    if (T && v === 'today') whole($('#today .dayhead h2')); // (measured only when it can be seen)
     if (v === 'trips') renderTrips();
     if (v === 'edit') renderEditor();
     if (v === 'map' && T) renderMap();
@@ -3350,6 +3412,7 @@ MY PLAN:
     RC.clear();
     if (!T) return;
     drawn = curId;
+    if (prev) setHeader(prev); // (the title of the trip may have changed)
     renderStrip();
     renderToday();
     const rest = [renderTrains, renderMoney, renderLists, renderSos, prefetchPhotos, () => hook('all')];
@@ -4199,6 +4262,7 @@ MY PLAN:
     ar,
     od,
     odText,
+    odParts,
     leg,
     opt,
     rich,

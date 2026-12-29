@@ -15,6 +15,13 @@
       else el.textContent = o ? o.textContent : '';
       return !!L;
     };
+    // what the search compares: small letters, no accents, one kind of σ
+    const seek = s =>
+      String(s)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/ς/g, 'σ');
     const VAL = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
     const IDX = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
     const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -299,7 +306,7 @@
         li.setAttribute('aria-selected', String(i === cur));
         li.innerHTML = `<button type="button" ${o.disabled ? 'disabled' : ''}><span></span><i aria-hidden="true"></i></button>`;
         li.classList.toggle('two', face(li.querySelector('span'), o));
-        li.dataset.q = (o.textContent + ' ' + o.value).toLowerCase();
+        li.dataset.q = seek([o.textContent, o.value, ...(o.dataset.leg ? Object.values(JSON.parse(o.dataset.leg)) : []), li.textContent].join(' '));
         li.querySelector('button').onclick = () => {
           if (i !== IDX.get.call(sel)) {
             IDX.set.call(sel, i);
@@ -314,9 +321,9 @@
       const q = sheet.querySelector('.psearch input');
       if (q)
         q.addEventListener('input', () => {
-          const s = q.value.trim().toLowerCase();
+          const s = seek(q.value.trim());
           ul.querySelectorAll('li').forEach(li => {
-            li.hidden = !!s && !li.dataset.q.includes(s);
+            li.hidden = !!s && !s.split(/\s+/).every(w => li.dataset.q.includes(w));
           });
         });
       const on = ul.querySelector('[aria-selected=true]');

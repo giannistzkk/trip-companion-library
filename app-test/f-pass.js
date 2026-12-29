@@ -76,10 +76,10 @@
       return `${tr('Κανόνες')}: ${tr('ενημερωμένοι στις') + ' ' + A.esc([R?.updated || '', window.TCRail.checked].sort().pop())} · <a href="${A.esc(window.TCRail.src.all)}" target="_blank" rel="noopener" data-net>${tr('επίσημη πηγή')}</a>`;
     };
     const RESERVED =
-      /κράτηση|κρατημέν|reserv|reservation|θέση\s*\d|seat|platz|sitzpl|place\s*\d|posto|asiento|plaza|βαγόνι|coach|wagen|voiture|carrozza|coche|εισιτήριο κλεισμέν|booked|κλεισμέν/i;
+      /κράτηση|κρατημέν|reserv(?!e\b)|θέση\s*\d|seats?\s*\d|platz|sitzpl|place\s*\d|posto|asiento|plaza|βαγόνι|coach\s*\d|wagen|voiture|carrozza|coche|εισιτήριο κλεισμέν|booked|κλεισμέν/i;
     const PRICE = /(?:€\s?(\d[\d.,]*)|(\d[\d.,]*)\s?€|(\d[\d.,]*)\s?eur\b)/i;
     const BOUGHT =
-      /εισιτήρι[οα](?![^.]*πάσο)|ticket bought|own ticket|πληρώνεις|χωρίς πάσο|not covered|δεν καλύπτ|κλεισμένο από πριν/i; // (no \b: it does not work with Greek letters)
+      /εισιτήρι[οα](?![^.]*πάσο)|\btickets?\b(?![^.]*\bpass\b)|πληρώνεις|χωρίς πάσο|not covered|δεν καλύπτ|κλεισμένο από πριν/i; // (no \b: it does not work with Greek letters)
 
     // every train of the plan with what the pass says about it
     function trains(T = A.T) {

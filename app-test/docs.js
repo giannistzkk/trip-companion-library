@@ -214,7 +214,8 @@ window.TCDocs = (() => {
     const isZip = head[0] === 0x50 && head[1] === 0x4b,
       isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46,
       isOle = head[0] === 0xd0 && head[1] === 0xcf;
-    let text;
+    let text,
+      inside = []; // the PDF tickets that an email carries
     if (isPdf || name.endsWith('.pdf')) text = await pdfText(buf);
     else if (isZip) {
       const f = await unzip(buf, n => n === 'word/document.xml' || n === 'content.xml');
@@ -222,9 +223,21 @@ window.TCDocs = (() => {
       else if (f['content.xml']) text = odtText(utf8.decode(f['content.xml']));
       else throw new Error(tr('Δεν αναγνωρίζω αυτό το αρχείο. Δοκίμασε PDF, Word (.docx) ή κείμενο.'));
     } else if (isOle || name.endsWith('.doc')) text = docText(buf);
-    else {
+    else if (window.TCMail?.is(new Uint8Array(buf), name, file.type)) {
+      // an email saved as a file: its subject, its words, and the tickets attached to it (mail.js)
+      const m = TCMail.read(new Uint8Array(buf)),
+        T = [m.subject, m.text];
+      for (const f of m.files) {
+        const x = await pdfText(f.data.slice().buffer).catch(() => ''); // (a PDF that does not open: the words of the email are enough)
+        T.push(x);
+        inside.push(new File([f.data], f.name, {type: f.type}));
+      }
+      text = T.filter(Boolean).join('\n\n');
+    } else {
       text = utf8.decode(buf).replace(/^\uFEFF/, '');
       if (/^\{\\rtf/.test(text)) text = rtfText(text);
+      else if (/^\s*BEGIN:VCALENDAR/i.test(text)) text = window.TCMail?.ics(text) || text;
+      else if (/\.x?html?$/.test(name) || /html/.test(file.type || '') || /^\s*(?:<!doctype html|<html[\s>])/i.test(text)) text = window.TCMail?.html(text) || text;
     }
     text = text
       .replace(/\r\n?/g, '\n')
@@ -234,7 +247,8 @@ window.TCDocs = (() => {
     return {
       kind: t.startsWith('{') && /"(days|title|schema)"/.test(t.slice(0, 4000)) ? 'json' : 'text',
       text,
-      name: file.name || ''
+      name: file.name || '',
+      files: inside
     };
   }
 

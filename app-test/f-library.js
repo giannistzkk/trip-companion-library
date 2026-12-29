@@ -1,6 +1,9 @@
 /* Dromolo — library of ready trips: a public GitHub repository (dromolo-app/trip-library, free,
    also on GitHub Pages) holds tripapp/1 files and an index. The list is kept on the phone (tc.lib) for offline viewing;
-   each trip opens on a page of its own: the start date and «Add» first, then every day in short; it is added with the start
+   a trip has one file, in the language it was written in; its words in the others are in library/lang/ and f-words.js puts them in, so the list,
+   the page and the added trip are in the language of the app (T.lib = {id, lang} remembers it). A ready trip that is in another language than the app
+   gets one quiet question on Today, «in English?» (tc.lng.<id> = the language of a «no»): only texts that are still the very words of the
+   library change, with «Undo». Each trip opens on a page of its own: the start date and «Add» first, then every day in short; it is added with the start
    date the user picks (all days shift, and f-times.js looks its trains up again for the new dates). «Δώρισε»: the open trip without booking codes,
    pass number, phones, people, expenses or journal, shared as a file + a prefilled GitHub issue to attach it to. */
 (window.TCX = window.TCX || []).push(
@@ -47,7 +50,9 @@
       if (!own) return n;
       if (!n) return own;
       const ids = new Set(n.trips.map(t => t.id));
-      return {...n, trips: [...own.trips.filter(t => !ids.has(t.id)), ...n.trips]};
+      // (an older library has no words in other languages: those of the app)
+      const has = new Map(own.trips.map(t => [t.id, t.in]));
+      return {...n, trips: [...own.trips.filter(t => !ids.has(t.id)), ...n.trips.map(t => (t.in || !has.get(t.id) ? t : {...t, in: has.get(t.id)}))]};
     };
     async function loadOwn() {
       if (own) return;
@@ -67,7 +72,135 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }
-    // the ones in the traveller's language first, the others after them in the same order
+    // ---------- languages
+    const ui = () => I18N.ui || 'en',
+      home = it => (it.lang === 'el' ? 'el' : 'en'),
+      // a trip that somebody gave to the library has no words in other languages: it is added as it is
+      has = (it, l) => home(it) === l || !!it.in?.[l];
+    // the card of a trip in the traveller's language
+    const card = t => {
+      const x = ui() !== t.lang && t.in?.[ui()];
+      return x && typeof x === 'object' ? {...t, title: String(x.title || t.title), sub: String(x.sub || ''), desc: String(x.desc || ''), countries: (Array.isArray(x.countries) ? x.countries : t.countries).map(String), said: ui()} : {...t, said: home(t)};
+    };
+    const packs = {};
+    // the words of a language: with the app, or next to the trip when the trip is newer than the app
+    function pack(l, it) {
+      const mine = own?.trips.some(t => t.id === it.id),
+        k = l + mine;
+      return (packs[k] ||= (async () => {
+        const u = `library/lang/${l}.json`,
+          r = mine ? await fetch(u) : await TCNet.fetch(RAW_() + u.slice(8));
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })().catch(e => {
+        delete packs[k];
+        throw e;
+      }));
+    }
+    // text of the trip's own file → in language l. Spanish, German and Italian are written from the English
+    async function sayer(it, l) {
+      const from = home(it);
+      if (l === from) return s => s;
+      const L = from === 'el' && l !== 'en' ? ['en', l] : [l];
+      const F = [];
+      for (const x of L) F.push(TCWords.engine(await pack(x, it), it.id));
+      return F.length === 1 ? s => F[0](s) : s => F[1](F[0](s));
+    }
+    // the whole trip in the language of the app; when its words cannot be read, as it was written
+    async function inMine(T, it, quiet) {
+      const l = ui(),
+        N = A.norm(T); // (first: the ticks are kept by the words that the trip was written with)
+      if (!has(it, l)) return N;
+      try {
+        const N2 = TCWords.put(N, await sayer(it, l));
+        N2.lib = {id: it.id, lang: l};
+        return N2;
+      } catch (e) {
+        if (!quiet) A.toast(tr('Δεν φορτώθηκαν τα κείμενα στη γλώσσα σου. Το ταξίδι μπήκε στη γλώσσα που γράφτηκε.'));
+        N.lib = {id: it.id, lang: home(it)};
+        return N;
+      }
+    }
+    // the question on Today
+    let asked = {id: '', ui: '', it: null, T: null};
+    const curLang = (T, it) => T.lib?.lang || home(it);
+    // which ready trip is it? the new ones say it, the older ones by title and then by their texts
+    async function whose(T) {
+      const L = lib()?.trips || [];
+      const L2 = T.lib ? L.filter(t => t.id === T.lib.id) : L.filter(t => t.title === T.title || (t.sub && t.sub === T.sub));
+      for (const it of L2) {
+        if (curLang(T, it) === ui() || !has(it, ui())) continue;
+        const N = await turned(T, it).catch(() => null);
+        if (N && N.n && (T.lib || N.n > N.own / 2)) return {it, T: N.T};
+      }
+      return null;
+    }
+    // the trip with the ready texts in the other language
+    async function turned(T, it) {
+      const base = A.norm(await tripFile(it)),
+        one = await sayer(it, curLang(T, it)),
+        two = await sayer(it, ui());
+      let was = [];
+      try {
+        was = await (await fetch('library/lang/was.json')).json();
+      } catch (e) {}
+      const older = s => was.reduce((x, [a, b]) => x.replaceAll(b, a), s);
+      const N = TCWords.swap(
+        T,
+        base,
+        s => [one(s), s, older(s)].flatMap(x => [x, ...(window.TCServer?.shut() ? [honestly(x)] : [])]),
+        s => (window.TCServer?.shut() ? honestly(two(s)) : two(s))
+      );
+      N.T.lib = {id: it.id, lang: ui()};
+      return N;
+    }
+    function offer() {
+      const T = A.T,
+        id = A.curId;
+      if (!T || !ready || (T.lib && T.lib.lang === ui()) || A.S.get('tc.lng.' + id, '') === ui()) return '';
+      if (asked.id !== id || asked.ui !== ui()) {
+        const me = (asked = {id, ui: ui(), it: null});
+        whose(T)
+          .then(x => {
+            if (asked !== me || !x) return;
+            asked.it = x.it;
+            if (A.view === 'today') A.renderToday();
+          })
+          .catch(() => {});
+        return '';
+      }
+      return asked.it
+        ? `<div class="pad"><div class="note" id="lngbox"><p><b>${tr('Να γίνει στα ελληνικά;')}</b> ${tr('Αυτό το έτοιμο ταξίδι είναι σε άλλη γλώσσα. Αλλάζουν μόνο τα έτοιμα κείμενα: ό,τι έγραψες ή άλλαξες εσύ μένει όπως είναι.')}${part()}</p><div class="btns"><button class="btn small" type="button" data-act="lngyes">${tr('Ναι, άλλαξέ το')}</button><button class="btn small" type="button" data-act="lngno">${tr('Όχι')}</button></div></div></div>`
+        : '';
+    }
+    const part = () => (['es', 'de', 'it'].includes(ui()) ? ' ' + tr('Κάποιες περιγραφές είναι στα αγγλικά.') : '');
+    async function turn() {
+      const id = A.curId,
+        it = asked.it,
+        was = A.T && A.sig(A.T);
+      if (!it) return;
+      const N = await turned(A.T, it).catch(() => null);
+      if (A.curId !== id) return;
+      if (A.sig(A.T) !== was) return turn(); // (something changed meanwhile)
+      if (!N) return A.toast(tr('Δεν φορτώθηκαν τα κείμενα. Δοκίμασε ξανά με internet.'));
+      const u = A.undoable(() => {
+        const T = A.T;
+        Object.keys(T).forEach(k => delete T[k]);
+        Object.assign(T, N.T);
+      });
+      if (!u) return;
+      window.TCTurn.words(id);
+      asked = {id: '', ui: '', it: null};
+      A.renderAll();
+      A.toast(tr('Το ταξίδι είναι τώρα στα ελληνικά.'), {
+        label: tr('Αναίρεση'),
+        run: async () => {
+          if (!(await A.undo(u))) return;
+          asked = {id: '', ui: '', it: null};
+        }
+      });
+    }
+    // the ones that were written in the traveller's language first, the others after them in the same order
     // («Milan → Naples, 10 days»: the days are already written before it)
     const short = t => String(t.sub || '').replace(/(^|,\s*)\d+\s*(days|μέρες)$/i, '');
     const mineFirst = L => {
@@ -100,14 +233,18 @@
       }
     }
     // the ready trips say that the app looks at an estimated hour again: not true where the timetables are closed (Google Play)
-    // i18n-off (the trip's own words, in the two languages of the library)
+    // i18n-off (the trip's own words, in the languages of the library)
+    const HONEST = [
+      ['the one of your day is checked again by the app.', 'for your own day look at the official page of the railway.'],
+      ['της δικής σου μέρας το ξαναελέγχει η εφαρμογή.', 'για τη δική σου μέρα δες την επίσημη σελίδα του σιδηροδρόμου.'],
+      ['la app vuelve a comprobar el de tu día.', 'para tu día mira la página oficial del ferrocarril.'],
+      ['den deines Tages prüft die App noch einmal.', 'für deinen Tag schau auf die offizielle Seite der Bahn.'],
+      ['quello del tuo giorno lo ricontrolla l’app.', 'per il tuo giorno guarda la pagina ufficiale della ferrovia.']
+    ];
+    const honestly = s => HONEST.reduce((x, [a, b]) => x.replaceAll(a, b), s);
     const honest = T =>
       window.TCServer?.shut()
-        ? JSON.parse(
-            JSON.stringify(T)
-              .replaceAll('the one of your day is checked again by the app.', 'for your own day look at the official page of the railway.')
-              .replaceAll('της δικής σου μέρας το ξαναελέγχει η εφαρμογή.', 'για τη δική σου μέρα δες την επίσημη σελίδα του σιδηροδρόμου.')
-          )
+        ? JSON.parse(honestly(JSON.stringify(T)))
         : T;
     // i18n-on
     // move every day so the trip starts on `start`
@@ -131,8 +268,8 @@
         tr('Ετοιμάζω το «Σήμερα»…')
       ]);
       try {
-        const T = shift(honest(await TCNet.run(it.title, () => tripFile(it), {retry: () => add(id, start)})), start);
-        const got = A.createTrip(A.norm(T));
+        const file = await TCNet.run(card(it).title, () => tripFile(it), {retry: () => add(id, start)});
+        const got = A.createTrip(A.norm(shift(honest(await inMine(file, it)), start)));
         if (!got) return;
         window.TCTurn.came(got, !!start && start !== A.addDays(A.today(), TCTurn.DEFAULT));
         A.done(tr('Το ταξίδι μπήκε στα ταξίδια σου'));
@@ -193,6 +330,7 @@
       ${
         L
           ? `<ul class="libl">${mineFirst(L.trips)
+              .map(card)
               .map(
                 t => `<li><button type="button" class="libh" data-lib="${A.esc(t.id)}"><small>${t.days} ${trn(t.days, tr('μέρα'), tr('μέρες'))} · ${A.esc((t.countries || []).join(', '))}</small><b>${A.esc(t.title)}</b><span>${A.esc(t.desc || t.sub || '')}</span></button>
 </li>`
@@ -231,14 +369,16 @@
       if (!it) return;
       try {
         const T = await tripFile(it);
-        if (open === id) full = A.norm(T);
+        const N = await inMine(T, it, true);
+        if (open === id) full = N;
       } catch (e) {
         if (open === id) full = {err: true};
       }
       render();
     }
     function one(el) {
-      const t = lib()?.trips.find(x => x.id === open);
+      const it = lib()?.trips.find(x => x.id === open),
+        t = it && card(it);
       if (!t) {
         if (!ready || busy) {
           el.innerHTML = '<div class="pad" id="libwait"></div>';
@@ -256,7 +396,7 @@
         <label class="fl"><span>${tr('Ξεκινάς στις')}</span><input type="date" id="libstart" value="${start}"></label>
         <p class="muted" id="libend"></p>
         <div class="btns"><button class="btn pri wide" type="button" data-libadd="${A.esc(t.id)}" ${adding ? 'disabled' : ''}>${tr('Πρόσθεσε στα ταξίδια μου')}</button></div>
-        <p class="muted">${tr('Δεν έχει κρατήσεις: τα καταλύματα είναι προτάσεις και τα τρένα εκτίμηση. Η εφαρμογή ψάχνει τις ώρες για τη δική σου ημερομηνία.')}</p></div>
+        <p class="muted">${tr('Δεν έχει κρατήσεις: τα καταλύματα είναι προτάσεις και τα τρένα εκτίμηση. Η εφαρμογή ψάχνει τις ώρες για τη δική σου ημερομηνία.')}</p>${t.said !== home(it) && part() ? `<p class="muted" id="libpart">${part()}</p>` : t.lang && t.said !== ui() ? `<p class="muted" id="libpart">${tr(t.said === 'el' ? 'Αυτό το ταξίδι είναι στα ελληνικά.' : 'Αυτό το ταξίδι είναι στα αγγλικά.')}</p>` : ''}</div>
         ${
           T
             ? `<h3 class="cap">${tr('Μέρα με τη μέρα')}</h3><ol class="libdays">${T.days
@@ -293,8 +433,13 @@
         });
         loadOwn().then(() => {
           render();
+          offer(); // (it draws Today again when there is something to ask)
           window.TCTurn.old(lib()?.trips);
         });
+      },
+      todayTop: () => offer(),
+      removed(id) {
+        A.S.del('tc.lng.' + id);
       },
       // the phone's Back: from a trip to the list
       back(v) {
@@ -318,6 +463,15 @@
         if (ds.libopen) {
           show(ds.libopen);
           return false;
+        }
+        if (ds.act === 'lngno') {
+          A.S.set('tc.lng.' + A.curId, ui());
+          A.renderToday();
+          return true;
+        }
+        if (ds.act === 'lngyes') {
+          turn();
+          return true;
         }
         if (ds.act === 'libref') {
           refresh();
@@ -345,7 +499,7 @@
         }
         return false;
       },
-      _test: {shift, honest, gift, refresh, setOwn: o => ((own = o), (ready = true))}
+      _test: {inMine, turned, card, lib, shift, honest, gift, refresh, setOwn: o => ((own = o), (ready = true))}
     };
   })()
 );

@@ -31,6 +31,7 @@
         });
         (T.stays || []).forEach(x => {
           x.code = '';
+          delete x.dep; // (what this traveller owes is theirs)
         });
         return hide(T);
       }

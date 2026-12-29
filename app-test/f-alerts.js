@@ -567,7 +567,15 @@
       return out.sort((a, b) => a.at - b.at).slice(0, MOST);
     }
     let schedT = 0;
-    window.TCAlerts = {plan: () => (cfg().on ? planAll() : []), render: () => renderView(), reschedule: () => reschedule(), on: () => cfg().on, can: () => !!LN(), turnOn: () => setOn()};
+    window.TCAlerts = {plan: () => (cfg().on ? planAll() : []), render: () => renderView(), reschedule: () => reschedule(), on: () => cfg().on, can: () => !!LN(), turnOn: () => setOn(), allow: () => allow()};
+    // one reminder that was asked for by itself (a deposit): the phone's permission, without turning on all the others
+    async function allow() {
+      if (cfg().on) return true;
+      if (!(await turnOn())) return false;
+      setCfg({...cfg(), asked: true});
+      schedule();
+      return true;
+    }
     const reschedule = () => {
       clearTimeout(schedT);
       schedT = setTimeout(schedule, 800);
@@ -600,11 +608,12 @@
         const pend = (await P.getPending()).notifications || [],
           gone = pend.filter(n => !A.trips.length || !foreign(n.id));
         if (gone.length) await P.cancel({notifications: gone.map(n => ({id: n.id}))});
-        if (!cfg().on || !A.trips.length) return;
+        const c = cfg();
+        if (!(c.on || c.asked) || !A.trips.length) return;
         const perm = await P.checkPermissions();
         if (perm.display !== 'granted') return;
         await ensureChannel();
-        const L = planAll();
+        const L = planAll().filter(n => c.on || n.asked);
         if (L.length)
           await P.schedule({
             notifications: L.map(n => ({
@@ -746,6 +755,7 @@
               return;
             }
             c[k] = t.checked;
+            if (k === 'on') c.asked = false; // (all of them off: also the ones asked for by themselves)
             setCfg(c);
             renderView();
             reschedule();

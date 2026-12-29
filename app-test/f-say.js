@@ -42,6 +42,9 @@
       /(?<![\p{L}\d])(\d+|μια|δυο|τρεισ|τεσσερισ|πεντε|one|two|three|four|five|una|dos|tres|cuatro|cinco|eine|zwei|drei|vier|funf|due|tre|quattro|cinque|un|ein)?\s*(?:(?:κι |και )?(?:αλλεσ|αλλη|αλλα|ακομα|ακομη|επιπλεον|νεεσ|more|extra|other|another|additional|new|mas|otr[oa]s?|nuevos|mehr|weitere[sn]?|andere|neue|altri|altro|in piu)\s+)*(\d+|μια|δυο|τρεισ|τεσσερισ|πεντε|two|three|four|five|dos|tres|cuatro|cinco|due|tre|quattro|cinque)?\s*(?:(?:αλλεσ|ακομα|ακομη|more|extra|mas|altri)\s+)?(?:χωρεσ|χωρα|countries|country|paises|pais|lander|land|paesi|paese)(?:\s+(?:ακομα|ακομη|more|mas|in piu|mehr))?(?![\p{L}])/u;
     const LESS = /λιγοτερ|fewer|less|menos|weniger|meno/;
     const DAYN = /(?:(?<![\p{L}])(?:απο |στην? |στη |την? |τη |τησ |from |to |on |in |the |del? |el |al |vom |zum |am |an |den |dal |nel |il )*)(?:(?:μερα|ημερα|day|dia|tag|giorno)\s*(\d{1,2})|(\d{1,2})(?:η|ησ|st|nd|rd|th|º|ª|°|\.)?\s*(?:μερα\p{L}*|ημερα\p{L}*|day|dia|tag|giorno))(?![\p{L}])/gu;
+    // «τη δεύτερη μέρα», «on the second day»: the number in a word
+    const ORD =
+        '(?<![\\p{L}])(?:(?:απο |στην? |στη |την? |τη |τησ |from |to |on |in |the |del? |el |al |vom |zum |am |an |den |dal |nel |il )*)(?:(?:(πρωτη|first|primer|primero|ersten?|primo)|(δευτερη|second|segundo|zweiten?|secondo)|(τριτη|third|tercer|tercero|dritten?|terzo)|(τεταρτη|fourth|cuarto|vierten?|quarto)|(πεμπτη|fifth|quinto|funften?)|(εκτη|sixth|sexto|sechsten?|sesto)|(εβδομη|seventh|septimo|siebten?|settimo)|(ογδοη|eighth|octavo|achten?|ottavo)|(ενατη|ninth|noveno|neunten?|nono)|(δεκατη|tenth|decimo|zehnten?)|(τελευταια|last|ultimo|letzten?))σ? (?:μερα\\p{L}*|ημερα\\p{L}*|day|dia|tag|giorno))(?![\\p{L}])';
     const TODAY = /(?:^|[^\p{L}])((?:απο |στο |για |from |to |fur |de |per )?(σημερα|today|hoy|heute|oggi))(?![\p{L}])/u,
       TOMORROW = /(?:^|[^\p{L}])((?:απο |στο |για |from |to |fur |de |per )?(αυριο|tomorrow|manana|morgen|domani))(?![\p{L}])/u;
     const HOUR =
@@ -66,6 +69,11 @@
       const blank = (i, n) => (rest = rest.slice(0, i) + ' '.repeat(n) + rest.slice(i + n));
       for (const m of f.matchAll(DAYN)) {
         out.push({at: m.index, i: +(m[1] || m[2]) - 1});
+        blank(m.index, m[0].length);
+      }
+      for (const m of rest.matchAll(new RegExp(ORD, 'gu'))) {
+        const n = m.slice(1).findIndex(Boolean);
+        out.push({at: m.index, i: n === 10 ? T.days.length - 1 : n});
         blank(m.index, m[0].length);
       }
       const t = T.days.findIndex(d => d.date === A.today()),
@@ -486,7 +494,7 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
         V.items
           .map(
             x =>
-              `<details class="chd ${x.kind}"${few ? ' open' : ''}><summary><span><small>${x.kind === 'gone' ? '' : `${tr('Μέρα')} ${x.n} · `}${A.wd(x.date)} ${A.dm(x.date)}${x.was ? ` (${tr('ήταν')} ${A.dm(x.was)})` : ''} · <em>${K[x.kind]}</em></small>${A.ar(A.esc(x.title))}</span></summary>${rowsHtml(x.rows)}</details>`
+              `<details class="chd ${x.kind}"${few ? ' open' : ''}><summary><span><small>${x.kind === 'gone' ? '' : `${tr('Μέρα')} ${x.n} · `}${A.wd(x.date)} ${A.dm(x.date)}${x.was ? ` (${tr('ήταν')} ${A.dm(x.was)})` : ''} · <em>${K[x.kind]}</em></small>${A.odText(x.title, A.esc, true)}</span></summary>${rowsHtml(x.rows)}</details>`
           )
           .join(''),
         V.moved.length
@@ -510,7 +518,7 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
       const which = L
         ? `<div class="chs" role="group">${L.map(x => `<button type="button" data-chg="stop" data-v="${A.esc(x.name)}" data-d="${x.day}"${x.at ? ` data-at="${A.esc(x.at)}"` : ''} aria-pressed="${p.stop === x.name && p.day === x.day}"><b>${A.esc(x.t)}</b><span>${A.esc(x.label)}<small>${tr('Μέρα')} ${x.day + 1} · ${A.wd(A.T.days[x.day]?.date)} ${A.dm(A.T.days[x.day]?.date)}</small></span></button>`).join('')}</div><div class="btns">${btn('other', tr('Άλλη στάση'))}</div>`
         : '';
-      return `${which || `<div class="chday">${step(-1, tr('Προηγούμενη μέρα'))}<span><small>${tr('Μέρα')} ${p.day + 1} · ${A.wd(d.date)} ${A.dm(d.date)}</small>${A.ar(A.esc(plain(d.title)))}</span>${step(1, tr('Επόμενη μέρα'))}</div>
+      return `${which || `<div class="chday">${step(-1, tr('Προηγούμενη μέρα'))}<span><small>${tr('Μέρα')} ${p.day + 1} · ${A.wd(d.date)} ${A.dm(d.date)}</small>${A.odText(plain(d.title), A.esc, true)}</span>${step(1, tr('Επόμενη μέρα'))}</div>
         <div class="chs" role="group">${S.map(x => `<button type="button" data-chg="stop" data-v="${A.esc(x.name)}" data-at="${A.esc(plain(x.r.t))}" aria-pressed="${p.stop === x.name && (p.at == null || p.at === plain(x.r.t))}"><b>${A.esc(begins(x.r.t))}</b><span>${A.esc(x.label)}</span></button>`).join('') || `<p class="muted">${tr('Αυτή η μέρα δεν έχει στάσεις που αλλάζουν από εδώ.')}</p>`}</div>`}
         ${
           p.verb === 'remove'
@@ -611,7 +619,12 @@ Rules: "t" of add and move stays empty unless the user said an hour. Countries o
       A.toast(tr('Αναιρέθηκε'));
     }
 
-    window.TCSay = {rules, answer, from, clean, parse, honest, box, hold: (k, h) => (holds[k] = h), OPS, DATA, ROWS, work};
+    // the days (from 0, only those of the trip) and the hour that a text names, for a question
+    const when = q => {
+      const D = days(TCClock.h24(q));
+      return {L: D.L.filter(i => A.T.days[i]), t: time(HOUR.exec(D.rest))};
+    };
+    window.TCSay = {rules, when, propose, said: c => said(c), answer, from, clean, parse, honest, box, hold: (k, h) => (holds[k] = h), OPS, DATA, ROWS, work};
     return {
       init(api) {
         A = api;

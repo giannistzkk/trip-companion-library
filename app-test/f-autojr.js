@@ -189,7 +189,7 @@
       const total = days.reduce((s, x) => s + (x.e.photos?.length || 0), 0),
         geo = days.reduce((s, x) => s + Object.values(x.e.pm || {}).filter(p => p.lat != null).length, 0);
       el.innerHTML = `<div class="pad"><div class="btns" style="margin-top:0"><button class="btn pri" type="button" data-act="ajpick">${tr('Πρόσθεσε φωτογραφίες')}</button>${geo ? `<a class="btn" href="#map" data-act="ajmap">${tr('Στον χάρτη')} (${geo})</a>` : ''}</div><p class="muted" id="ajst">${total ? `${total} ${trn(total, tr('φωτογραφία'), tr('φωτογραφίες'))} · ${days.length} ${trn(days.length, tr('μέρα'), tr('μέρες'))}` : tr('Διάλεξε φωτογραφίες από τη συλλογή: μπαίνουν μόνες τους στη σωστή μέρα, με τον τόπο από το GPS τους.')}</p></div>
-      ${days.length ? '' : `<ol class="tlroute">${A.T.days.map(d => `<li><small>${A.wd(d.date)} ${A.dm(d.date)}</small><b>${A.ar(A.esc(plain(d.title || d.route)))}</b></li>`).join('')}</ol>`}
+      ${days.length ? '' : `<ol class="tlroute">${A.T.days.map(d => `<li><small>${A.wd(d.date)} ${A.dm(d.date)}</small><div>${A.odText(plain(d.title || d.route), A.esc, true)}</div></li>`).join('')}</ol>`}
       <ol class="tline">${days
         .map(({d, i, e}) => {
           const pm = e.pm || {},
@@ -200,7 +200,7 @@
                   .filter(Boolean)
               )
             ];
-          return `<li><div class="tlh"><span class="n">${i + 1}</span><div><small>${A.wd(d.date)} ${A.dm(d.date)}${pl.length ? ' · ' + A.esc(pl.join(', ')) : ''}</small><b>${A.ar(A.esc(plain(d.title || d.route)))}</b></div></div>
+          return `<li><div class="tlh"><span class="n">${i + 1}</span><div><small>${A.wd(d.date)} ${A.dm(d.date)}${pl.length ? ' · ' + A.esc(pl.join(', ')) : ''}</small>${A.odText(plain(d.title || d.route), A.esc, true)}</div></div>
           ${e.text ? `<p>${A.esc(e.text.length > 300 ? e.text.slice(0, 300) + '…' : e.text)}</p>` : ''}
           ${Object.entries(A.S.get('tc.jrx.' + A.curId, {})[d.date] || {})
             .filter(([, t]) => t)

@@ -39,6 +39,24 @@
       wc: t => t.amenity === 'toilets',
       rest: t => t.tourism === 'viewpoint' || t.leisure === 'park'
     };
+    // for a question to the assistant (f-spot.js): one kind of place only
+    const ONE = {
+      ...MATCH,
+      food: t => MATCH.food(t) || t.amenity === 'restaurant',
+      pharmacy: t => t.amenity === 'pharmacy',
+      bench: t => t.amenity === 'bench',
+      view: t => t.tourism === 'viewpoint'
+    };
+    const ASK = {
+      food: 'nwr@[amenity~"^(restaurant|fast_food|food_court)$"];nwr@[shop=bakery]',
+      shop: 'nwr@[shop~"^(supermarket|convenience)$"]',
+      coffee: 'nwr@[amenity=cafe]',
+      water: 'node@[amenity=drinking_water]',
+      wc: 'nwr@[amenity=toilets]',
+      pharmacy: 'nwr@[amenity=pharmacy]',
+      bench: 'node@[amenity=bench]',
+      view: 'nwr@[tourism=viewpoint]'
+    };
     // a place is a place only with real numbers: they are written into the page and into the link to the map
     const real = L => (Array.isArray(L) ? L : []).filter(x => Number.isFinite(x?.lat) && Number.isFinite(x.lon) && x.tags);
     const store = () => A.S.get('tc.near.' + A.curId, {});
@@ -53,8 +71,8 @@
     }
     // servers that said «too busy» are left alone for ten minutes: the next stay does not wait for them again
     const down = {};
-    async function overpass(lat, lon, rad = R) {
-      const q = `[out:json][timeout:20];(node(around:${rad},${lat},${lon})[amenity~"^(fast_food|food_court|cafe|drinking_water|toilets|restaurant)$"];node(around:${rad},${lat},${lon})[shop~"^(bakery|supermarket|convenience)$"];nwr(around:${rad},${lat},${lon})[tourism=viewpoint];way(around:${rad},${lat},${lon})[leisure=park][name];);out center tags 400;`;
+    async function overpass(lat, lon, rad = R, only = '') {
+      const q = only || `[out:json][timeout:20];(node(around:${rad},${lat},${lon})[amenity~"^(fast_food|food_court|cafe|drinking_water|toilets|restaurant)$"];node(around:${rad},${lat},${lon})[shop~"^(bakery|supermarket|convenience)$"];nwr(around:${rad},${lat},${lon})[tourism=viewpoint];way(around:${rad},${lat},${lon})[leisure=park][name];);out center tags 400;`;
       let e = null;
       for (const u of window.TCCfg?.list('overpass') || OVERPASS) {
         if (down[u] > TCClock.real() - 6e5) continue;
@@ -82,6 +100,7 @@
                 leisure: x.tags?.leisure,
                 cuisine: x.tags?.cuisine,
                 fee: x.tags?.fee,
+                access: x.tags?.access,
                 opening_hours: x.tags?.opening_hours
               }
             }))
@@ -100,6 +119,9 @@
       fast_food: {amenity: 'fast_food'},
       cafe: {amenity: 'cafe'},
       toilets: {amenity: 'toilets'},
+      restaurant: {amenity: 'restaurant'},
+      pharmacy: {amenity: 'pharmacy'},
+      bench: {amenity: 'bench'},
       drinking_water: {amenity: 'drinking_water'},
       bakery: {shop: 'bakery'},
       supermarket: {shop: 'supermarket'},
@@ -111,6 +133,56 @@
       (await TCMap.places(lat, lon, R))
         .filter(p => FROM_MAP[p.sub] && (p.sub !== 'park' || p.n))
         .map(p => ({lat: p.lat, lon: p.lon, n: p.n, tags: FROM_MAP[p.sub]}));
+    // ---------- one kind around a point: {items, map: from the tiles, kept: when they were kept}, the nearest first
+    // First what is kept: the places around the stays (tc.near) and the earlier questions (tc.spot, the last 40). A kept answer is enough when
+    // its three nearest are surely the nearest: they lie inside the circle that was asked.
+    async function find(kind, lat, lon) {
+      const id = A.curId,
+        at = {lat, lon},
+        net = navigator.onLine !== false,
+        near = L =>
+          real(L)
+            .filter(x => ONE[kind](x.tags) && !/^(no|private)$/.test(x.tags.access || ''))
+            .map(x => ({...x, d: km(at, x) * 1000}))
+            .filter(x => x.d <= R)
+            .sort((a, b) => a.d - b.d),
+        old = ts => TCClock.real() - ts > 14 * 864e5;
+      const K = A.S.get('tc.spot.' + id, []).filter(v => v && has(v) && Array.isArray(v.items)),
+        N = Object.entries(store()).map(([i, v]) => ({...A.T.stays[+i], ...v, stay: 1}));
+      const kept = [...K.filter(v => v.kind === kind), ...(['pharmacy', 'bench'].includes(kind) ? [] : N)]
+        .filter(v => has(v) && km(at, v) * 1000 < R * 1.5)
+        .map(v => ({v, L: near(v.items), room: R - km(at, v) * 1000}));
+      const sure = kept.find(({v, L, room}) => !old(v.ts) && !v.map && (L.length > 2 ? L[2].d <= room : !v.stay && room > R - 60));
+      if (sure) return {items: sure.L, kept: sure.v.ts};
+      const some = () => {
+        const L = near(kept.flatMap(k => k.v.items)).filter((x, i, a) => a.findIndex(y => y.d === x.d && y.n === x.n) === i);
+        return L.length ? {items: L, kept: Math.min(...kept.map(k => k.v.ts))} : null;
+      };
+      let e;
+      if (net)
+        try {
+          const around = `(around:${R},${lat.toFixed(5)},${lon.toFixed(5)})`,
+            // (a big city has hundreds of restaurants: first those very near, then the rest)
+            q = r => `(${ASK[kind].replace(/@/g, around.replace(':' + R, ':' + r))};);out center tags 150;`,
+            items = near(await overpass(lat, lon, R, `[out:json][timeout:20];${q(400)}${q(R)}`)).filter((x, i, a) => a.findIndex(y => y.lat === x.lat && y.lon === x.lon && y.n === x.n) === i);
+          if (A.curId === id)
+            A.S.set('tc.spot.' + id, [{kind, lat, lon, ts: TCClock.real(), items: items.slice(0, 12).map(({d, ...x}) => x)}, ...K.filter(v => !(v.kind === kind && km(v, at) < 0.03))].slice(0, 40));
+          return {items};
+        } catch (x) {
+          e = x;
+        }
+      const mine = some();
+      if (mine) return mine;
+      try {
+        const items = near(await fromMap(lat, lon));
+        // (the map's own tiles do not hold every kind: nothing there is not «there is none»)
+        if (items.length) return {items, map: 1};
+      } catch (x) {
+        e ||= x;
+      }
+      throw e || new Error(tr('Ο server του OpenStreetMap αργεί· δοκίμασε ξανά.'));
+    }
+    const has = p => Number.isFinite(p?.lat) && Number.isFinite(p?.lon);
     // {items, map}: from the place servers, which also know opening hours; when they are busy or there is no internet, from the
     // tiles of the map, most of which are already on the phone
     async function places(lat, lon) {
@@ -353,7 +425,7 @@
       b.textContent = on ? tr('Κρύψε τις κουκίδες') : tr('Δείξε τις κουκίδες');
       b.setAttribute('aria-pressed', String(!on));
     }
-    window.TCNear = {saveAll: step => saveAll(step), dots: () => poiLayer()};
+    window.TCNear = {find, saveAll: step => saveAll(step), dots: () => poiLayer()};
     let asked = false;
     // (asked by itself and refused: the places around the stay are on the screen, there is nothing to say)
     function here(quiet) {

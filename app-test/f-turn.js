@@ -18,13 +18,18 @@
       if (!m) return false;
       const t = id === A.curId ? A.T : A.S.get('tc.trip.' + id, null);
       const used = !t || some(A.S.get('tc.exp.' + id, [])) || ['chk', 'docs', 'jr'].some(k => some(A.S.get(`tc.${k}.${id}`, null)));
-      if (!used && A.sig(A.norm(JSON.parse(JSON.stringify(t)))) === m.s) return true;
+      if (!used && [m.s, m.was].includes(A.sig(A.norm(JSON.parse(JSON.stringify(t)))))) return true;
       A.S.del(key(id));
       return false;
     }
     // f-library.js: a ready trip came in, start = the first day, own = the traveller chose it
     function came(id, own) {
       if (!own) A.S.set(key(id), {s: A.sig(A.norm(JSON.parse(JSON.stringify(A.T))))});
+    }
+    // the same sample in another language (and back, with «Undo»)
+    function words(id) {
+      const m = A.S.get(key(id), null);
+      if (m) A.S.set(key(id), {s: A.sig(A.norm(JSON.parse(JSON.stringify(A.T)))), was: m.s});
     }
     // trips that came from the library before this was kept: only those that still have the proposed date and the very words of the library
     // (the first part of an id is the moment it was made)
@@ -70,7 +75,7 @@
     }
     const box = () =>
       `<div class="note" id="samplebox"><p>${tr('Αυτό είναι έτοιμο ταξίδι που άνοιξες για να το δεις. Δεν στέλνει ειδοποιήσεις και δεν μπαίνει στο widget.')}</p><div class="btns"><button class="btn small" type="button" data-act="takeit">${tr('Θα το κάνω')}</button></div></div>`;
-    window.TCTurn = {sample, came, old, real, main, each, renew, box: () => (A.T && sample(A.curId) ? box() : ''), DEFAULT};
+    window.TCTurn = {sample, came, words, old, real, main, each, renew, box: () => (A.T && sample(A.curId) ? box() : ''), DEFAULT};
     return {
       init(api) {
         A = api;

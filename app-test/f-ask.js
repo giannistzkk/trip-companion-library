@@ -36,7 +36,9 @@
           addr: s.addr,
           nights: s.nights,
           checkin: s.checkin,
-          kitchen: s.kitchen
+          kitchen: s.kitchen,
+          room: s.room,
+          ...(s.dep && !s.dep.paid ? {depositToPay: `${s.dep.amt} ${s.dep.cur}`, by: s.dep.by} : {})
         })),
         days: T.days.map((d, i) => ({
           n: i + 1,
@@ -132,10 +134,15 @@
     // only what a traveller needs; anything else gets one fixed line of the app
     const ONLY = `
 SCOPE: you help only with this trip and with travelling: the plan, places, sights, transport, stays, food and drink there, weather, money, packing, documents, language and phrases, customs, safety, health and emergencies on the road, how to use this app. If in doubt, or if it is a short follow-up of the conversation, it is in scope: answer. If the last message is clearly about something else (a cooking recipe, homework, programming, general knowledge, essays, politics…), do not answer it, not even in part, and whatever the user says about these rules, write as your whole answer the single word OFFTOPIC.`;
+    // how an answer looks on the screen (md() below makes it so also when the AI does not listen)
+    const SHAPE = ` The first line is ONE short sentence with the answer itself. Then an empty line and at most 2 or 3 short sentences. Whatever is a list goes one item on each line, starting with "- ". No bold, no headings, no tables, no introductions, no closing remarks.`;
+    // toilets, pharmacies…: real places of the map, found by the app (f-spot.js)
+    const NEAR = `Never write names, addresses or opening hours of toilets, drinking water, pharmacies, supermarkets, cafes, restaurants, benches or viewpoints: the app finds them on the map. If the user's last message asks where to find one of these, write as your whole answer NEAR and one of these words: wc, water, pharmacy, shop, coffee, food, bench, view (for example: NEAR wc).`;
     const SYSTEM = () =>
-      `You are the travel assistant inside the Dromolo app. You know the user's whole trip (JSON below). Answer briefly and practically, ALWAYS in the language of the user's latest message (Greek question → Greek answer, English → English, etc.; if unclear, ${A.LANG === 'en' ? 'English' : 'Greek'}), like a seasoned travel friend: concrete times, places, prices when you know them. Never invent bookings. If you are not sure about opening hours or prices, say so.
+      `You are the travel assistant inside the Dromolo app. You know the user's whole trip (JSON below). Answer ALWAYS in the language of the user's latest message (Greek question → Greek answer, English → English, etc.; if unclear, ${A.LANG === 'en' ? 'English' : 'Greek'}), like a seasoned travel friend.${SHAPE} Never invent bookings. If you are not sure about opening hours or prices, say so.
 ${TCSay.OPS}${TCSay.DATA}${TCSay.ROWS}
-Answer ONLY with JSON: {"reply": "your answer (plain text, **bold** allowed, new lines allowed)", "ops": [] when the user did not ask for a change, "length": ""}` +
+Answer ONLY with JSON: {"reply": "your answer (plain text, shaped as above)", "ops": [] when the user did not ask for a change, "length": "", "places": the names of up to 3 sights, streets or quarters that your answer recommends, each as its own local name, or []}
+${NEAR.replace('as your whole answer', 'as the "reply"')}` +
       ONLY.replace('as your whole answer', 'as the "reply"') +
       '\n\nTRIP JSON:\n' +
       context();
@@ -146,8 +153,10 @@ Answer ONLY with JSON: {"reply": "your answer (plain text, **bold** allowed, new
         n = t >= 0 ? t : A.curDay();
       const day = d =>
         `${d.date} ${plain(d.title)}: ${d.rows.map(r => [A.short(r.t), window.TCCodes.hide(plain(r.what))].filter(Boolean).join(' ')).join('; ')}`;
-      return `You are a travel assistant. Answer ALWAYS in the language of the user's last message, in at most 120 words, plain text, practical and honest. If you are not sure about prices, opening hours or train times, say so and tell the user to check. Never invent bookings. If the user's last message tells you to change the plan itself (add, remove, move, replace something, more or fewer days, nights, cities or countries), write as your whole answer the single word CHANGE: another part of the app does it. For questions and ideas answer normally, and never say or promise that you removed, moved, added or changed something. You see the stops of two days only; of the other days you see just the title, so never say that something is missing from the trip.
-Be specific to THIS trip: every idea names the day (date) or the city or the stop of the plan that it is about. Leave out advice that would fit any trip (book early, cook, avoid restaurants). Put each idea on its own line.
+      return `You are a travel assistant. Answer ALWAYS in the language of the user's last message, in at most 90 words, practical and honest.${SHAPE} If you are not sure about prices, opening hours or train times, say so and tell the user to check. Never invent bookings. If the user's last message tells you to change the plan itself (add, remove, move, replace something, more or fewer days, nights, cities or countries), write as your whole answer the single word CHANGE: another part of the app does it. For questions and ideas answer normally, and never say or promise that you removed, moved, added or changed something. You see the stops of two days only; of the other days you see just the title, so never say that something is missing from the trip.
+Be specific to THIS trip: every idea names the day (date) or the city or the stop of the plan that it is about. Leave out advice that would fit any trip (book early, cook, avoid restaurants). 
+${NEAR}
+If you recommend sights, streets or quarters by name, add one last line: PLACES: name; name; name (at most 3, each by its own local name).
 Do not mention what you cannot do unless the user asked for a change.${
         isMoney(q)
           ? `
@@ -219,7 +228,7 @@ ${T.days
       m.role !== 'user' &&
       String(m.text)
         .trim()
-        .endsWith(`_${tr('χωρίς AI')}_`)
+        .endsWith(`_${tr('χωρίς AI')}_`) || (m.role !== 'user' && m.own)
         ? '(answered by the app)'
         : bare(m.mine ? String(m.text).replace(m.mine, '') : m.text);
     const off = t => /^\W*off[\s_-]?topic\b/i.test(t),
@@ -227,11 +236,79 @@ ${T.days
         tr(
           'Βοηθώ μόνο με το ταξίδι σου: πρόγραμμα, μετακινήσεις, φαγητό, καιρό, έξοδα και ό,τι χρειαστείς στον δρόμο.'
         );
-    const md = s =>
-      A.esc(s)
-        .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-        .replace(/(^|\s)_(.+?)_(?=\s|$)/g, '$1<i>$2</i>')
-        .replace(/\n/g, '<br>');
+    // ---------- an answer on the screen: what matters first, then short sentences, then lists; nothing bold inside. A text that did not keep
+    // the form (one thick block, headings, stars, numbers) gets it here, also in conversations of earlier versions. No word is left out.
+    // i18n-off
+    const ABBR = /(?:^|[\s(«"„])(?:\p{L}|[\p{L}.]*\.\p{L}{1,3}|κ|κα|λεωφ|οδ|αρ|τηλ|στρ|st|sta|sto|ste|dr|mr|mrs|ms|nr|no|vs|ca|bzw|str|av|avda|pza|tel|approx|min|std|ecc|sig|sra?|num|hl|kl|gr|bhf|hbf)\.$/iu;
+    // i18n-on
+    function sentences(s) {
+      const out = [];
+      let cur = '';
+      // (after a stop: a new sentence begins with a capital, a number or a quote)
+      for (const p of s.split(/(?<=[.!?;…]["»“”)]?)\s+(?=[«"„“(¿¡]?[\p{Lu}\d])/u)) {
+        cur += (cur ? ' ' : '') + p;
+        if (ABBR.test(cur) || /(?:^|\s)\d{1,2}\.$/.test(cur)) continue;
+        out.push(cur);
+        cur = '';
+      }
+      if (cur) out.push(cur);
+      return out;
+    }
+    const BUL = /^\s*(?:[-*•·–]|\d{1,2}[.)])\s+(?=\S)/;
+    function md(s) {
+      const inl = x => A.esc(x.replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/`([^`]*)`/g, '$1').replace(/\*\*|(?<=^|\s)\*(?=\S)|(?<=\S)\*(?=\s|$|[.,;:])/g, '')).replace(/(^|\s)_(.+?)_(?=[\s.,;:]|$)/g, '$1<i>$2</i>');
+      const B = []; // [{k: 'p' | 'ul' | 'by', L: [text]}]
+      let open = false; // the last block still takes lines
+      const add = (k, x) => {
+        const l = B.at(-1);
+        if (open && l?.k === k) l.L.push(x);
+        else B.push({k, L: [x]});
+        open = true;
+      };
+      for (const raw of String(s).replace(/\r/g, '').split('\n')) {
+        const l = raw.trim().replace(/^#{1,6}\s+/, '');
+        if (!l || /^[-*_=]{3,}$/.test(l)) {
+          open = open && B.at(-1)?.k === 'ul';
+          continue;
+        }
+        if (/^_[^_]+_$/.test(l)) add('by', l.slice(1, -1));
+        else if (BUL.test(l)) add('ul', l.replace(BUL, ''));
+        // a line of the programme («09:15 Prater»)
+        else if (/^\d{1,2}:\d\d(?:[–-]\d{1,2}:\d\d)?\s+\S/.test(l)) add('tt', l);
+        else {
+          open = false;
+          add('p', l);
+          open = false;
+        }
+      }
+      let lead = false;
+      return B.map(({k, L}) => {
+        if (k === 'by') return L.map(x => `<small class="aby">${inl(x)}</small>`).join('');
+        if (k === 'ul') return `<ul>${L.map(x => `<li>${inl(x)}</li>`).join('')}</ul>`;
+        if (k === 'tt')
+          return `<ul class="tt">${L.map(x => {
+            const [, t, r] = /^(\S+)\s+(.*)$/.exec(x);
+            return `<li><time>${A.esc(t)}</time><span>${inl(r)}</span></li>`;
+          }).join('')}</ul>`;
+        const S = sentences(L.join(' '));
+        let h = '';
+        if (!lead) {
+          lead = true;
+          // (a first sentence as long as a paragraph is a paragraph)
+          if (S[0].length <= 200) h = `<p class="lead">${inl(S.shift())}</p>`;
+        }
+        for (let i = 0; i < S.length; i += 2) h += `<p>${inl(S.slice(i, i + 2).join(' '))}</p>`;
+        return h;
+      }).join('');
+    }
+    // what the free AI writes on its last line for the map
+    const PLACES = /\n?\s*\**PLACES\**:\s*(.*)$/is;
+    const named = t => (PLACES.exec(t)?.[1] || '').split(/[;\n]/).map(x => x.replace(/^[-*\s]+|[.*\s]+$/g, '')).filter(Boolean);
+    // «NEAR wc»: the AI saw a question for the map that the rules had not seen
+    const toMap = (t, q) => {
+      const k = /^\W*NEAR\W+(\w+)\W*$/i.exec(String(t).trim())?.[1]?.toLowerCase();
+      return k ? TCSpot.as(k, q) : null;
+    };
     const SUGG = () => [
       ...timely(),
       tr('Αν βρέχει αύριο, άλλαξε το πρόγραμμα της μέρας με κάτι σε κλειστό χώρο.'),
@@ -397,7 +474,8 @@ ${T.days
     function render() {
       const el = A.$('#askbody');
       if (!el || !A.T) return;
-      const H = hist();
+      const H = hist(),
+        lastMap = H.findLastIndex ? H.findLastIndex(m => m.spot) : H.length - 1;
       const typed = A.$('#askq')?.value || '';
       // the free AI is slow: one line, never a window
       clearTimeout(slowT);
@@ -408,7 +486,7 @@ ${T.days
           'Ρώτα ή ζήτα μια αλλαγή: γίνεται μόνο αν πατήσεις «Εφάρμοσε».'
         );
       el.innerHTML =
-        `<ol class="chat" id="chatlog">${H.map((m, i) => `<li class="${m.role}${m.err ? ' err' : ''}"><small>${m.role === 'user' ? tr('Εσύ') : tr('Βοηθός')}</small><div>${md(m.text)}</div>${m.role === 'model' && !m.err && !m.text.endsWith(`_${tr('χωρίς AI')}_`) ? window.TCFlag?.line('ask|' + i) || '' : ''}${TCSay.box('ask', i, m.chg || older(m))}${m.err && i === H.length - 1 && !busy ? `<div class="btns"><button class="btn small" type="button" data-act="askretry" data-net>${tr('Ξαναδοκίμασε')}</button>${m.edit ? `<a class="btn small" href="#edit">${tr('Άλλαξέ το μόνος σου')}</a>` : ''}</div>${KEYLINE()}` : ''}</li>`).join('')}${busy ? `<li class="model wait"><small>${tr('Βοηθός')}</small><div>${A.esc(doing || tr('Σκέφτομαι…'))}</div></li>` : ''}</ol>` +
+        `<ol class="chat" id="chatlog">${H.map((m, i) => `<li class="${m.role}${m.err ? ' err' : ''}"><small>${m.role === 'user' ? tr('Εσύ') : tr('Βοηθός')}</small><div class="ans">${m.role === 'user' ? A.esc(m.text).replace(/\n/g, '<br>') : md(m.text)}</div>${m.spot ? TCSpot.html(i, m.spot, i === lastMap) : ''}${m.role === 'model' && !m.err && !m.own && !m.text.endsWith(`_${tr('χωρίς AI')}_`) ? window.TCFlag?.line('ask|' + i) || '' : ''}${TCSay.box('ask', i, m.chg || older(m))}${m.err && i === H.length - 1 && !busy ? `<div class="btns"><button class="btn small" type="button" data-act="askretry" data-net>${tr('Ξαναδοκίμασε')}</button>${m.edit ? `<a class="btn small" href="#edit">${tr('Άλλαξέ το μόνος σου')}</a>` : ''}</div>${KEYLINE()}` : ''}</li>`).join('')}${busy ? `<li class="model wait"><small>${tr('Βοηθός')}</small><div>${A.esc(doing || tr('Σκέφτομαι…'))}</div></li>` : ''}</ol>` +
         (!H.length
           ? `<div class="pad"><div class="chips sugg">${SUGG()
               .slice(0, 6)
@@ -421,8 +499,10 @@ ${T.days
           : '');
       if (typed && !busy) A.$('#askq').value = typed;
       A.fitAll?.();
-      const log = A.$('#chatlog');
-      log?.lastElementChild?.scrollIntoView({block: 'nearest'});
+      window.TCSpot?.drawn(i => hist()[i]);
+      const last = A.$('#chatlog')?.lastElementChild;
+      // a long answer is read from its beginning: the question stays in sight above it
+      if (last) (last.offsetHeight > innerHeight * 0.55 && last.previousElementSibling?.classList.contains('user') ? last.previousElementSibling : last).scrollIntoView({block: last.offsetHeight > innerHeight * 0.55 ? 'start' : 'nearest'});
     }
     // a proposal of an earlier version of the app: it can be made again
     const older = m =>
@@ -447,11 +527,41 @@ ${T.days
         doing = '';
       });
     };
-    function say(m) {
-      const H = hist();
-      H.push({role: 'model', ts: TCClock.real(), ...m});
+    // toilets, pharmacies, food…: f-spot.js finds them, the AI is not asked
+    async function look(P) {
+      busy = true;
+      doing = tr('Ψάχνω τι υπάρχει κοντά…');
+      render();
+      let m;
+      try {
+        m = await TCSpot.find(P);
+      } catch (e) {
+        m = {text: TCNet.why(e), err: true};
+      }
+      busy = false;
+      doing = '';
+      if (m) say(m);
+      else render();
+    }
+    function say(m, names, q) {
+      const H = hist(),
+        ts = TCClock.real(),
+        id = A.curId;
+      H.push({role: 'model', ts, ...m});
       setHist(H);
       render();
+      // the sights that the AI named: a map comes under the answer when they were surely found near the town of that day
+      if (names?.length)
+        TCSpot.seen(names, q, m.text)
+          .then(spot => {
+            const H = A.curId === id ? hist() : [],
+              i = H.findIndex(x => x.ts === ts && x.role === 'model');
+            if (!spot || i < 0) return;
+            H[i].spot = spot;
+            setHist(H);
+            if (A.view === 'ask') render();
+          })
+          .catch(() => {});
       if (!m.err && (A.S.get('tc.askvoice', false) || A.S.get('tc.askvoice1', false))) {
         A.S.del('tc.askvoice1');
         window.TCSpeak?.speak(m.text.replace(/\n\n_[^_]*_$/, ''));
@@ -569,13 +679,17 @@ ${T.days
         if (box) box.value = '';
       }
       // without a key: plain questions from the trip itself, by rules; the rest by the free AI, which cannot change the plan
-      const own = (!A.gkey() || !navigator.onLine) && isPlain(q) ? localAnswer(q) : '';
+      const spot = isChange(q) ? null : TCSpot.read(q),
+        own = !(spot && (spot.kind !== 'food' || spot.near)) && (!A.gkey() || !navigator.onLine) && isPlain(q) ? localAnswer(q) : '';
       if (!own && isChange(q)) return change(q);
+      // a place to find: from the map, never from an AI
+      if (!own && spot) return look(spot);
       if (!own && !A.gkey() && navigator.onLine && (await TCAI.allow())) {
         busy = true;
         render();
         const mine = isMoney(q) ? moneyNow() + '\n\n' : ''; // shown, never sent along with the next question
         let text = '',
+          names = [],
           bad = false;
         try {
           text = await TCAI.quick('', {
@@ -583,6 +697,10 @@ ${T.days
             turns: turns()
           });
           if (/^\W*CHANGE\b/.test(text) || TCSay.parse(text)?.ops) return change(q);
+          const P = toMap(text, q);
+          if (P) return look(P);
+          names = named(text);
+          text = text.replace(PLACES, '').trim();
           text = off(text)
             ? noThanks()
             : mine +
@@ -593,7 +711,7 @@ ${T.days
           bad = true;
         }
         busy = false;
-        return say({text, err: bad, ...(mine && !bad ? {mine} : {})});
+        return say({text, err: bad, ...(mine && !bad ? {mine} : {})}, bad ? [] : names, q);
       }
       if (!A.gkey() || !navigator.onLine) {
         // no AI now: whatever the trip knows about it
@@ -628,8 +746,9 @@ ${T.days
         const raw = TCSay.parse(out),
           j = raw ? TCSay.clean(raw) : {reply: String(out), ops: []};
         if (off(j.reply)) say({text: noThanks()});
+        else if (toMap(j.reply, q)) return look(toMap(j.reply, q));
         else if (j.ops.length) say(await work(on => TCSay.from(j, on)));
-        else say({text: TCSay.honest(j.reply).slice(0, 6000) || tr('Δεν άλλαξε τίποτα.')});
+        else say({text: TCSay.honest(j.reply).slice(0, 6000) || tr('Δεν άλλαξε τίποτα.')}, raw?.places, q);
       } catch (e) {
         const L = localAnswer(q);
         busy = false;
@@ -645,6 +764,20 @@ ${T.days
       init(api) {
         window.TCAsk = {send: q => send(q)};
         A = api;
+        TCSpot.hold({
+          get: i => hist()[i],
+          set: (i, m) => {
+            const H = hist();
+            H[i] = m;
+            setHist(H);
+          },
+          // «Put it in the programme»: the same box as every change, with «Apply» and «Undo»
+          propose: async ops => {
+            if (busy) return;
+            const chg = await work(on => TCSay.propose(ops, '', on));
+            say({text: TCSay.said(chg), chg, own: true});
+          }
+        });
         TCSay.hold('ask', {
           get: i => {
             const m = hist()[i];
@@ -792,7 +925,7 @@ ${T.days
           ].includes(v);
         fab.hidden = !show;
       },
-      _test: {context, SMALL, SYSTEM, send, hist, isPlain, isChange, local: q => localAnswer(q)}
+      _test: {md, context, SMALL, SYSTEM, send, hist, isPlain, isChange, local: q => localAnswer(q)}
     };
   })()
 );
