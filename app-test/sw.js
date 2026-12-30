@@ -6,15 +6,15 @@
    · «share» (Android, when the app is on the home screen): what another app gives is kept only here, in the cache «tc-share|<folder>», until the
      page has read it. It goes nowhere else, and the page deletes it at once (f-booking.js).
    · requests to other sites (map, times, weather, AI) do not pass through here. */
-const VERSION = '0.5.13-80b805264b',
+const VERSION = '0.5.13-539b316119',
   LABEL = '0.5.13',
   FILES = {
  "fonts/archivo.woff2": "6bfc889db9c719a12d301168c98520a888b2f43c8ac7986ce4b3221d2131bd66",
  "fonts/greek.woff2": "15dbe35dfe184bee67416cdd560cf03512a706677f63f93e3124081dff1619e6",
- "i18n-de.js": "0b50e4406360fe71b442ba15418807a2f953f158b21125bb554f0a7a23117509",
- "i18n-es.js": "bc52a53abe9ff032c2682dd8eaf160e1d1d92ab21de2b5274b6b8014020f7bf5",
- "i18n-it.js": "36a00120876c8a9803ca6b570573f21b25eefe445739c7e23f2a8fde3b4ca0e4",
- "index.html": "8b4bd69dc8e9648b33be0a7e8f5666956861594b8ec95e942f80b4135f0c5111",
+ "i18n-de.js": "7a4349103ab7edd4b3d9c70e2db0dd6cc69d4675063e834a6c85dbd3a0efb487",
+ "i18n-es.js": "960fbc527f2eabb36d7eb8f9caa214277ed36ccc0de40eaed11c8edc1651ec9f",
+ "i18n-it.js": "8d5c1d915cfeb0c200fc03e30830679dd35e8f2b6a1fb7e8f17918c5819421b6",
+ "index.html": "c18681f5be946354fc32abe9484f865a239f2c6b1456e31c03d890173e3029b4",
  "lib/jsQR.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
  "lib/maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
  "lib/maplibre-gl.js": "e9981d3455ab05bc493f11b7ec16148d4445335722dc1f48effb8abccf896db9",
@@ -55,7 +55,7 @@ const VERSION = '0.5.13-80b805264b',
  "icons/icon-512.png": "c1fc5f48a434aaad96c02cb198dfe766c460fe38e6bfcf098df6780a33f61c38",
  "icons/mask-512.png": "e2b1090288cdcaf231d10a32353ca0499a037b670c538e30433c35e5fe2ffac3",
  "icons/tab-32.png": "d48e73a57b0329902173f6a90336b1a88550389dbfcb3495459bfbbc54cc1854",
- "app.min.js": "68cdb7b72996200ab7edf2f0830c1d8380d662117cc38846e05fefe25c2e7d33"
+ "app.min.js": "ac1fc1b2c6821f9f0e52246bb0a58d72ee8b3501daada648b7259d63a6b10608"
 }; // path → SHA-256
 const HOME = new URL('./', self.location).href,
   DIR = new URL(HOME).pathname,

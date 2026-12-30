@@ -3599,5 +3599,8 @@
   'Άλλη μέρα': 'Altro giorno',
   'Γράφτηκε στα Έξοδα': 'Scritto nelle Spese',
   'Η {x} δεν είναι μέρα αυτού του ταξιδιού.': '{x} non è un giorno di questo viaggio.',
+  'Μέσο': 'Mezzo',
+  'Διανυκτέρευση': 'Pernottamento',
+  'Τι θα αλλάξει στο ταξίδι': 'Cosa cambierà nel viaggio',
   'Αυτό το αρχείο δεν ανανεώνεται μόνο του: έλεγξε για αλλαγές στην επίσημη σελίδα.': 'Questo file non si aggiorna da solo: controlla le modifiche sulla pagina ufficiale.'
 };
