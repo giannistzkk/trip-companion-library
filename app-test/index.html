@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0d0d0d">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' 'sha256-fnXY0LPUzry7HUhkKOFTXl7ptIwU8I0P9IBzAmfhlM4=' 'sha256-r/3S0aliGSH29oRqiNkVO8InYQrL/NovgHaZpoNYFTk=' 'sha256-lOUwHtLtYkXcREMW/1S0Vx6c7GwAOfmxxi7pdRmBQFE=' 'sha256-dv79mrXLM3b2ZxKoMw0+VEhVXfGAMaPlPxtt0N20daQ=' 'sha256-CmNmNv0mgxa/3mPpBrVrGStfU/z2HTQnDxsE4aCS404=' 'sha256-mcQejwPnwxCHfayhN7t8Ien3KRF27by722ZwpUqklpg='; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' 'sha256-fnXY0LPUzry7HUhkKOFTXl7ptIwU8I0P9IBzAmfhlM4=' 'sha256-r/3S0aliGSH29oRqiNkVO8InYQrL/NovgHaZpoNYFTk=' 'sha256-iYk0+zuUuyU3x30pHUpa7KAcxJvctGK3UzUkOkbwhMY=' 'sha256-lOUwHtLtYkXcREMW/1S0Vx6c7GwAOfmxxi7pdRmBQFE=' 'sha256-dv79mrXLM3b2ZxKoMw0+VEhVXfGAMaPlPxtt0N20daQ=' 'sha256-CmNmNv0mgxa/3mPpBrVrGStfU/z2HTQnDxsE4aCS404=' 'sha256-mcQejwPnwxCHfayhN7t8Ien3KRF27by722ZwpUqklpg='; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
 <script>(function () {
   try {
     new RegExp('(?<=a)b');
@@ -128,6 +128,11 @@
   } catch (e) {}
 })();
 </script>
+<script>if (navigator.standalone === true && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) document.documentElement.classList.add('home');</script>
+<style>html.home, html.home body { height: 100vh; height: 100lvh; overflow: hidden; }
+html.home #app { height: 100dvh; }
+
+html.home body:not(.kb) #app:has(> #tabs[hidden]) { padding-bottom: env(safe-area-inset-bottom, 0px); }</style>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/tab-32.png">

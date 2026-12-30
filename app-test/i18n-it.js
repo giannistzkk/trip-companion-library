@@ -1431,7 +1431,6 @@
   'Αυτό που ζήτησες δεν αλλάζει κάτι στο ταξίδι.': 'Quello che hai chiesto non cambia nulla nel viaggio.',
   'Άνοιξες άλλο ταξίδι· η αλλαγή σταμάτησε.': 'Hai aperto un altro viaggio; la modifica si è fermata.',
   'Μετά από αυτή την αλλαγή άλλαξες κι άλλα στο ταξίδι. Αν γυρίσεις πίσω, χάνονται κι εκείνα.': 'Dopo questa modifica ne hai fatte altre nel viaggio. Se torni indietro, si perdono anche quelle.',
-  'Το AI δεν έδωσε απάντηση που να διαβάζεται. Δεν άλλαξε τίποτα.': 'L’IA non ha dato una risposta leggibile. Non è cambiato nulla.',
   'Χάθηκε η σύνδεση πριν τελειώσει. Δεν άλλαξε τίποτα.': 'La connessione si è persa prima della fine. Non è cambiato nulla.',
   'Δεν ολοκληρώθηκε. Δεν άλλαξε τίποτα.': 'Non è stato completato. Non è cambiato nulla.',
   'Πριν το φτιάξω, πες μου ένα πράγμα.': 'Prima di farlo, dimmi una cosa.',
@@ -3602,5 +3601,9 @@
   'Μέσο': 'Mezzo',
   'Διανυκτέρευση': 'Pernottamento',
   'Τι θα αλλάξει στο ταξίδι': 'Cosa cambierà nel viaggio',
+  'έλεγξέ το': 'controllalo',
+  'Έλεγξέ το': 'Controllalo',
+  'Δεν κατάλαβα την απάντηση του AI. Δεν άλλαξε τίποτα.': 'Non ho capito la risposta dell’IA. Non è cambiato nulla.',
+  'Το AI λέει ότι ακυρώθηκε, αλλά το κείμενο δεν το γράφει. Έλεγξέ το.': 'L’IA dice che è stata annullata, ma il testo non lo dice. Controllalo.',
   'Αυτό το αρχείο δεν ανανεώνεται μόνο του: έλεγξε για αλλαγές στην επίσημη σελίδα.': 'Questo file non si aggiorna da solo: controlla le modifiche sulla pagina ufficiale.'
 };
