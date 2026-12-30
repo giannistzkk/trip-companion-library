@@ -3605,5 +3605,6 @@
   'Έλεγξέ το': 'Controllalo',
   'Δεν κατάλαβα την απάντηση του AI. Δεν άλλαξε τίποτα.': 'Non ho capito la risposta dell’IA. Non è cambiato nulla.',
   'Το AI λέει ότι ακυρώθηκε, αλλά το κείμενο δεν το γράφει. Έλεγξέ το.': 'L’IA dice che è stata annullata, ma il testo non lo dice. Controllalo.',
+  'Η φωτογραφία δεν κρατήθηκε. Τράβηξέ τη ξανά.': 'La foto non è stata salvata. Scattala di nuovo.',
   'Αυτό το αρχείο δεν ανανεώνεται μόνο του: έλεγξε για αλλαγές στην επίσημη σελίδα.': 'Questo file non si aggiorna da solo: controlla le modifiche sulla pagina ufficiale.'
 };

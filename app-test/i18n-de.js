@@ -3620,5 +3620,6 @@
   'Έλεγξέ το': 'Bitte prüfen',
   'Δεν κατάλαβα την απάντηση του AI. Δεν άλλαξε τίποτα.': 'Ich habe die Antwort der KI nicht verstanden. Es hat sich nichts geändert.',
   'Το AI λέει ότι ακυρώθηκε, αλλά το κείμενο δεν το γράφει. Έλεγξέ το.': 'Die KI sagt, dass storniert wurde, aber der Text sagt das nicht. Bitte prüfen.',
+  'Η φωτογραφία δεν κρατήθηκε. Τράβηξέ τη ξανά.': 'Das Foto wurde nicht behalten. Mach es noch einmal.',
   'Αυτό το αρχείο δεν ανανεώνεται μόνο του: έλεγξε για αλλαγές στην επίσημη σελίδα.': 'Diese Datei erneuert sich nicht von selbst: Prüfe Änderungen auf der offiziellen Seite.'
 };

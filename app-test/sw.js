@@ -6,14 +6,14 @@
    · «share» (Android, when the app is on the home screen): what another app gives is kept only here, in the cache «tc-share|<folder>», until the
      page has read it. It goes nowhere else, and the page deletes it at once (f-booking.js).
    · requests to other sites (map, times, weather, AI) do not pass through here. */
-const VERSION = '0.5.13-14f293d0f4',
+const VERSION = '0.5.13-ddb6ef9b9a',
   LABEL = '0.5.13',
   FILES = {
  "fonts/archivo.woff2": "6bfc889db9c719a12d301168c98520a888b2f43c8ac7986ce4b3221d2131bd66",
  "fonts/greek.woff2": "15dbe35dfe184bee67416cdd560cf03512a706677f63f93e3124081dff1619e6",
- "i18n-de.js": "afe3d65458a384734add19a5874ee3615b3f03c061f5bc3b1d4fdcb7d9219eb3",
- "i18n-es.js": "298cccea442cc8cb7204bc811a03b8ec2c2f8325c079c3b8efdc25acc6e6d12f",
- "i18n-it.js": "7c1f0e065b2e5922a58bf75081ddbaa06cd526d8ca1596bdac8387f3862aebf4",
+ "i18n-de.js": "5460760aeb76a70722318066c1150b19c734d7ff6949c1130419850d9f4b7fa6",
+ "i18n-es.js": "810b81b00787050060ea87341cf6160437677809d708a572af1b7fae825d5d07",
+ "i18n-it.js": "6c50c819aaf9048d6fc33dbfa35dac1b2147a60c5abce220d11556cea7ead054",
  "index.html": "5e7d0c54197ceeacf2438724e40ce3bc230e58f5ad76ce3ca3debcab39de1a50",
  "lib/jsQR.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
  "lib/maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
@@ -55,7 +55,7 @@ const VERSION = '0.5.13-14f293d0f4',
  "icons/icon-512.png": "c1fc5f48a434aaad96c02cb198dfe766c460fe38e6bfcf098df6780a33f61c38",
  "icons/mask-512.png": "e2b1090288cdcaf231d10a32353ca0499a037b670c538e30433c35e5fe2ffac3",
  "icons/tab-32.png": "d48e73a57b0329902173f6a90336b1a88550389dbfcb3495459bfbbc54cc1854",
- "app.min.js": "d61b05ba2a6418aba3fb77636b253ad0e0253aec5a6c43606db9f8c42c6cfd11"
+ "app.min.js": "f0d6ef2cb990cc5c53bdcb28de3f38e93cf030370d00194bb9175fbe5ae23357"
 }; // path → SHA-256
 const HOME = new URL('./', self.location).href,
   DIR = new URL(HOME).pathname,
