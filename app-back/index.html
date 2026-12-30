@@ -2,9 +2,21 @@
 <html lang="el">
 <head>
 <meta charset="utf-8">
+<meta name="description" content="Your whole trip on your phone: every day, train, map, expense and list, even without internet.">
+<meta property="og:title" content="Dromolo: your trip, day by day">
+<meta property="og:description" content="Your whole trip on your phone: every day, train, map, expense and list, even without internet.">
+<meta property="og:url" content="https://dromolo-app.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dromolo">
+<meta property="og:image" content="https://dromolo-app.github.io/share.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Dromolo logo, a white D with an airplane on red, and the words: Your whole trip on your phone, even without internet.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0d0d0d">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' 'sha256-fnXY0LPUzry7HUhkKOFTXl7ptIwU8I0P9IBzAmfhlM4=' 'sha256-5hR1W0TVMi5NavpZAG5X2ctInzwLHPs3zMMDKPWUA0g=' 'sha256-lOUwHtLtYkXcREMW/1S0Vx6c7GwAOfmxxi7pdRmBQFE=' 'sha256-dv79mrXLM3b2ZxKoMw0+VEhVXfGAMaPlPxtt0N20daQ=' 'sha256-Hecj/8jrnfU/OjXMWOWp4oWzFo/94KwTO1tYKxfYwQ8=' 'sha256-mcQejwPnwxCHfayhN7t8Ien3KRF27by722ZwpUqklpg='; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' 'sha256-fnXY0LPUzry7HUhkKOFTXl7ptIwU8I0P9IBzAmfhlM4=' 'sha256-r/3S0aliGSH29oRqiNkVO8InYQrL/NovgHaZpoNYFTk=' 'sha256-iYk0+zuUuyU3x30pHUpa7KAcxJvctGK3UzUkOkbwhMY=' 'sha256-lOUwHtLtYkXcREMW/1S0Vx6c7GwAOfmxxi7pdRmBQFE=' 'sha256-dv79mrXLM3b2ZxKoMw0+VEhVXfGAMaPlPxtt0N20daQ=' 'sha256-CmNmNv0mgxa/3mPpBrVrGStfU/z2HTQnDxsE4aCS404=' 'sha256-mcQejwPnwxCHfayhN7t8Ien3KRF27by722ZwpUqklpg='; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
 <script>(function () {
   try {
     new RegExp('(?<=a)b');
@@ -25,7 +37,10 @@
     '</p></body>';
 })();
 </script>
-<script>(function () {
+<script>try {
+  window.TCFirst = !(navigator.serviceWorker && navigator.serviceWorker.controller); // the page comes from the internet (the red screen says so)
+} catch (e) {}
+(function () {
   try {
     var LS = window.localStorage,
       P = Object.getPrototypeOf(LS),
@@ -113,6 +128,11 @@
   } catch (e) {}
 })();
 </script>
+<script>if (navigator.standalone === true && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) document.documentElement.classList.add('home');</script>
+<style>html.home, html.home body { height: 100vh; height: 100lvh; overflow: hidden; }
+html.home #app { height: 100dvh; }
+
+html.home body:not(.kb) #app:has(> #tabs[hidden]) { padding-bottom: env(safe-area-inset-bottom, 0px); }</style>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/tab-32.png">
@@ -123,7 +143,6 @@
 <meta name="apple-mobile-web-app-title" content="Dromolo (δοκιμή)">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
-<meta name="description" content="Your trip on your phone: every day, train, map, expense and list, also without internet.">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/open-750x1334.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1242x2208.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/open-1125x2436.png">
@@ -325,6 +344,42 @@ body {
     transform: translateY(-100%);
   }
 }
+/* what is said when it takes long: under the name, never over it */
+#boot #bootmsg {
+  position: absolute;
+  inset: auto 0 max(28px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  text-align: center;
+  font: 600 17px/1.4 Archivo, sans-serif;
+  text-wrap: balance;
+}
+#boot #bootmsg button {
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #0d0d0d;
+  font: 700 17px/1.2 Archivo, sans-serif;
+}
+/* (a short screen has its room above the D) */
+@media (max-height: 680px) {
+  #boot #bootmsg {
+    inset: max(32px, env(safe-area-inset-top)) 0 auto;
+  }
+}
+@media (max-height: 520px) {
+  #boot #bootmsg {
+    inset: 24px 0 auto;
+    flex-direction: row;
+    justify-content: center;
+    font-size: 15px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   #boot,
   #boot * {
@@ -332,12 +387,15 @@ body {
   }
 }
 </style>
+<link rel="preload" as="script" href="app.min.js">
+<link rel="preload" as="style" href="style.css">
 </head>
 <body>
-<div id="boot" aria-hidden="true">
- <div class="bl"><svg viewBox="-1.5 1 100 100"><path d="M21 75V15H49A35 35 0 0 1 49 85H31" fill="none" stroke="#fff" stroke-width="15" stroke-linejoin="round"/><path fill="#fff" d="M5.5 85a15.5 15.5 0 1 0 31 0a15.5 15.5 0 1 0 -31 0ZM14.5 85a6.5 6.5 0 1 1 13 0a6.5 6.5 0 1 1 -13 0Z"/></svg><div class="bh"><svg class="bp" viewBox="-1.5 1 100 100"><g transform="translate(53.5 50) rotate(45) scale(36.5)"><path d="M0 -.5C.05 -.46 .075 -.38 .075 -.28V-.13L.47 .13Q.5 .15 .5 .19V.23L.075 .1V.31L.19 .4V.46L0 .41L-.19 .46V.4L-.075 .31V.1L-.5 .23V.19Q-.5 .15 -.47 .13L-.075 -.13V-.28C-.075 -.38 -.05 -.46 0 -.5Z" fill="#fff" stroke="#fff" stroke-width=".03" stroke-linejoin="round"/></g></svg></div></div>
- <div class="bt"><span>D</span><span>R</span><span>O</span><span>M</span><span>O</span><span>L</span><span>O</span></div>
- <div class="br"><s></s><i></i><i></i><i></i><i></i></div>
+<div id="boot">
+ <div class="bl" aria-hidden="true"><svg viewBox="-1.5 1 100 100"><path d="M21 75V15H49A35 35 0 0 1 49 85H31" fill="none" stroke="#fff" stroke-width="15" stroke-linejoin="round"/><path fill="#fff" d="M5.5 85a15.5 15.5 0 1 0 31 0a15.5 15.5 0 1 0 -31 0ZM14.5 85a6.5 6.5 0 1 1 13 0a6.5 6.5 0 1 1 -13 0Z"/></svg><div class="bh"><svg class="bp" viewBox="-1.5 1 100 100"><g transform="translate(53.5 50) rotate(45) scale(36.5)"><path d="M0 -.5C.05 -.46 .075 -.38 .075 -.28V-.13L.47 .13Q.5 .15 .5 .19V.23L.075 .1V.31L.19 .4V.46L0 .41L-.19 .46V.4L-.075 .31V.1L-.5 .23V.19Q-.5 .15 -.47 .13L-.075 -.13V-.28C-.075 -.38 -.05 -.46 0 -.5Z" fill="#fff" stroke="#fff" stroke-width=".03" stroke-linejoin="round"/></g></svg></div></div>
+ <div class="bt" aria-hidden="true"><span>D</span><span>R</span><span>O</span><span>M</span><span>O</span><span>L</span><span>O</span></div>
+ <div class="br" aria-hidden="true"><s></s><i></i><i></i><i></i><i></i></div>
+ <div id="bootmsg" role="status"></div>
 </div>
 <script id="oldjs">
 // i18n-off
@@ -370,7 +428,9 @@ body {
    then the red slides away. Every movement is CSS on transform/opacity, so it runs smoothly while the app is still loading;
    nothing here moves with a timer. The red leaves only when the first screen is drawn under it.
    TCBoot.done(fn): the app is ready (app.js); fn runs when the red begins to leave.
-   TCBoot.after(fn): work that can wait until the red has left. If something goes wrong it opens by itself.
+   TCBoot.after(fn): work that can wait until the red has left.
+   It never leaves by a timer, because under it there would be an empty page: when the first download of the web page is slow it says so, and
+   when a file did not come, or the app broke before its first screen, it says that and offers to try again.
    It is all inside the page (styles, letters, this script) and before style.css, so it is painted without waiting for any file. */
 (() => {
   const el = document.getElementById('boot');
@@ -381,6 +441,8 @@ body {
     later = [];
   let t0 = performance.now(),
     gone = false,
+    asked = false,
+    lost = false, // a file of the app did not come: without its words or its look it does not open
     clear = false;
   // Android's own picture is in the middle of the screen, the page is between the bars: the box grows on one side, so the D is on the same point
   (window.TCSplash?.shift?.() || '0,0').split(',').forEach((v, i) => +v && (el.style[[['left', 'right'], ['top', 'bottom']][i][v > 0 ? 0 : 1]] = -2 * Math.abs(v) + 'px'));
@@ -424,14 +486,15 @@ body {
     setTimeout(next, 60);
   }
   function open(fn) {
-    if (gone) return;
+    if (gone || lost) return;
     gone = true;
     run(fn);
     el.classList.add(calm ? 'fade' : 'open');
     setTimeout(finish, calm ? 200 : 480);
   }
   window.TCBoot = {
-    done: fn =>
+    done: fn => {
+      asked = true;
       setTimeout(
         () => {
           void document.body.offsetHeight; // the first screen is laid out and painted before the red moves
@@ -439,15 +502,46 @@ body {
           setTimeout(() => open(fn), 400); // a hidden page has no frames
         },
         Math.max(0, SHOW - (performance.now() - t0))
-      ),
+      );
+    },
     after: fn => (clear ? run(fn) : later.push(fn))
   };
-  setTimeout(open, 8000);
+  // ---- what is said while one waits (the dictionaries of the app are not here yet)
+  // i18n-off
+  const SAY = {
+    el: ['Κατεβαίνει για πρώτη φορά. Μετά ανοίγει αμέσως.', 'Δεν κατέβηκε. Έλεγξε το internet σου.', 'Δοκίμασε ξανά', 'Η εφαρμογή δεν άνοιξε.'],
+    en: ['Downloading for the first time. After that it opens at once.', 'It did not download. Check your internet.', 'Try again', 'The app did not open.'],
+    es: ['Se descarga por primera vez. Después se abre al momento.', 'No se ha descargado. Revisa tu internet.', 'Inténtalo de nuevo', 'La aplicación no se ha abierto.'],
+    de: ['Wird zum ersten Mal geladen. Danach öffnet sie sich sofort.', 'Nicht geladen. Prüfe dein Internet.', 'Noch einmal versuchen', 'Die App hat sich nicht geöffnet.'],
+    it: ['Si scarica per la prima volta. Poi si apre subito.', 'Non è stata scaricata. Controlla internet.', 'Riprova', 'L’app non si è aperta.']
+  };
+  // i18n-on
+  let lang = (navigator.language || 'en').slice(0, 2);
+  try {
+    lang = JSON.parse(localStorage.getItem('tc.lang')) || lang;
+  } catch (e) {}
+  const S = SAY[lang] || SAY.en,
+    box = document.getElementById('bootmsg'),
+    // (the app of Android and a page that is already kept on the phone download nothing)
+    here = !window.TCFirst; // (set by web/keep.js)
+  let bad = false;
+  const fail = i => {
+    if (gone || bad || document.getElementById('oldweb')) return;
+    bad = true;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = S[2];
+    b.onclick = () => location.reload();
+    box.replaceChildren(S[i], b);
+  };
+  setTimeout(() => !gone && !bad && !here && (box.textContent = S[0]), 4000);
+  setTimeout(() => fail(here ? 3 : 1), 60000);
+  window.addEventListener('error', e => !clear && /^(SCRIPT|LINK)$/.test(e.target?.tagName) && !/preload|icon|manifest|startup/.test(e.target.rel || '') && !asked && ((lost = true), fail(here ? 3 : 1)), true);
+  // everything came and the app did not start: it broke on the way
+  window.addEventListener('load', () => setTimeout(() => !asked && fail(3), 3000));
 })();
 </script>
 <link rel="stylesheet" href="style.css">
-<script src="f-clock.js"></script>
-<script src="logo.js"></script>
 <div id="app">
 <header>
  <a class="hb" id="hbtn" data-act="back" href="#today" aria-label="Πίσω" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
@@ -483,7 +577,7 @@ body {
   <p class="full fxline" id="fxline" hidden></p>
   <input class="full" id="memo" type="text" placeholder="Τι ήταν (π.χ. σούπερ μάρκετ)" aria-label="Σημείωση" maxlength="80">
   <div class="full chips" id="quick"></div>
-  <details class="full fold" id="addmore"><summary><span><b>Περισσότερα</b><small>Νόμισμα, ποιος πλήρωσε, απόδειξη</small></span></summary><div class="addx" id="addx"></div></details>
+  <details class="full fold" id="addmore"><summary><span><b>Πρόσθετα στοιχεία</b><small>Νόμισμα, ποιος πλήρωσε, απόδειξη</small></span></summary><div class="addx" id="addx"></div></details>
   <button class="btn pri full" type="submit">Πρόσθεσε έξοδο</button>
  </form>
  <div class="tsum"><div class="row"><span>Σύνολο ταξιδιού</span><b id="tripsum"></b></div><div class="of" id="tripof"></div><div class="bar"><i id="tripbar"></i></div></div>
@@ -512,6 +606,7 @@ body {
  <div class="hero"><h2>Τα ταξίδια μου</h2><p>Όλα μένουν σε αυτό το κινητό και δουλεύουν χωρίς internet.</p></div>
  <ul class="trips" id="triplist"></ul>
  <div class="pad" id="tripacts"></div>
+ <div class="pad" id="triptrash"></div>
 </section>
 
 <section class="view" id="v-tools">
@@ -601,7 +696,7 @@ body {
   <div id="imptext-res" style="margin-top:12px"></div>
   <div id="imppaste"><p class="muted" style="margin:16px 0 6px">ή επικόλλησε εδώ το κείμενο:</p>
   <textarea class="big" id="imptext" placeholder="5/7 Μιλάνο, τρένο 10:25 για Φλωρεντία…" spellcheck="false"></textarea>
-  <div class="btns"><button class="btn" type="button" data-check="imptext">Έλεγχος</button></div></div>
+  <div class="btns"><button class="btn" type="button" data-check="imptext">Διάβασε το κείμενο</button></div></div>
  </div>
 </section>
 
@@ -634,7 +729,7 @@ body {
 
 <section class="view" id="v-voice">
  <div class="hero"><h2>Με φωνή</h2><p>Απάντησε μιλώντας ή γράφοντας.</p></div>
- <div class="pad" style="padding-bottom:0"><button class="btn pri wide" type="button" data-act="vguide">Ξεκίνα την καθοδήγηση</button><p class="muted" id="vhint" style="margin:8px 0 0"></p></div>
+ <div class="pad" style="padding-bottom:0"><button class="btn pri wide" type="button" data-act="vguide">Ξεκίνα την καθοδήγηση</button><p class="muted" id="vhint" style="margin:8px 0 16px"></p></div>
  <div id="vqs"></div>
  <div class="pad">
   <div class="btns"><button class="btn pri" type="button" data-act="vdraft">Φτιάξε πρόχειρο</button><button class="btn" type="button" data-act="vai">Συνέχεια με AI</button><button class="btn" type="button" data-act="vclear">Καθάρισμα</button></div>
@@ -658,8 +753,8 @@ body {
 </section>
 
 <section class="view" id="v-docs">
- <div class="hero"><h2>Εισιτήρια και έγγραφα</h2><p>Εισιτήρια, κρατήσεις, ταυτότητα. Μένουν στο κινητό.</p></div>
- <div class="btns pad"><button class="btn pri" type="button" data-act="docadd">Πρόσθεσε αρχείο</button><button class="btn" type="button" data-act="doccam">Φωτογράφισε</button><a class="btn" href="#booking">Κράτηση από email ή PDF</a></div><div id="docsbody"></div>
+ <div class="hero"><h2>Εισιτήρια και έγγραφα</h2><p>Μένουν στο κινητό και ανοίγουν χωρίς internet.</p></div>
+ <div class="pad docnew"><button class="btn pri wide" type="button" data-act="docnew" aria-expanded="false">Πρόσθεσε έγγραφο</button><div class="btns" id="docways" hidden><button class="btn" type="button" data-act="docadd">Αρχείο ή PDF</button><button class="btn" type="button" data-act="doccam">Φωτογραφία</button><a class="btn" href="#booking">Κράτηση από email ή PDF</a></div></div><div id="docsbody"></div>
 </section>
 
 <section class="view" id="v-alerts">
@@ -713,7 +808,7 @@ body {
 </section>
 
 <section class="view" id="v-timeline">
- <div class="hero"><h2>Οι φωτογραφίες ανά μέρα</h2><p>Το ταξίδι μέρα με τη μέρα, από τις φωτογραφίες σου.</p></div>
+ <div class="hero"><h2>Φωτογραφίες ανά μέρα</h2><p>Το ταξίδι μέρα με τη μέρα, από τις φωτογραφίες σου.</p></div>
  <div id="tlbody"></div>
 </section>
 
@@ -806,91 +901,7 @@ body {
  <a href="#tools"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Εργαλεία</a>
 </nav>
 </div>
-<script src="version.js"></script>
-<script src="f-sys.js"></script>
-<script src="f-secure.js"></script>
-<script src="f-inapp.js"></script>
-<script src="f-web.js"></script>
 <script>(function(){var l;try{l=JSON.parse(localStorage.getItem('tc.lang'))}catch(e){}if(!/^(el|en|es|de|it)$/.test(l))l=(navigator.language||'').slice(0,2).toLowerCase();if(/^(es|de|it)$/.test(l))document.write('<script src="i18n-'+l+'.js"><\/script>')})()</script>
-<script src="i18n.js"></script>
-<script src="f-net.js"></script>
-<script src="sources.js"></script>
-<script src="f-server.js"></script>
-<script src="f-ai.js"></script>
-<script src="f-times.js"></script>
-<script src="f-tripgen.js"></script>
-<script src="f-motion.js"></script>
-<script src="f-win.js"></script>
-<script src="f-help.js"></script>
-<script src="f-update.js"></script>
-<script src="f-maint.js"></script>
-<script src="docs.js"></script>
-<script src="mail.js"></script>
-<script src="stay-read.js"></script>
-<script src="map.js"></script>
-<script src="mapsketch.js"></script>
-<script src="photos.js"></script>
-<script src="files.js"></script>
-<script src="f-cam.js"></script>
-<script src="f-alerts.js"></script>
-<script src="f-weather.js"></script>
-<script src="f-docs.js"></script>
-<script src="f-people.js"></script>
-<script src="f-money.js"></script>
-<script src="f-journal.js"></script>
-<script src="f-ask.js"></script>
-<script src="f-tools.js"></script>
-<script src="f-next.js"></script>
-<script src="f-card.js"></script>
-<script src="f-codes.js"></script>
-<script src="f-export.js"></script>
-<script src="f-pass.js"></script>
-<script src="f-planb.js"></script>
-<script src="f-phrase.js"></script>
-<script src="f-live.js"></script>
-<script src="f-auto.js"></script>
-<script src="f-autojr.js"></script>
-<script src="f-bookstay.js"></script>
-<script src="f-booking.js"></script>
-<script src="f-group.js"></script>
-<script src="f-sync.js"></script>
-<script src="f-move.js"></script>
-<script src="f-depart.js"></script>
-<script src="f-turn.js"></script>
-<script src="f-words.js"></script>
-<script src="f-library.js"></script>
-<script src="f-onboard.js"></script>
-<script src="f-near.js"></script>
-<script src="f-spot.js"></script>
-<script src="f-passport.js"></script>
-<script src="f-smart.js"></script>
-<script src="f-memories.js"></script>
-<script src="f-today.js"></script>
-<script src="f-focus.js"></script>
-<script src="f-hub.js"></script>
-<script src="interests.js"></script>
-<script src="f-fill.js"></script>
-<script src="f-day.js"></script>
-<script src="f-likes.js"></script>
-<script src="f-wish.js"></script>
-<script src="f-wizard.js"></script>
-<script src="f-change.js"></script>
-<script src="f-say.js"></script>
-<script src="f-rehearse.js"></script>
-<script src="rail-rules.js"></script>
-<script src="borders.js"></script>
-<script src="f-seats.js"></script>
-<script src="f-check.js"></script>
-<script src="f-cal.js"></script>
-<script src="f-forecast.js"></script>
-<script src="f-report.js"></script>
-<script src="f-flag.js"></script>
-<script src="f-privacy.js"></script>
-<script src="f-hours.js"></script>
-<script src="f-swipe.js"></script>
-<script src="f-pick.js"></script>
-<script src="f-merge.js"></script>
-<script src="f-fold.js"></script>
-<script src="app.js"></script>
+<script src="app.min.js"></script>
 </body>
 </html>
