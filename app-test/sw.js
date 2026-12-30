@@ -6,7 +6,7 @@
    · «share» (Android, when the app is on the home screen): what another app gives is kept only here, in the cache «tc-share|<folder>», until the
      page has read it. It goes nowhere else, and the page deletes it at once (f-booking.js).
    · requests to other sites (map, times, weather, AI) do not pass through here. */
-const VERSION = '0.5.14-ce561cdb25',
+const VERSION = '0.5.14-f79023cf10',
   LABEL = '0.5.14',
   FILES = {
  "fonts/archivo.woff2": "6bfc889db9c719a12d301168c98520a888b2f43c8ac7986ce4b3221d2131bd66",
@@ -14,7 +14,7 @@ const VERSION = '0.5.14-ce561cdb25',
  "i18n-de.js": "543cf41cb37e42e7c4f23b51c5b4e5ff2dfe699c72b96d48a2f7016f3836b705",
  "i18n-es.js": "4d0a9cd49f36c70fb907f610acf4d81d3ea94f63e3487a050c62cad607c57c37",
  "i18n-it.js": "9c47e32b64bea5634eea7a73903128af50bb7248e0955d27960ec716f05cc6f8",
- "index.html": "0d52358cd4f1ab778b81a13e99436a44cb908819151f2541ecb5de37eb025b36",
+ "index.html": "d145196d34a1b94bc4d2e632d8e6eb66c0e8d675b73a49a1818c99e26f040613",
  "lib/jsQR.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
  "lib/maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
  "lib/maplibre-gl.js": "e9981d3455ab05bc493f11b7ec16148d4445335722dc1f48effb8abccf896db9",
@@ -47,7 +47,7 @@ const VERSION = '0.5.14-ce561cdb25',
  "library/trips/mediterranean-coast.trip.json": "880aed35729f0835234be20207ded474cfecca56124b4045eb2cd113a779b79c",
  "library/trips/scandinavia-10.trip.json": "0177ea67926f455891515df49b2c85c3db86f48f49b25ada7615437e694e0883",
  "library/trips/uk-ireland.trip.json": "4a6e29671bb29aee21b173af0832a39beb1060f394229911dc6bc721783c09e4",
- "style.css": "c3a064478c83b126c932bfe9e31e6b4a5bbdd6807ec517bbaa35f98058191d00",
+ "style.css": "461573d981cefdf8140f282359a81c37714f817cb5ff22d21d54b7efcdfe827f",
  "manifest.webmanifest": "fd95f8d0c54609e27ec0ce54fbfccb14a00016b7c3c566a4b451b25fd4ed6a7e",
  "cal.html": "9758ee1842c488b29ce30bfae7d528fe639366ef4fb060f412f2ac224eca7529",
  "icons/apple-180.png": "26e075537a66e824de0ed60999fac108793936a878b5ebc6dcbff1567ed3b22c",
