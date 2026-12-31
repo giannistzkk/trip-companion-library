@@ -6,7 +6,7 @@
    · «share» (Android, when the app is on the home screen): what another app gives is kept only here, in the cache «tc-share|<folder>», until the
      page has read it. It goes nowhere else, and the page deletes it at once (f-booking.js).
    · requests to other sites (map, times, weather, AI) do not pass through here. */
-const VERSION = '0.5.15-b494ddb58f',
+const VERSION = '0.5.15-58d6fbb38c',
   LABEL = '0.5.15',
   FILES = {
  "fonts/archivo.woff2": "6bfc889db9c719a12d301168c98520a888b2f43c8ac7986ce4b3221d2131bd66",
@@ -14,7 +14,7 @@ const VERSION = '0.5.15-b494ddb58f',
  "i18n-de.js": "ba62121442d3802696a30709f76cf2cd656c4bb91462f3b72a633dd52752ab13",
  "i18n-es.js": "0c1357bd5609d9a0522d60ea1b0df321fe24a062bcba0370be4408a94c6b9bab",
  "i18n-it.js": "191dce1e4fd80be1148feed91938e2ca84b069f3ba9cb0feaf6c59058b59b278",
- "index.html": "2057342be3929b39260f866f4058ac12d1f57ec6a22de4f177f4a1f80b420506",
+ "index.html": "f1c2225bdb56597cd3d89dae1feaf56a67b94127a70618d90060a41b2815c74f",
  "lib/jsQR.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
  "lib/maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
  "lib/maplibre-gl.js": "e9981d3455ab05bc493f11b7ec16148d4445335722dc1f48effb8abccf896db9",
@@ -55,7 +55,7 @@ const VERSION = '0.5.15-b494ddb58f',
  "icons/icon-512.png": "c1fc5f48a434aaad96c02cb198dfe766c460fe38e6bfcf098df6780a33f61c38",
  "icons/mask-512.png": "e2b1090288cdcaf231d10a32353ca0499a037b670c538e30433c35e5fe2ffac3",
  "icons/tab-32.png": "d48e73a57b0329902173f6a90336b1a88550389dbfcb3495459bfbbc54cc1854",
- "app.min.js": "6542ceaa17c5fb694e5ae60356fceadc5d8681be3940e83180729ec7cb7bcdb4"
+ "app.min.js": "12661471bfdf9ed79c2594dd2cbf6dbbfb85b2c8efb4edf22eed86cbee0650a7"
 }; // path → SHA-256
 const HOME = new URL('./', self.location).href,
   DIR = new URL(HOME).pathname,
