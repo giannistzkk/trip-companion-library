@@ -78,7 +78,8 @@
       "Slovacchia"
      ]
     }
-   }
+   },
+   "line": "M1 52L12 45L27 48L33 35L40 30L47 36L57 30L62 20L71 20L73 8L76 5L74 1L83 5L81 3L87 0L100 1"
   },
   {
    "id": "balkans-10",
@@ -156,7 +157,8 @@
       "Serbia"
      ]
     }
-   }
+   },
+   "line": "M58 64L41 44L34 57L22 54L10 36L3 34L0 23L7 15L30 0"
   },
   {
    "id": "discovereu-21",
@@ -239,7 +241,8 @@
       "Germania"
      ]
     }
-   }
+   },
+   "line": "M0 64L19 64L31 59L40 61L58 46L42 40L27 14L25 0"
   },
   {
    "id": "american-dream",
@@ -287,7 +290,8 @@
       "USA"
      ]
     }
-   }
+   },
+   "line": "M100 3L94 8L72 0L0 11L9 21"
   },
   {
    "id": "classic-amsterdam-rome",
@@ -355,7 +359,8 @@
       "Italia"
      ]
     }
-   }
+   },
+   "line": "M0 1L35 0L39 16L47 28L30 44L26 54L31 64"
   },
   {
    "id": "scandinavia-10",
@@ -413,7 +418,8 @@
       "Norvegia"
      ]
     }
-   }
+   },
+   "line": "M52 64L92 15L0 0"
   },
   {
    "id": "iberia-10",
@@ -466,7 +472,8 @@
       "Spagna"
      ]
     }
-   }
+   },
+   "line": "M1 31L5 3L48 12L100 1"
   },
   {
    "id": "alps-lakes-8",
@@ -519,7 +526,8 @@
       "Italia"
      ]
     }
-   }
+   },
+   "line": "M16 0L0 23L32 64"
   },
   {
    "id": "central-europe-budget",
@@ -582,7 +590,8 @@
       "Ungheria"
      ]
     }
-   }
+   },
+   "line": "M0 0L3 20L24 56L47 64"
   },
   {
    "id": "italy-highlights",
@@ -630,7 +639,8 @@
       "Italia"
      ]
     }
-   }
+   },
+   "line": "M0 0L31 1L21 24L33 50L51 64"
   },
   {
    "id": "france-benelux",
@@ -693,7 +703,8 @@
       "Germania"
      ]
     }
-   }
+   },
+   "line": "M1 63L23 29L10 22L30 0L53 27"
   },
   {
    "id": "balkans-rail-bus",
@@ -761,7 +772,8 @@
       "Grecia"
      ]
     }
-   }
+   },
+   "line": "M0 0L35 10L52 28L50 44L54 64"
   },
   {
    "id": "baltics-poland",
@@ -824,7 +836,8 @@
       "Estonia"
      ]
     }
-   }
+   },
+   "line": "M4 50L0 64L21 34L16 19L19 0"
   },
   {
    "id": "uk-ireland",
@@ -877,7 +890,8 @@
       "Irlanda"
      ]
     }
-   }
+   },
+   "line": "M52 63L26 0L17 1L2 20L0 38"
   },
   {
    "id": "discovereu-first",
@@ -935,7 +949,8 @@
       "Ungheria"
      ]
     }
-   }
+   },
+   "line": "M0 1L20 8L64 0L100 14"
   },
   {
    "id": "mediterranean-coast",
@@ -993,7 +1008,8 @@
       "Italia"
      ]
     }
-   }
+   },
+   "line": "M0 46L19 12L37 18L58 10L74 0L100 10"
   }
  ]
 }
