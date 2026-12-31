@@ -6,15 +6,15 @@
    · «share» (Android, when the app is on the home screen): what another app gives is kept only here, in the cache «tc-share|<folder>», until the
      page has read it. It goes nowhere else, and the page deletes it at once (f-booking.js).
    · requests to other sites (map, times, weather, AI) do not pass through here. */
-const VERSION = '0.5.15-58d6fbb38c',
-  LABEL = '0.5.15',
+const VERSION = '0.5.16-a29bbc5841',
+  LABEL = '0.5.16',
   FILES = {
  "fonts/archivo.woff2": "6bfc889db9c719a12d301168c98520a888b2f43c8ac7986ce4b3221d2131bd66",
  "fonts/greek.woff2": "15dbe35dfe184bee67416cdd560cf03512a706677f63f93e3124081dff1619e6",
- "i18n-de.js": "ba62121442d3802696a30709f76cf2cd656c4bb91462f3b72a633dd52752ab13",
- "i18n-es.js": "0c1357bd5609d9a0522d60ea1b0df321fe24a062bcba0370be4408a94c6b9bab",
- "i18n-it.js": "191dce1e4fd80be1148feed91938e2ca84b069f3ba9cb0feaf6c59058b59b278",
- "index.html": "f1c2225bdb56597cd3d89dae1feaf56a67b94127a70618d90060a41b2815c74f",
+ "i18n-de.js": "cdbd4af41aaa0cfecd95d881b469777751b684ada33e1b197f85cf0e7171e988",
+ "i18n-es.js": "9c5c8d986be1b79ddba7f2e3ee934841b9932d9c9ac253c6e20f36c8d5fadc44",
+ "i18n-it.js": "0601ce27a9c4e12836bb2c8f8dab2d6d0055e4da2afcdeaf0bd51d9ea4b81cf1",
+ "index.html": "44d4e505faf7ae8ca9c90256956e324ff81b5be2353601dfc2930ef37b2ab6d1",
  "lib/jsQR.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
  "lib/maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
  "lib/maplibre-gl.js": "e9981d3455ab05bc493f11b7ec16148d4445335722dc1f48effb8abccf896db9",
@@ -47,7 +47,7 @@ const VERSION = '0.5.15-58d6fbb38c',
  "library/trips/mediterranean-coast.trip.json": "880aed35729f0835234be20207ded474cfecca56124b4045eb2cd113a779b79c",
  "library/trips/scandinavia-10.trip.json": "0177ea67926f455891515df49b2c85c3db86f48f49b25ada7615437e694e0883",
  "library/trips/uk-ireland.trip.json": "4a6e29671bb29aee21b173af0832a39beb1060f394229911dc6bc721783c09e4",
- "style.css": "b21bfaf003564e72dbfd26b7198228be5940c84809648ed9164fa8823a6922d4",
+ "style.css": "e5d073d02aabd8dac766fe2796710e89af8fcd0bce85589d991af8968d354ed6",
  "manifest.webmanifest": "fd95f8d0c54609e27ec0ce54fbfccb14a00016b7c3c566a4b451b25fd4ed6a7e",
  "cal.html": "9758ee1842c488b29ce30bfae7d528fe639366ef4fb060f412f2ac224eca7529",
  "icons/apple-180.png": "26e075537a66e824de0ed60999fac108793936a878b5ebc6dcbff1567ed3b22c",
@@ -55,7 +55,7 @@ const VERSION = '0.5.15-58d6fbb38c',
  "icons/icon-512.png": "c1fc5f48a434aaad96c02cb198dfe766c460fe38e6bfcf098df6780a33f61c38",
  "icons/mask-512.png": "e2b1090288cdcaf231d10a32353ca0499a037b670c538e30433c35e5fe2ffac3",
  "icons/tab-32.png": "d48e73a57b0329902173f6a90336b1a88550389dbfcb3495459bfbbc54cc1854",
- "app.min.js": "12661471bfdf9ed79c2594dd2cbf6dbbfb85b2c8efb4edf22eed86cbee0650a7"
+ "app.min.js": "3e6c4470f0115c89c2140ff5d264a6210718896edd184871859ac6f929f02f23"
 }; // path → SHA-256
 const HOME = new URL('./', self.location).href,
   DIR = new URL(HOME).pathname,
