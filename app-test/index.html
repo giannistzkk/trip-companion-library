@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0d0d0d">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' 'sha256-fnXY0LPUzry7HUhkKOFTXl7ptIwU8I0P9IBzAmfhlM4=' 'sha256-r/3S0aliGSH29oRqiNkVO8InYQrL/NovgHaZpoNYFTk=' 'sha256-iYk0+zuUuyU3x30pHUpa7KAcxJvctGK3UzUkOkbwhMY=' 'sha256-lOUwHtLtYkXcREMW/1S0Vx6c7GwAOfmxxi7pdRmBQFE=' 'sha256-dv79mrXLM3b2ZxKoMw0+VEhVXfGAMaPlPxtt0N20daQ=' 'sha256-ORLmPDEa9Fok46vPse1oCroLjhDAzsOnXkZ5B43JfQw=' 'sha256-/dKShqtZ2AZ2EHf3e0OKkLZy6dE8ufj+kBnRc4cpiaw='; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' 'sha256-fnXY0LPUzry7HUhkKOFTXl7ptIwU8I0P9IBzAmfhlM4=' 'sha256-r/3S0aliGSH29oRqiNkVO8InYQrL/NovgHaZpoNYFTk=' 'sha256-iYk0+zuUuyU3x30pHUpa7KAcxJvctGK3UzUkOkbwhMY=' 'sha256-lOUwHtLtYkXcREMW/1S0Vx6c7GwAOfmxxi7pdRmBQFE=' 'sha256-dv79mrXLM3b2ZxKoMw0+VEhVXfGAMaPlPxtt0N20daQ=' 'sha256-ORLmPDEa9Fok46vPse1oCroLjhDAzsOnXkZ5B43JfQw=' 'sha256-hp0qA3mZOkjC4kxURaMnBhBx6Ayfor8nDT97wXXOeAc='; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
 <script>(function () {
   try {
     new RegExp('(?<=a)b');
@@ -132,7 +132,7 @@
 <style>html.home, html.home body { height: 100vh; height: 100lvh; overflow: hidden; }
 html.home #app { height: 100dvh; }
 
-html.home body:not(.kb) #app:has(> #tabs[hidden]) { padding-bottom: env(safe-area-inset-bottom, 0px); }</style>
+html.home body:not(.kb) #app:has(> #foot > #tabs[hidden]) { padding-bottom: env(safe-area-inset-bottom, 0px); }</style>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/tab-32.png">
@@ -387,8 +387,8 @@ body {
   }
 }
 </style>
-<link rel="preload" as="script" href="app.min.js?v=946b70bc4055">
-<link rel="preload" as="style" href="style.css?v=946b70bc4055">
+<link rel="preload" as="script" href="app.min.js?v=9244faf7418b">
+<link rel="preload" as="style" href="style.css?v=9244faf7418b">
 </head>
 <body>
 <div id="boot">
@@ -545,13 +545,13 @@ body {
   window.addEventListener('load', () => setTimeout(() => !asked && fail(3), 3000));
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=946b70bc4055">
+<link rel="stylesheet" href="style.css?v=9244faf7418b">
 <div id="app">
 <header>
- <a class="hb" id="hbtn" data-act="back" href="#today" aria-label="Πίσω" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
- <a class="tt" id="htt" href="#trips"><h1><span id="htitle">Dromolo</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h1><span id="status"><span id="stxt"></span><span id="net" hidden>Εκτός σύνδεσης</span></span></a>
+ <a class="hb" id="hbtn" data-act="back" href="#today" aria-label="Πίσω" hidden><svg viewBox="0 0 24 24" class="ic" data-ic="back" aria-hidden="true"></svg></a>
+ <a class="tt" id="htt" href="#trips"><h1><span id="htitle">Dromolo</span><svg viewBox="0 0 24 24" class="ic" data-ic="chev" aria-hidden="true"></svg></h1><span id="status"><span id="stxt"></span><span id="net" hidden>Εκτός σύνδεσης</span></span></a>
  <button class="hb bug" id="hlang" type="button" data-act="lang" hidden></button>
- <button class="hb bug" id="hbug" type="button" data-act="report" aria-label="Κάτι δεν πάει καλά" data-w="Αναφορά"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4zM12 8v4M12 14v.5"/></svg></button>
+ <button class="hb bug" id="hbug" type="button" data-act="report" aria-label="Κάτι δεν πάει καλά"><svg viewBox="0 0 24 24" class="ic" data-ic="bug" aria-hidden="true"></svg></button>
  <a class="hb sosb" id="hsos" href="#sos" hidden>SOS</a>
  <a class="hb done" id="hdone" href="#today" hidden>Τέλος</a>
 </header>
@@ -640,9 +640,9 @@ body {
  <div class="pad newgo"><a class="btn pri wide" href="#library">Δες ένα έτοιμο ταξίδι</a><a class="btn wide" href="#wizard">Φτιάξε το δικό σου</a></div>
  <h3 class="cap">Άλλοι τρόποι</h3>
  <div class="choice">
-  <a href="#ai"><span class="ic">01</span><span><b>Με AI</b><span>Γράψε τι ταξίδι θέλεις και το φτιάχνει. Δωρεάν.</span></span><span class="go">›</span></a>
-  <a href="#import"><span class="ic">02</span><span><b>Από αρχείο ή έγγραφο</b><span>Το πλάνο σου σε PDF, Word ή κείμενο.</span></span><span class="go">›</span></a>
-  <a href="#voice"><span class="ic">03</span><span><b>Με φωνή</b><span>Απάντησε μιλώντας σε λίγες ερωτήσεις.</span></span><span class="go">›</span></a>
+  <a href="#ai"><svg viewBox="0 0 24 24" class="ic" data-ic="ai" aria-hidden="true"></svg><span><b>Με AI</b><span>Γράψε τι ταξίδι θέλεις και το φτιάχνει. Δωρεάν.</span></span><span class="go">›</span></a>
+  <a href="#import"><svg viewBox="0 0 24 24" class="ic" data-ic="docs" aria-hidden="true"></svg><span><b>Από αρχείο ή έγγραφο</b><span>Το πλάνο σου σε PDF, Word ή κείμενο.</span></span><span class="go">›</span></a>
+  <a href="#voice"><svg viewBox="0 0 24 24" class="ic" data-ic="mic" aria-hidden="true"></svg><span><b>Με φωνή</b><span>Απάντησε μιλώντας σε λίγες ερωτήσεις.</span></span><span class="go">›</span></a>
  </div>
  <button class="golink" id="newbk" type="button" data-act="bkrestore"><b>Έχω αντίγραφο ασφαλείας</b><span>Από άλλο κινητό ή υπολογιστή.</span></button>
  <p class="muted pad" id="newsafe">Τα ταξίδια μένουν μόνο σε αυτή τη συσκευή. Αν σβήσεις την εφαρμογή, χάνονται: κράτα αντίγραφο.</p>
@@ -720,10 +720,10 @@ body {
   <p>Το AI της Google είναι δωρεάν με ένα προσωπικό κλειδί. Πάτα «Πάρε κλειδί», συνδέσου με τον λογαριασμό Google του κινητού, πάτα <b>Create API key</b> και αντίγραψέ το. Μετά επικόλλησέ το εδώ. Μένει μόνο σε αυτό το κινητό.</p>
   <div class="btns"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-net>Πάρε κλειδί</a></div>
   <details class="kguide"><summary>Οδηγός βήμα-βήμα</summary><ol>
-   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><div><b>Άνοιξε τη σελίδα</b><span>Πάτα «Πάρε κλειδί». Ανοίγει η σελίδα κλειδιών του Google AI Studio στον browser.</span></div></li>
-   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><div><b>Συνδέσου</b><span>Με τον λογαριασμό Google του κινητού. Αν σε ρωτήσει, αποδέξου τους όρους.</span></div></li>
-   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 14a4 4 0 110-8 4 4 0 010 8zM11 10h10M17 10v4M20 10v3"/></svg><div><b>Φτιάξε κλειδί</b><span>Πάτα «Create API key» (αν ζητήσει project, διάλεξε το προτεινόμενο). Είναι δωρεάν, χωρίς κάρτα.</span></div></li>
-   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4H8zM6 6H4v14h16V6h-2M8 13h8M8 17h5"/></svg><div><b>Αντίγραψε και επικόλλησε</b><span>Αντίγραψε το κλειδί (ξεκινά με AIza), γύρνα εδώ, επικόλλησέ το στο πεδίο και πάτα «Αποθήκευση».</span></div></li>
+   <li><svg viewBox="0 0 24 24" class="ic" data-ic="globe" aria-hidden="true"></svg><div><b>Άνοιξε τη σελίδα</b><span>Πάτα «Πάρε κλειδί». Ανοίγει η σελίδα κλειδιών του Google AI Studio στον browser.</span></div></li>
+   <li><svg viewBox="0 0 24 24" class="ic" data-ic="user" aria-hidden="true"></svg><div><b>Συνδέσου</b><span>Με τον λογαριασμό Google του κινητού. Αν σε ρωτήσει, αποδέξου τους όρους.</span></div></li>
+   <li><svg viewBox="0 0 24 24" class="ic" data-ic="key" aria-hidden="true"></svg><div><b>Φτιάξε κλειδί</b><span>Πάτα «Create API key» (αν ζητήσει project, διάλεξε το προτεινόμενο). Είναι δωρεάν, χωρίς κάρτα.</span></div></li>
+   <li><svg viewBox="0 0 24 24" class="ic" data-ic="paste" aria-hidden="true"></svg><div><b>Αντίγραψε και επικόλλησε</b><span>Αντίγραψε το κλειδί (ξεκινά με AIza), γύρνα εδώ, επικόλλησέ το στο πεδίο και πάτα «Αποθήκευση».</span></div></li>
   </ol><p class="muted">Χωρίς κλειδί όλη η εφαρμογή δουλεύει κανονικά· και ο βοηθός, με ένα δωρεάν AI, αν το επιτρέψεις.</p></details>
   <div class="fl" style="margin-top:12px"><label for="gkey">Κλειδί Gemini</label><input id="gkey" type="text" autocomplete="off" spellcheck="false" placeholder="AIza…"></div>
   <div class="btns"><button class="btn pri" type="button" data-act="gkeysave">Αποθήκευση</button></div>
@@ -749,7 +749,7 @@ body {
  </div>
  <div class="mapcalcbar"><button class="btn small" type="button" data-act="mapcalc" data-net hidden id="mapcalc">Δοκίμασε ξανά</button></div>
  <div class="mapwrap"><ul class="maplist" id="maplist" role="listbox" hidden></ul><div id="mapel"></div>
-  <div class="mapbtns"><button type="button" id="mapoff" data-act="offmap" aria-label="Χάρτης χωρίς internet" data-w="Λήψη"></button><button type="button" data-act="mapkey" aria-label="Τι σημαίνουν οι γραμμές" data-w="Γραμμές"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1.5"/></svg></button><button type="button" id="mapnorth" data-act="mapnorth" aria-label="Ο βορράς πάνω" data-w="Βορράς" hidden><svg viewBox="0 0 24 24"><path class="n" d="M12 2l4.2 10H7.8z"/><path d="M12 22l4.2-10H7.8z"/></svg></button></div>
+  <div class="mapbtns"><button type="button" id="mapoff" data-act="offmap" aria-label="Χάρτης χωρίς internet"></button><button type="button" data-act="mapkey" aria-label="Τι σημαίνουν οι γραμμές"><svg viewBox="0 0 24 24" class="ic" data-ic="about" aria-hidden="true"></svg></button><button type="button" id="mapnorth" data-act="mapnorth" aria-label="Ο βορράς πάνω" hidden><svg viewBox="0 0 24 24"><path class="n" d="M12 2l4.2 10H7.8z"/><path d="M12 22l4.2-10H7.8z"/></svg></button></div>
   <div class="mapmsg" id="mapmsg" hidden></div>
   <button type="button" class="mappoi" id="mappoi" data-act="mappoi" hidden></button>
   <div class="mapattr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-net>OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener" data-net>OpenFreeMap</a></div></div>
@@ -896,16 +896,17 @@ body {
 </section>
 
 </main>
+<div id="foot">
 <nav class="tabs" id="tabs" aria-label="Ενότητες">
- <i class="ind" aria-hidden="true"></i>
- <a href="#today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Σήμερα</a>
- <a href="#moves"><svg viewBox="0 0 24 24"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg>Μετακινήσεις</a>
- <a href="#map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Χάρτης</a>
- <a href="#money"><svg viewBox="0 0 24 24"><path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/></svg>Έξοδα</a>
- <a href="#tools"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Εργαλεία</a>
+ <a href="#today"><svg viewBox="0 0 24 24" class="ic" data-ic="today" aria-hidden="true"></svg><span>Σήμερα</span></a>
+ <a href="#moves"><svg viewBox="0 0 24 24" class="ic" data-ic="moves" aria-hidden="true"></svg><span>Μετακινήσεις</span></a>
+ <a href="#map"><svg viewBox="0 0 24 24" class="ic" data-ic="mapt" aria-hidden="true"></svg><span>Χάρτης</span></a>
+ <a href="#money"><svg viewBox="0 0 24 24" class="ic" data-ic="money" aria-hidden="true"></svg><span>Έξοδα</span></a>
+ <a href="#tools"><svg viewBox="0 0 24 24" class="ic" data-ic="tools" aria-hidden="true"></svg><span>Εργαλεία</span></a>
 </nav>
 </div>
-<script>window.TC_Q='?v=946b70bc4055';(function(){var l;try{l=JSON.parse(localStorage.getItem('tc.lang'))}catch(e){}if(!/^(el|en|es|de|it)$/.test(l))l=(navigator.language||'').slice(0,2).toLowerCase();if(/^(es|de|it)$/.test(l))document.write('<script src="i18n-'+l+'.js?v=946b70bc4055"><\/script>')})()</script>
-<script src="app.min.js?v=946b70bc4055"></script>
+</div>
+<script>window.TC_Q='?v=9244faf7418b';(function(){var l;try{l=JSON.parse(localStorage.getItem('tc.lang'))}catch(e){}if(!/^(el|en|es|de|it)$/.test(l))l=(navigator.language||'').slice(0,2).toLowerCase();if(/^(es|de|it)$/.test(l))document.write('<script src="i18n-'+l+'.js?v=9244faf7418b"><\/script>')})()</script>
+<script src="app.min.js?v=9244faf7418b"></script>
 </body>
 </html>
